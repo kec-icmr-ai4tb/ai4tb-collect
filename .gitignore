@@ -49,3 +49,32 @@ app.*.map.json
 
 # Recordings copied from the phone (may contain participant audio)
 /recordings_from_phone/
+
+# Participant and clinical data
+data/
+dataset/
+datasets/
+patient_data/
+participant_data/
+clinical_records/
+
+# Audio recordings
+*.wav
+*.mp3
+*.m4a
+*.aac
+
+# Medical images
+*.dcm
+*.dicom
+*.nii
+*.nii.gz
+
+# Secrets and environment configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+service-account*.json
