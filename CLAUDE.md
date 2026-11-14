@@ -3,6 +3,7 @@
 Flutter Android app for collecting a TB research dataset (cough audio, symptoms, vitals, chest X-ray, lab results) for the ICMR AI4TB-Mobile project. Data collection only: no AI, no predictions, no diagnosis.
 
 ## Read first
+- At the start of every session, read `docs/PROGRESS.md` (current status, known issues, decisions, next step). Update it at the end of every stage and before every git commit.
 - Full requirements: `docs/APP_BRIEF.md`. Read it before starting any work, and follow it. If something in it is unclear or impossible, ask instead of guessing.
 
 ## Working with the user

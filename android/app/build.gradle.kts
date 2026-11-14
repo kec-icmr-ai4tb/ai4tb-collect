@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "icmr.ai4tb.app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
