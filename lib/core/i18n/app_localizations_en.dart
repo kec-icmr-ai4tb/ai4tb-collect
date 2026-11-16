@@ -259,4 +259,170 @@ class AppLocalizationsEn extends AppLocalizations {
   String errorGeneric(String code) {
     return 'Something went wrong ($code).';
   }
+
+  @override
+  String get testDataBanner => 'TEST DATA · this phone is not registered yet';
+
+  @override
+  String get homeParticipantsToday => 'Participants today';
+
+  @override
+  String get homeUnfinished => 'Unfinished visits';
+
+  @override
+  String get homeStart => 'Start new participant';
+
+  @override
+  String get homeContinue => 'Continue unfinished visit';
+
+  @override
+  String get homeCoughTest => 'Cough recorder test';
+
+  @override
+  String get saveAndExit => 'Save & exit';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String stepProgress(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String stillToAnswer(String questions) {
+    return 'Still to answer: $questions';
+  }
+
+  @override
+  String pleaseCorrect(String questions) {
+    return 'Please correct: $questions';
+  }
+
+  @override
+  String get optionalTag => '(optional)';
+
+  @override
+  String get answerYes => 'Yes';
+
+  @override
+  String get answerNo => 'No';
+
+  @override
+  String get answerDontKnow => 'Don\'t know';
+
+  @override
+  String get problemNotANumber => '✕ Enter a number';
+
+  @override
+  String get problemWholeNumber =>
+      '✕ Enter a whole number, without a decimal point';
+
+  @override
+  String problemDecimals(int count) {
+    return '✕ Use at most $count digit(s) after the decimal point';
+  }
+
+  @override
+  String problemRange(String min, String max, String unit) {
+    return '✕ Allowed: $min to $max $unit';
+  }
+
+  @override
+  String get problemBadFormat => '✕ This does not look right. Please check it.';
+
+  @override
+  String problemTooLong(int count) {
+    return '✕ Too long. At most $count characters.';
+  }
+
+  @override
+  String get unusualValue => '⚠ Unusual value. Please check it is correct.';
+
+  @override
+  String get computedHint => 'Worked out automatically';
+
+  @override
+  String get computedWaiting => 'Appears when the boxes above are filled in';
+
+  @override
+  String get checkValuesTitle => 'Are you sure?';
+
+  @override
+  String get checkValuesBody => 'These values are unusual. Please check them:';
+
+  @override
+  String get checkValuesConfirm => 'Yes, they are correct';
+
+  @override
+  String get checkValuesChange => 'Go back and change';
+
+  @override
+  String get studyIdLabel => 'Study ID';
+
+  @override
+  String get studyIdHint =>
+      'Write this ID on the consent form and the participant\'s papers.';
+
+  @override
+  String get endVisit => 'End visit';
+
+  @override
+  String get endVisitTitle => 'End this visit?';
+
+  @override
+  String get endVisitBody =>
+      'The visit will be closed and kept as \"ended\". Nothing is deleted. It will no longer be in the unfinished list.';
+
+  @override
+  String stepsDoneTitle(int count) {
+    return 'Steps 1 to $count are complete';
+  }
+
+  @override
+  String get stepsDoneBody =>
+      'The cough recording, X-ray and review steps come in the next app update. This visit is saved and stays in the unfinished list.';
+
+  @override
+  String get backToHome => 'Back to home';
+
+  @override
+  String get newParticipant => 'New participant';
+
+  @override
+  String get unfinishedTitle => 'Unfinished visits';
+
+  @override
+  String get unfinishedEmpty => 'No unfinished visits.';
+
+  @override
+  String get noStudyIdYet => 'No study ID yet';
+
+  @override
+  String unfinishedStep(int current, int total, String name) {
+    return 'Step $current of $total: $name';
+  }
+
+  @override
+  String lastSaved(String time) {
+    return 'Last saved: $time';
+  }
+
+  @override
+  String get saveFailed =>
+      '✕ The last answer could not be saved. Please try again. If this keeps happening, tell the developer.';
+
+  @override
+  String openFailed(String error) {
+    return '✕ This could not be opened. Please tell the developer. ($error)';
+  }
+
+  @override
+  String get visitNotFound => 'This visit could not be found.';
 }

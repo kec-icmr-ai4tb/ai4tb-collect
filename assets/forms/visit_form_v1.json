@@ -1,0 +1,497 @@
+{
+  "formId": "visit",
+  "version": "1.0.0-draft",
+  "draft": true,
+  "notes": "Draft built from APP_BRIEF section 5. Needs clinician review of questions and choices, and native-speaker review of the Tamil, before it is frozen as v1. Temperature unit (°F) and the single socioeconomic question are placeholders to confirm.",
+  "steps": [
+    {
+      "key": "eligibility",
+      "title": {"en": "Eligibility & group", "ta": "தகுதி மற்றும் குழு"},
+      "questions": [
+        {
+          "key": "cohort",
+          "type": "single_choice",
+          "role": "cohort",
+          "required": true,
+          "label": {"en": "Study group", "ta": "ஆய்வுக் குழு"},
+          "choices": [
+            {"value": "A", "label": {"en": "A · Confirmed TB", "ta": "A · உறுதிசெய்யப்பட்ட காசநோய்"}},
+            {"value": "B", "label": {"en": "B · Presumptive TB (TB suspected)", "ta": "B · காசநோய் சந்தேகம்"}},
+            {"value": "C", "label": {"en": "C · Other lung disease (not TB)", "ta": "C · காசநோய் அல்லாத பிற நுரையீரல் நோய்"}},
+            {"value": "D", "label": {"en": "D · Healthy control", "ta": "D · ஆரோக்கியமானவர் (ஒப்பீட்டுக் குழு)"}}
+          ]
+        },
+        {
+          "key": "c_condition",
+          "type": "single_choice",
+          "required": true,
+          "showIf": {"field": "cohort", "equals": "C"},
+          "label": {"en": "Which lung disease?", "ta": "எந்த நுரையீரல் நோய்?"},
+          "choices": [
+            {"value": "copd", "label": {"en": "COPD", "ta": "COPD (நாள்பட்ட நுரையீரல் அடைப்பு நோய்)"}},
+            {"value": "asthma", "label": {"en": "Asthma", "ta": "ஆஸ்துமா"}},
+            {"value": "pneumonia", "label": {"en": "Pneumonia", "ta": "நிமோனியா"}},
+            {"value": "bronchitis", "label": {"en": "Bronchitis", "ta": "மூச்சுக்குழாய் அழற்சி"}},
+            {"value": "ntm", "label": {"en": "NTM infection", "ta": "NTM தொற்று"}},
+            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+          ]
+        },
+        {
+          "key": "c_condition_other",
+          "type": "text",
+          "required": true,
+          "maxLength": 100,
+          "showIf": {"field": "c_condition", "equals": "other"},
+          "label": {"en": "Name of the disease", "ta": "நோயின் பெயர்"}
+        },
+        {
+          "key": "recruitment_source",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Where was the participant recruited?", "ta": "பங்கேற்பாளர் எங்கிருந்து சேர்க்கப்பட்டார்?"},
+          "choices": [
+            {"value": "opd", "label": {"en": "Outpatient department (OPD)", "ta": "புறநோயாளிகள் பிரிவு (OPD)"}},
+            {"value": "dtc_referral", "label": {"en": "Referred from DTC", "ta": "மாவட்ட காசநோய் மையத்திலிருந்து (DTC) பரிந்துரை"}},
+            {"value": "ward", "label": {"en": "Ward (inpatient)", "ta": "வார்டு (உள்நோயாளி)"}},
+            {"value": "community_volunteer", "label": {"en": "Community volunteer", "ta": "சமூகத் தன்னார்வலர்"}},
+            {"value": "patient_attendant", "label": {"en": "Patient's attendant", "ta": "நோயாளியின் உதவியாளர்"}},
+            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+          ]
+        },
+        {
+          "key": "recruitment_source_other",
+          "type": "text",
+          "required": true,
+          "maxLength": 100,
+          "showIf": {"field": "recruitment_source", "equals": "other"},
+          "label": {"en": "Please describe", "ta": "விவரிக்கவும்"}
+        }
+      ]
+    },
+    {
+      "key": "consent",
+      "title": {"en": "Consent", "ta": "ஒப்புதல்"},
+      "questions": [
+        {
+          "key": "consent_written",
+          "type": "yes_no",
+          "role": "consent_obtained",
+          "required": true,
+          "mustEqual": "yes",
+          "blockMessage": {
+            "en": "Written consent is needed to continue. If the person does not agree, end the visit.",
+            "ta": "தொடர எழுத்துப்பூர்வ ஒப்புதல் தேவை. அவர் ஒப்புக்கொள்ளவில்லை என்றால், வருகையை முடிக்கவும்."
+          },
+          "label": {"en": "Has written informed consent been obtained?", "ta": "எழுத்துப்பூர்வ தகவலறிந்த ஒப்புதல் பெறப்பட்டதா?"}
+        },
+        {
+          "key": "consent_serial",
+          "type": "text",
+          "required": true,
+          "maxLength": 30,
+          "showIf": {"field": "consent_written", "equals": "yes"},
+          "label": {"en": "Consent form serial number", "ta": "ஒப்புதல் படிவ வரிசை எண்"}
+        },
+        {
+          "key": "consent_given_by",
+          "type": "single_choice",
+          "required": true,
+          "showIf": {"field": "consent_written", "equals": "yes"},
+          "label": {"en": "Consent given by", "ta": "ஒப்புதல் அளித்தவர்"},
+          "choices": [
+            {"value": "self", "label": {"en": "The participant", "ta": "பங்கேற்பாளரே"}},
+            {"value": "lar", "label": {"en": "Legally authorised representative", "ta": "சட்டப்பூர்வ பிரதிநிதி"}},
+            {"value": "thumb_witness", "label": {"en": "Thumb impression, with a witness", "ta": "சாட்சியுடன் கைரேகை"}}
+          ]
+        },
+        {
+          "key": "consent_audio_storage",
+          "type": "yes_no",
+          "required": true,
+          "showIf": {"field": "consent_written", "equals": "yes"},
+          "label": {"en": "Agrees to storing the cough recording?", "ta": "இருமல் ஒலிப்பதிவைச் சேமிக்க ஒப்புதல் உண்டா?"}
+        },
+        {
+          "key": "consent_future_research",
+          "type": "yes_no",
+          "required": true,
+          "showIf": {"field": "consent_written", "equals": "yes"},
+          "label": {"en": "Agrees to future research use of the data?", "ta": "தரவை எதிர்கால ஆராய்ச்சிக்குப் பயன்படுத்த ஒப்புதல் உண்டா?"}
+        }
+      ]
+    },
+    {
+      "key": "registration",
+      "role": "registration",
+      "title": {"en": "Registration", "ta": "பதிவு"},
+      "questions": [
+        {
+          "key": "hospital_reg_no",
+          "type": "text",
+          "store": "identifiers",
+          "required": true,
+          "maxLength": 40,
+          "label": {"en": "Hospital / OPD registration number", "ta": "மருத்துவமனை / OPD பதிவு எண்"}
+        },
+        {
+          "key": "nikshay_id",
+          "type": "text",
+          "store": "identifiers",
+          "maxLength": 40,
+          "label": {"en": "Nikshay ID", "ta": "நிக்ஷய் ID"}
+        },
+        {
+          "key": "contact_phone",
+          "type": "text",
+          "store": "identifiers",
+          "keyboard": "phone",
+          "pattern": "^[0-9]{10}$",
+          "maxLength": 10,
+          "hint": {"en": "10 digits, for follow-up", "ta": "10 இலக்கங்கள், பின்தொடர்வுக்கு"},
+          "label": {"en": "Contact phone number", "ta": "தொடர்பு தொலைபேசி எண்"}
+        }
+      ]
+    },
+    {
+      "key": "demographics",
+      "title": {"en": "About the participant", "ta": "பங்கேற்பாளர் விவரங்கள்"},
+      "questions": [
+        {
+          "key": "age_years",
+          "type": "number",
+          "required": true,
+          "decimals": 0,
+          "min": 0,
+          "max": 120,
+          "softMin": 18,
+          "softMax": 90,
+          "unit": {"en": "years", "ta": "ஆண்டுகள்"},
+          "label": {"en": "Age", "ta": "வயது"}
+        },
+        {
+          "key": "sex",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Sex", "ta": "பாலினம்"},
+          "choices": [
+            {"value": "male", "label": {"en": "Male", "ta": "ஆண்"}},
+            {"value": "female", "label": {"en": "Female", "ta": "பெண்"}},
+            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+          ]
+        },
+        {
+          "key": "occupation",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Main occupation", "ta": "முக்கியத் தொழில்"},
+          "choices": [
+            {"value": "unemployed", "label": {"en": "Not working", "ta": "வேலை இல்லை"}},
+            {"value": "homemaker", "label": {"en": "Homemaker", "ta": "இல்லப் பணி"}},
+            {"value": "student", "label": {"en": "Student", "ta": "மாணவர்"}},
+            {"value": "agriculture", "label": {"en": "Farming / agricultural work", "ta": "விவசாயம் / விவசாயக் கூலி"}},
+            {"value": "manual_labour", "label": {"en": "Manual labour (construction, loading, etc.)", "ta": "கூலி வேலை (கட்டுமானம், சுமை தூக்குதல் போன்றவை)"}},
+            {"value": "mining_quarry", "label": {"en": "Mining, quarry or stone work", "ta": "சுரங்கம், கல் குவாரி அல்லது கல் வேலை"}},
+            {"value": "factory", "label": {"en": "Factory / mill work", "ta": "தொழிற்சாலை / ஆலை வேலை"}},
+            {"value": "skilled_trade", "label": {"en": "Skilled trade (driver, tailor, electrician, etc.)", "ta": "திறன் தொழில் (ஓட்டுநர், தையல், மின்பணி போன்றவை)"}},
+            {"value": "business", "label": {"en": "Business / shop", "ta": "வியாபாரம் / கடை"}},
+            {"value": "office", "label": {"en": "Office / professional job", "ta": "அலுவலகம் / தொழில்முறை வேலை"}},
+            {"value": "healthcare", "label": {"en": "Healthcare worker", "ta": "சுகாதாரப் பணியாளர்"}},
+            {"value": "retired", "label": {"en": "Retired", "ta": "ஓய்வு பெற்றவர்"}},
+            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+          ]
+        },
+        {
+          "key": "occupation_other",
+          "type": "text",
+          "required": true,
+          "maxLength": 100,
+          "showIf": {"field": "occupation", "equals": "other"},
+          "label": {"en": "Please describe the occupation", "ta": "தொழிலை விவரிக்கவும்"}
+        },
+        {
+          "key": "residence",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Where does the participant live?", "ta": "பங்கேற்பாளர் வசிக்கும் பகுதி"},
+          "choices": [
+            {"value": "urban", "label": {"en": "Urban (town or city)", "ta": "நகர்ப்புறம்"}},
+            {"value": "rural", "label": {"en": "Rural (village)", "ta": "கிராமப்புறம்"}},
+            {"value": "tribal", "label": {"en": "Tribal area", "ta": "பழங்குடியினர் பகுதி"}}
+          ]
+        },
+        {
+          "key": "education",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Highest education", "ta": "அதிகபட்ச கல்வித் தகுதி"},
+          "choices": [
+            {"value": "none", "label": {"en": "No formal schooling", "ta": "பள்ளிக் கல்வி இல்லை"}},
+            {"value": "primary", "label": {"en": "Primary (up to 5th)", "ta": "தொடக்கக் கல்வி (5ஆம் வகுப்பு வரை)"}},
+            {"value": "middle", "label": {"en": "Middle (6th to 8th)", "ta": "நடுநிலைக் கல்வி (6–8ஆம் வகுப்பு)"}},
+            {"value": "high_school", "label": {"en": "High school (9th to 10th)", "ta": "உயர்நிலைக் கல்வி (9–10ஆம் வகுப்பு)"}},
+            {"value": "higher_secondary", "label": {"en": "Higher secondary (11th to 12th)", "ta": "மேல்நிலைக் கல்வி (11–12ஆம் வகுப்பு)"}},
+            {"value": "diploma", "label": {"en": "Diploma / ITI", "ta": "டிப்ளமோ / ITI"}},
+            {"value": "graduate", "label": {"en": "Graduate", "ta": "பட்டப்படிப்பு"}},
+            {"value": "postgraduate", "label": {"en": "Postgraduate or higher", "ta": "முதுநிலைப் பட்டம் அல்லது அதற்கு மேல்"}}
+          ]
+        },
+        {
+          "key": "ses_category",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Family's economic status", "ta": "குடும்பத்தின் பொருளாதார நிலை"},
+          "choices": [
+            {"value": "lower", "label": {"en": "Lower", "ta": "கீழ் நிலை"}},
+            {"value": "middle", "label": {"en": "Middle", "ta": "நடுத்தர நிலை"}},
+            {"value": "upper", "label": {"en": "Upper", "ta": "உயர் நிலை"}},
+            {"value": "dont_know", "label": {"en": "Don't know", "ta": "தெரியாது"}}
+          ]
+        }
+      ]
+    },
+    {
+      "key": "vitals",
+      "title": {"en": "Vitals & body", "ta": "உடல் அளவீடுகள்"},
+      "questions": [
+        {
+          "key": "height_cm",
+          "type": "number",
+          "required": true,
+          "decimals": 1,
+          "min": 50,
+          "max": 250,
+          "softMin": 120,
+          "softMax": 200,
+          "unit": {"en": "cm", "ta": "செ.மீ"},
+          "label": {"en": "Height", "ta": "உயரம்"}
+        },
+        {
+          "key": "weight_kg",
+          "type": "number",
+          "required": true,
+          "decimals": 1,
+          "min": 2,
+          "max": 300,
+          "softMin": 25,
+          "softMax": 150,
+          "unit": {"en": "kg", "ta": "கி.கி"},
+          "label": {"en": "Weight", "ta": "எடை"}
+        },
+        {
+          "key": "bmi",
+          "type": "computed",
+          "formula": "bmi",
+          "inputs": {"weightKg": "weight_kg", "heightCm": "height_cm"},
+          "decimals": 1,
+          "softMin": 12,
+          "softMax": 45,
+          "unit": {"en": "kg/m²", "ta": "கி.கி/மீ²"},
+          "label": {"en": "BMI (body mass index)", "ta": "BMI (உடல் நிறை குறியீட்டெண்)"}
+        },
+        {
+          "key": "temperature_f",
+          "type": "number",
+          "required": true,
+          "decimals": 1,
+          "min": 85,
+          "max": 113,
+          "softMin": 95,
+          "softMax": 106,
+          "unit": {"en": "°F", "ta": "°F"},
+          "label": {"en": "Temperature", "ta": "உடல் வெப்பநிலை"}
+        },
+        {
+          "key": "heart_rate",
+          "type": "number",
+          "required": true,
+          "decimals": 0,
+          "min": 20,
+          "max": 250,
+          "softMin": 40,
+          "softMax": 150,
+          "unit": {"en": "/min", "ta": "/நிமிடம்"},
+          "label": {"en": "Heart rate (pulse)", "ta": "இதயத் துடிப்பு (நாடித் துடிப்பு)"}
+        },
+        {
+          "key": "respiratory_rate",
+          "type": "number",
+          "required": true,
+          "decimals": 0,
+          "min": 4,
+          "max": 80,
+          "softMin": 8,
+          "softMax": 40,
+          "unit": {"en": "/min", "ta": "/நிமிடம்"},
+          "label": {"en": "Breathing rate", "ta": "சுவாச வீதம்"}
+        },
+        {
+          "key": "spo2",
+          "type": "number",
+          "decimals": 0,
+          "min": 50,
+          "max": 100,
+          "softMin": 85,
+          "unit": {"en": "%", "ta": "%"},
+          "label": {"en": "Oxygen level (SpO₂)", "ta": "ஆக்ஸிஜன் அளவு (SpO₂)"}
+        }
+      ]
+    },
+    {
+      "key": "symptoms",
+      "title": {"en": "Symptoms", "ta": "அறிகுறிகள்"},
+      "questions": [
+        {"key": "cough", "type": "yes_no_dk", "required": true, "label": {"en": "Cough", "ta": "இருமல்"}},
+        {
+          "key": "cough_days",
+          "type": "number",
+          "required": true,
+          "decimals": 0,
+          "min": 0,
+          "max": 3650,
+          "softMax": 365,
+          "showIf": {"field": "cough", "equals": "yes"},
+          "unit": {"en": "days", "ta": "நாட்கள்"},
+          "label": {"en": "How many days of cough?", "ta": "எத்தனை நாட்களாக இருமல்?"}
+        },
+        {
+          "key": "cough_productive",
+          "type": "yes_no_dk",
+          "required": true,
+          "showIf": {"field": "cough", "equals": "yes"},
+          "label": {"en": "Does the cough bring up phlegm?", "ta": "இருமலுடன் சளி வருகிறதா?"}
+        },
+        {"key": "haemoptysis", "type": "yes_no_dk", "required": true, "label": {"en": "Coughing up blood", "ta": "இருமலில் இரத்தம்"}},
+        {"key": "fever", "type": "yes_no_dk", "required": true, "label": {"en": "Fever", "ta": "காய்ச்சல்"}},
+        {
+          "key": "fever_days",
+          "type": "number",
+          "required": true,
+          "decimals": 0,
+          "min": 0,
+          "max": 3650,
+          "softMax": 180,
+          "showIf": {"field": "fever", "equals": "yes"},
+          "unit": {"en": "days", "ta": "நாட்கள்"},
+          "label": {"en": "How many days of fever?", "ta": "எத்தனை நாட்களாகக் காய்ச்சல்?"}
+        },
+        {"key": "night_sweats", "type": "yes_no_dk", "required": true, "label": {"en": "Night sweats", "ta": "இரவில் வியர்த்தல்"}},
+        {"key": "weight_loss", "type": "yes_no_dk", "required": true, "label": {"en": "Weight loss without trying", "ta": "காரணமின்றி எடை குறைதல்"}},
+        {"key": "chest_pain", "type": "yes_no_dk", "required": true, "label": {"en": "Chest pain", "ta": "நெஞ்சு வலி"}},
+        {"key": "breathlessness", "type": "yes_no_dk", "required": true, "label": {"en": "Breathlessness", "ta": "மூச்சுத் திணறல்"}},
+        {"key": "fatigue", "type": "yes_no_dk", "required": true, "label": {"en": "Tiredness or weakness", "ta": "சோர்வு அல்லது பலவீனம்"}},
+        {"key": "appetite_loss", "type": "yes_no_dk", "required": true, "label": {"en": "Loss of appetite", "ta": "பசியின்மை"}},
+        {
+          "key": "other_symptoms",
+          "type": "text",
+          "maxLength": 200,
+          "label": {"en": "Other symptoms", "ta": "பிற அறிகுறிகள்"}
+        }
+      ]
+    },
+    {
+      "key": "risk_factors",
+      "title": {"en": "Risk factors & history", "ta": "ஆபத்துக் காரணிகள் மற்றும் மருத்துவ வரலாறு"},
+      "questions": [
+        {
+          "key": "smoking",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Smoking", "ta": "புகைபிடித்தல்"},
+          "choices": [
+            {"value": "never", "label": {"en": "Never smoked", "ta": "ஒருபோதும் இல்லை"}},
+            {"value": "former", "label": {"en": "Used to smoke, has stopped", "ta": "முன்பு புகைத்தார், இப்போது இல்லை"}},
+            {"value": "current", "label": {"en": "Smokes now", "ta": "தற்போது புகைக்கிறார்"}}
+          ]
+        },
+        {
+          "key": "smoking_type",
+          "type": "single_choice",
+          "required": true,
+          "showIf": {"field": "smoking", "in": ["former", "current"]},
+          "label": {"en": "What do or did they smoke?", "ta": "எதைப் புகைக்கிறார் அல்லது புகைத்தார்?"},
+          "choices": [
+            {"value": "cigarette", "label": {"en": "Cigarette", "ta": "சிகரெட்"}},
+            {"value": "bidi", "label": {"en": "Beedi", "ta": "பீடி"}},
+            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+          ]
+        },
+        {
+          "key": "alcohol",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Alcohol", "ta": "மது அருந்துதல்"},
+          "choices": [
+            {"value": "never", "label": {"en": "Never", "ta": "ஒருபோதும் இல்லை"}},
+            {"value": "former", "label": {"en": "Used to drink, has stopped", "ta": "முன்பு அருந்தினார், இப்போது இல்லை"}},
+            {"value": "current", "label": {"en": "Drinks now", "ta": "தற்போது அருந்துகிறார்"}}
+          ]
+        },
+        {"key": "diabetes", "type": "yes_no_dk", "required": true, "label": {"en": "Diabetes (sugar)", "ta": "நீரிழிவு (சர்க்கரை நோய்)"}},
+        {
+          "key": "hiv_status",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "HIV status", "ta": "HIV நிலை"},
+          "choices": [
+            {"value": "positive", "label": {"en": "Positive", "ta": "பாசிட்டிவ்"}},
+            {"value": "negative", "label": {"en": "Negative", "ta": "நெகட்டிவ்"}},
+            {"value": "unknown", "label": {"en": "Not known / not tested", "ta": "தெரியாது / பரிசோதிக்கவில்லை"}},
+            {"value": "declined", "label": {"en": "Did not want to say", "ta": "சொல்ல விரும்பவில்லை"}}
+          ]
+        },
+        {
+          "key": "prev_tb_treatment",
+          "type": "yes_no_dk",
+          "required": true,
+          "label": {"en": "Ever treated for TB before?", "ta": "இதற்கு முன் காசநோய்க்குச் சிகிச்சை பெற்றதுண்டா?"}
+        },
+        {
+          "key": "prev_tb_year",
+          "type": "year",
+          "min": 1950,
+          "showIf": {"field": "prev_tb_treatment", "equals": "yes"},
+          "label": {"en": "Year of that treatment", "ta": "அந்தச் சிகிச்சை பெற்ற ஆண்டு"}
+        },
+        {
+          "key": "prev_tb_completed",
+          "type": "yes_no_dk",
+          "required": true,
+          "showIf": {"field": "prev_tb_treatment", "equals": "yes"},
+          "label": {"en": "Was that treatment completed?", "ta": "அந்தச் சிகிச்சை முழுமையாக முடிக்கப்பட்டதா?"}
+        },
+        {
+          "key": "tb_contact",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Close contact with a TB patient?", "ta": "காசநோயாளியுடன் நெருங்கிய தொடர்பு உண்டா?"},
+          "choices": [
+            {"value": "household", "label": {"en": "Yes, in the household", "ta": "ஆம், வீட்டில்"}},
+            {"value": "other", "label": {"en": "Yes, outside the household", "ta": "ஆம், வீட்டுக்கு வெளியே"}},
+            {"value": "none", "label": {"en": "No", "ta": "இல்லை"}},
+            {"value": "dont_know", "label": {"en": "Don't know", "ta": "தெரியாது"}}
+          ]
+        },
+        {"key": "known_copd", "type": "yes_no_dk", "required": true, "label": {"en": "Known COPD", "ta": "ஏற்கனவே கண்டறியப்பட்ட COPD"}},
+        {"key": "known_asthma", "type": "yes_no_dk", "required": true, "label": {"en": "Known asthma", "ta": "ஏற்கனவே கண்டறியப்பட்ட ஆஸ்துமா"}},
+        {
+          "key": "on_tb_treatment",
+          "type": "yes_no_dk",
+          "required": true,
+          "label": {"en": "Taking TB medicines now?", "ta": "தற்போது காசநோய் மருந்துகள் எடுத்துக்கொள்கிறாரா?"}
+        },
+        {
+          "key": "on_tb_treatment_days",
+          "type": "number",
+          "required": true,
+          "decimals": 0,
+          "min": 0,
+          "max": 1000,
+          "softMax": 270,
+          "showIf": {"field": "on_tb_treatment", "equals": "yes"},
+          "unit": {"en": "days", "ta": "நாட்கள்"},
+          "label": {"en": "How many days since TB treatment started?", "ta": "காசநோய் சிகிச்சை தொடங்கி எத்தனை நாட்கள்?"}
+        }
+      ]
+    }
+  ]
+}

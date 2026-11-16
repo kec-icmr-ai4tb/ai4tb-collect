@@ -529,6 +529,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong ({code}).'**
   String errorGeneric(String code);
+
+  /// No description provided for @testDataBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'TEST DATA · this phone is not registered yet'**
+  String get testDataBanner;
+
+  /// No description provided for @homeParticipantsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Participants today'**
+  String get homeParticipantsToday;
+
+  /// No description provided for @homeUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfinished visits'**
+  String get homeUnfinished;
+
+  /// No description provided for @homeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start new participant'**
+  String get homeStart;
+
+  /// No description provided for @homeContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue unfinished visit'**
+  String get homeContinue;
+
+  /// No description provided for @homeCoughTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cough recorder test'**
+  String get homeCoughTest;
+
+  /// No description provided for @saveAndExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & exit'**
+  String get saveAndExit;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @stepProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String stepProgress(int current, int total);
+
+  /// No description provided for @stillToAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to answer: {questions}'**
+  String stillToAnswer(String questions);
+
+  /// No description provided for @pleaseCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Please correct: {questions}'**
+  String pleaseCorrect(String questions);
+
+  /// No description provided for @optionalTag.
+  ///
+  /// In en, this message translates to:
+  /// **'(optional)'**
+  String get optionalTag;
+
+  /// No description provided for @answerYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get answerYes;
+
+  /// No description provided for @answerNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get answerNo;
+
+  /// No description provided for @answerDontKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t know'**
+  String get answerDontKnow;
+
+  /// No description provided for @problemNotANumber.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ Enter a number'**
+  String get problemNotANumber;
+
+  /// No description provided for @problemWholeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ Enter a whole number, without a decimal point'**
+  String get problemWholeNumber;
+
+  /// No description provided for @problemDecimals.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ Use at most {count} digit(s) after the decimal point'**
+  String problemDecimals(int count);
+
+  /// No description provided for @problemRange.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ Allowed: {min} to {max} {unit}'**
+  String problemRange(String min, String max, String unit);
+
+  /// No description provided for @problemBadFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ This does not look right. Please check it.'**
+  String get problemBadFormat;
+
+  /// No description provided for @problemTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ Too long. At most {count} characters.'**
+  String problemTooLong(int count);
+
+  /// No description provided for @unusualValue.
+  ///
+  /// In en, this message translates to:
+  /// **'⚠ Unusual value. Please check it is correct.'**
+  String get unusualValue;
+
+  /// No description provided for @computedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked out automatically'**
+  String get computedHint;
+
+  /// No description provided for @computedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Appears when the boxes above are filled in'**
+  String get computedWaiting;
+
+  /// No description provided for @checkValuesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure?'**
+  String get checkValuesTitle;
+
+  /// No description provided for @checkValuesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These values are unusual. Please check them:'**
+  String get checkValuesBody;
+
+  /// No description provided for @checkValuesConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, they are correct'**
+  String get checkValuesConfirm;
+
+  /// No description provided for @checkValuesChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back and change'**
+  String get checkValuesChange;
+
+  /// No description provided for @studyIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Study ID'**
+  String get studyIdLabel;
+
+  /// No description provided for @studyIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write this ID on the consent form and the participant\'s papers.'**
+  String get studyIdHint;
+
+  /// No description provided for @endVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'End visit'**
+  String get endVisit;
+
+  /// No description provided for @endVisitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End this visit?'**
+  String get endVisitTitle;
+
+  /// No description provided for @endVisitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The visit will be closed and kept as \"ended\". Nothing is deleted. It will no longer be in the unfinished list.'**
+  String get endVisitBody;
+
+  /// No description provided for @stepsDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps 1 to {count} are complete'**
+  String stepsDoneTitle(int count);
+
+  /// No description provided for @stepsDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The cough recording, X-ray and review steps come in the next app update. This visit is saved and stays in the unfinished list.'**
+  String get stepsDoneBody;
+
+  /// No description provided for @backToHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get backToHome;
+
+  /// No description provided for @newParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'New participant'**
+  String get newParticipant;
+
+  /// No description provided for @unfinishedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfinished visits'**
+  String get unfinishedTitle;
+
+  /// No description provided for @unfinishedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No unfinished visits.'**
+  String get unfinishedEmpty;
+
+  /// No description provided for @noStudyIdYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No study ID yet'**
+  String get noStudyIdYet;
+
+  /// No description provided for @unfinishedStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}: {name}'**
+  String unfinishedStep(int current, int total, String name);
+
+  /// No description provided for @lastSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Last saved: {time}'**
+  String lastSaved(String time);
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ The last answer could not be saved. Please try again. If this keeps happening, tell the developer.'**
+  String get saveFailed;
+
+  /// No description provided for @openFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ This could not be opened. Please tell the developer. ({error})'**
+  String openFailed(String error);
+
+  /// No description provided for @visitNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This visit could not be found.'**
+  String get visitNotFound;
 }
 
 class _AppLocalizationsDelegate

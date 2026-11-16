@@ -260,4 +260,173 @@ class AppLocalizationsTa extends AppLocalizations {
   String errorGeneric(String code) {
     return 'ஏதோ தவறு நடந்தது ($code).';
   }
+
+  @override
+  String get testDataBanner =>
+      'சோதனைத் தரவு · இந்தக் கைபேசி இன்னும் பதிவு செய்யப்படவில்லை';
+
+  @override
+  String get homeParticipantsToday => 'இன்றைய பங்கேற்பாளர்கள்';
+
+  @override
+  String get homeUnfinished => 'முடிக்கப்படாத வருகைகள்';
+
+  @override
+  String get homeStart => 'புதிய பங்கேற்பாளரைத் தொடங்கு';
+
+  @override
+  String get homeContinue => 'முடிக்கப்படாத வருகையைத் தொடர்';
+
+  @override
+  String get homeCoughTest => 'இருமல் பதிவுச் சோதனை';
+
+  @override
+  String get saveAndExit => 'சேமித்து வெளியேறு';
+
+  @override
+  String get back => 'பின்செல்';
+
+  @override
+  String get next => 'அடுத்து';
+
+  @override
+  String get cancel => 'ரத்து செய்';
+
+  @override
+  String stepProgress(int current, int total) {
+    return 'படி $current / $total';
+  }
+
+  @override
+  String stillToAnswer(String questions) {
+    return 'இன்னும் பதிலளிக்க வேண்டியவை: $questions';
+  }
+
+  @override
+  String pleaseCorrect(String questions) {
+    return 'திருத்த வேண்டியவை: $questions';
+  }
+
+  @override
+  String get optionalTag => '(விருப்பத்தேர்வு)';
+
+  @override
+  String get answerYes => 'ஆம்';
+
+  @override
+  String get answerNo => 'இல்லை';
+
+  @override
+  String get answerDontKnow => 'தெரியாது';
+
+  @override
+  String get problemNotANumber => '✕ ஒரு எண்ணை உள்ளிடவும்';
+
+  @override
+  String get problemWholeNumber =>
+      '✕ தசமப் புள்ளி இல்லாமல் முழு எண்ணை உள்ளிடவும்';
+
+  @override
+  String problemDecimals(int count) {
+    return '✕ தசமப் புள்ளிக்குப் பின் அதிகபட்சம் $count இலக்கம்';
+  }
+
+  @override
+  String problemRange(String min, String max, String unit) {
+    return '✕ அனுமதிக்கப்பட்டது: $min முதல் $max $unit';
+  }
+
+  @override
+  String get problemBadFormat => '✕ இது சரியாகத் தெரியவில்லை. சரிபார்க்கவும்.';
+
+  @override
+  String problemTooLong(int count) {
+    return '✕ மிக நீளம். அதிகபட்சம் $count எழுத்துகள்.';
+  }
+
+  @override
+  String get unusualValue =>
+      '⚠ வழக்கத்துக்கு மாறான மதிப்பு. சரியானதா எனச் சரிபார்க்கவும்.';
+
+  @override
+  String get computedHint => 'தானாகக் கணக்கிடப்பட்டது';
+
+  @override
+  String get computedWaiting => 'மேலே உள்ள பெட்டிகள் நிரப்பப்பட்டதும் தோன்றும்';
+
+  @override
+  String get checkValuesTitle => 'உறுதியாகத் தெரியுமா?';
+
+  @override
+  String get checkValuesBody =>
+      'இந்த மதிப்புகள் வழக்கத்துக்கு மாறானவை. சரிபார்க்கவும்:';
+
+  @override
+  String get checkValuesConfirm => 'ஆம், இவை சரியானவை';
+
+  @override
+  String get checkValuesChange => 'பின்சென்று மாற்று';
+
+  @override
+  String get studyIdLabel => 'ஆய்வு எண் (Study ID)';
+
+  @override
+  String get studyIdHint =>
+      'இந்த எண்ணை ஒப்புதல் படிவத்திலும் பங்கேற்பாளரின் ஆவணங்களிலும் எழுதவும்.';
+
+  @override
+  String get endVisit => 'வருகையை முடி';
+
+  @override
+  String get endVisitTitle => 'இந்த வருகையை முடிக்கவா?';
+
+  @override
+  String get endVisitBody =>
+      'வருகை மூடப்பட்டு \"முடிந்தது\" என வைக்கப்படும். எதுவும் நீக்கப்படாது. இது முடிக்கப்படாத பட்டியலில் இனி இருக்காது.';
+
+  @override
+  String stepsDoneTitle(int count) {
+    return 'படிகள் 1 முதல் $count வரை முடிந்தன';
+  }
+
+  @override
+  String get stepsDoneBody =>
+      'இருமல் பதிவு, எக்ஸ்-ரே மற்றும் சரிபார்ப்புப் படிகள் அடுத்த செயலிப் புதுப்பிப்பில் வரும். இந்த வருகை சேமிக்கப்பட்டுள்ளது, முடிக்கப்படாத பட்டியலில் இருக்கும்.';
+
+  @override
+  String get backToHome => 'முகப்புக்குத் திரும்பு';
+
+  @override
+  String get newParticipant => 'புதிய பங்கேற்பாளர்';
+
+  @override
+  String get unfinishedTitle => 'முடிக்கப்படாத வருகைகள்';
+
+  @override
+  String get unfinishedEmpty => 'முடிக்கப்படாத வருகைகள் இல்லை.';
+
+  @override
+  String get noStudyIdYet => 'இன்னும் ஆய்வு எண் இல்லை';
+
+  @override
+  String unfinishedStep(int current, int total, String name) {
+    return 'படி $current / $total: $name';
+  }
+
+  @override
+  String lastSaved(String time) {
+    return 'கடைசியாகச் சேமித்தது: $time';
+  }
+
+  @override
+  String get saveFailed =>
+      '✕ கடைசி பதிலைச் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும். இது தொடர்ந்தால், டெவலப்பரிடம் தெரிவிக்கவும்.';
+
+  @override
+  String openFailed(String error) {
+    return '✕ இதைத் திறக்க முடியவில்லை. டெவலப்பரிடம் தெரிவிக்கவும். ($error)';
+  }
+
+  @override
+  String get visitNotFound => 'இந்த வருகையைக் கண்டுபிடிக்க முடியவில்லை.';
 }

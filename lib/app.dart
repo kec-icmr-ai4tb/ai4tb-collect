@@ -6,12 +6,30 @@ import 'core/i18n/app_localizations.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/cough/cough_prototype_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/visit/unfinished_screen.dart';
+import 'features/visit/visit_screen.dart';
 
-final _router = GoRouter(
-  routes: [
-    GoRoute(path: '/', builder: (context, state) => const CoughPrototypeScreen()),
-  ],
-);
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) => const HomeScreen(),
+        routes: [
+          GoRoute(
+            path: 'visit/:id',
+            builder: (context, state) => VisitScreen(visitId: state.pathParameters['id']!),
+          ),
+          GoRoute(path: 'unfinished', builder: (context, state) => const UnfinishedScreen()),
+          GoRoute(path: 'cough-test', builder: (context, state) => const CoughPrototypeScreen()),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});
 
 class Ai4tbApp extends ConsumerWidget {
   const Ai4tbApp({super.key});
@@ -27,7 +45,7 @@ class Ai4tbApp extends ConsumerWidget {
         AppLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      routerConfig: _router,
+      routerConfig: ref.watch(routerProvider),
       debugShowCheckedModeBanner: false,
     );
   }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/i18n/language_switch.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/message_banner.dart';
 import 'cough_prototype_controller.dart';
 import 'widgets/recorder_panel.dart';
 import 'widgets/recording_card.dart';
@@ -44,7 +45,7 @@ class CoughPrototypeScreen extends ConsumerWidget {
               const SizedBox(height: 16),
             ],
             if (s.permission == MicPermission.denied || s.permission == MicPermission.permanentlyDenied)
-              _Banner(
+              MessageBanner(
                 icon: Icons.mic_off,
                 text: s.permission == MicPermission.permanentlyDenied
                     ? l10n.micPermissionBlocked
@@ -54,7 +55,7 @@ class CoughPrototypeScreen extends ConsumerWidget {
                     : controller.requestPermission,
               ),
             if (s.errorCode != null)
-              _Banner(
+              MessageBanner(
                 icon: Icons.error_outline,
                 text: _errorText(l10n, s.errorCode!),
                 actionLabel: l10n.dismiss,
@@ -83,51 +84,4 @@ class CoughPrototypeScreen extends ConsumerWidget {
     'record_failed' => l10n.errorRecordFailed,
     _ => l10n.errorGeneric(code),
   };
-}
-
-class _Banner extends StatelessWidget {
-  const _Banner({required this.icon, required this.text, required this.onTap, this.actionLabel});
-
-  final IconData icon;
-  final String text;
-  final VoidCallback onTap;
-  final String? actionLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Material(
-        color: const Color(0xFFFDECEA),
-        shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppColors.bad, width: 2),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Icon(icon, color: AppColors.bad, size: 32),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
-                  if (actionLabel != null) ...[
-                    const SizedBox(width: 8),
-                    Text(
-                      actionLabel!,
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.bad),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
