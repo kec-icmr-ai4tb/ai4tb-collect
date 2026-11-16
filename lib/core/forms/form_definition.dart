@@ -38,6 +38,7 @@ enum QuestionType {
   number('number'),
   year('year'),
   text('text'),
+  date('date'),
   computed('computed');
 
   const QuestionType(this.jsonName);
@@ -87,6 +88,8 @@ class Question {
     this.blockMessage,
     this.formula,
     this.inputs = const {},
+    this.minDate,
+    this.softMaxDaysAgo,
   });
 
   final String key;
@@ -116,6 +119,12 @@ class Question {
   final LocalizedText? blockMessage;
   final String? formula;
   final Map<String, String> inputs;
+
+  /// Dates: the earliest allowed date. The latest is always today.
+  final DateTime? minDate;
+
+  /// Dates: older than this many days asks "Are you sure?".
+  final int? softMaxDaysAgo;
 }
 
 /// Tells the app a step has a special job, e.g. `registration` (study ID is made here).
@@ -126,15 +135,62 @@ abstract final class StepRoles {
 abstract final class QuestionRoles {
   static const cohort = 'cohort';
   static const consentObtained = 'consent_obtained';
+
+  /// X-ray step: "yes" means a file must be attached.
+  static const xrayAvailable = 'xray_available';
+
+  /// X-ray step: where the file comes from (`digital_file`, `film_photo`, `screen_photo`).
+  static const xraySource = 'xray_source';
+}
+
+/// What a step shows besides its questions.
+enum StepKind {
+  questions('questions'),
+  cough('cough'),
+  xray('xray'),
+  review('review'),
+  finish('finish');
+
+  const StepKind(this.jsonName);
+
+  final String jsonName;
+}
+
+/// Recording protocol for the cough step.
+class CoughSettings {
+  const CoughSettings({required this.ambientSeconds, required this.coughSeconds, required this.maxAttempts});
+
+  final double ambientSeconds;
+  final double coughSeconds;
+
+  /// After this many cough attempts the worker may continue with a flagged recording.
+  final int maxAttempts;
 }
 
 class FormStep {
-  const FormStep({required this.key, required this.title, required this.questions, this.role});
+  const FormStep({
+    required this.key,
+    required this.title,
+    required this.questions,
+    this.kind = StepKind.questions,
+    this.role,
+    this.showIf,
+    this.skipMessage,
+    this.cough,
+  });
 
   final String key;
   final LocalizedText title;
   final List<Question> questions;
+  final StepKind kind;
   final String? role;
+
+  /// The whole step is skipped when this rule fails (e.g. no consent to store audio).
+  final ShowIf? showIf;
+
+  /// Shown on the review screen when the step was skipped.
+  final LocalizedText? skipMessage;
+  final CoughSettings? cough;
 }
 
 class FormDefinition {
@@ -149,6 +205,11 @@ class FormDefinition {
 
   int? get registrationStep {
     final i = steps.indexWhere((s) => s.role == StepRoles.registration);
+    return i < 0 ? null : i;
+  }
+
+  int? stepOfKind(StepKind kind) {
+    final i = steps.indexWhere((s) => s.kind == kind);
     return i < 0 ? null : i;
   }
 
@@ -176,27 +237,79 @@ class _Parser {
     final stepsJson = map['steps'];
     if (stepsJson is! List || stepsJson.isEmpty) throw const FormatException('form needs a non-empty "steps" list');
     final steps = [for (var i = 0; i < stepsJson.length; i++) _step(stepsJson[i], i)];
+    _checkStepOrder(steps);
     return FormDefinition(formId: formId, version: version, draft: map['draft'] == true, steps: steps);
   }
 
   FormStep _step(Object? json, int index) {
     final map = _map(json, 'step ${index + 1}');
     final key = _key(map, 'step ${index + 1}');
+    final where = 'step "$key"';
     final role = map['role'] as String?;
     if (role == StepRoles.registration) {
       if (_registrationStep != null) throw const FormatException('only one step can have role "registration"');
       _registrationStep = index;
     }
-    final questionsJson = map['questions'];
-    if (questionsJson is! List || questionsJson.isEmpty) {
-      throw FormatException('step "$key" needs a non-empty "questions" list');
+
+    final kindName = map['kind'] as String? ?? StepKind.questions.jsonName;
+    final kind = StepKind.values.where((k) => k.jsonName == kindName).firstOrNull;
+    if (kind == null) throw FormatException('$where has unknown kind "$kindName"');
+
+    final showIf = map['showIf'] == null ? null : ShowIf.fromJson(map['showIf'], where);
+    for (final ref in showIf?.fields ?? const <String>{}) {
+      if (!_seen.contains(ref)) throw FormatException('$where: showIf must refer to a question in an earlier step, not "$ref"');
     }
+
+    final questionsJson = map['questions'] ?? const <Object?>[];
+    if (questionsJson is! List) throw FormatException('$where: "questions" must be a list');
+    final noQuestions = kind == StepKind.review || kind == StepKind.finish;
+    if (noQuestions && questionsJson.isNotEmpty) throw FormatException('$where (${kind.jsonName}) cannot have questions');
+    if (!noQuestions && kind != StepKind.xray && questionsJson.isEmpty) {
+      throw FormatException('$where needs a non-empty "questions" list');
+    }
+
+    final questions = [for (final q in questionsJson) _question(q, index)];
+    if (kind == StepKind.xray) {
+      for (final role in [QuestionRoles.xrayAvailable, QuestionRoles.xraySource]) {
+        if (!questions.any((q) => q.role == role)) throw FormatException('$where needs a question with role "$role"');
+      }
+    }
+
     return FormStep(
       key: key,
-      title: LocalizedText.fromJson(map['title'], 'step "$key" title'),
+      title: LocalizedText.fromJson(map['title'], '$where title'),
+      kind: kind,
       role: role,
-      questions: [for (final q in questionsJson) _question(q, index)],
+      showIf: showIf,
+      skipMessage: map['skipMessage'] == null ? null : LocalizedText.fromJson(map['skipMessage'], '$where skipMessage'),
+      cough: kind == StepKind.cough ? _coughSettings(map['settings'], where) : null,
+      questions: questions,
     );
+  }
+
+  CoughSettings _coughSettings(Object? json, String where) {
+    final map = _map(json, '$where settings');
+    final ambient = map['ambientSeconds'];
+    final cough = map['coughSeconds'];
+    final attempts = map['maxAttempts'];
+    if (ambient is! num || ambient <= 0 || cough is! num || cough <= 0 || attempts is! int || attempts < 1) {
+      throw FormatException('$where settings need positive "ambientSeconds", "coughSeconds" and "maxAttempts"');
+    }
+    return CoughSettings(ambientSeconds: ambient.toDouble(), coughSeconds: cough.toDouble(), maxAttempts: attempts);
+  }
+
+  static void _checkStepOrder(List<FormStep> steps) {
+    for (final kind in StepKind.values.where((k) => k != StepKind.questions)) {
+      if (steps.where((s) => s.kind == kind).length > 1) throw FormatException('only one step can be "${kind.jsonName}"');
+    }
+    final finish = steps.indexWhere((s) => s.kind == StepKind.finish);
+    final review = steps.indexWhere((s) => s.kind == StepKind.review);
+    if (finish >= 0 && finish != steps.length - 1) throw const FormatException('the "finish" step must be last');
+    if (finish >= 0 && review != finish - 1) throw const FormatException('the "review" step must come just before "finish"');
+    if (finish < 0 && review >= 0) throw const FormatException('a "review" step needs a "finish" step after it');
+    for (final i in [review, finish]) {
+      if (i >= 0 && steps[i].showIf != null) throw const FormatException('review and finish steps cannot be skipped');
+    }
   }
 
   Question _question(Object? json, int stepIndex) {
@@ -261,6 +374,13 @@ class _Parser {
       throw FormatException('$where: mustEqual "$mustEqual" is not one of its choices');
     }
 
+    DateTime? minDate;
+    if (type == QuestionType.date) {
+      minDate = DateTime.tryParse(map['minDate'] as String? ?? '');
+      if (minDate == null) throw FormatException('$where needs "minDate" as YYYY-MM-DD');
+    }
+    final softMaxDaysAgo = map['softMaxDaysAgo'] as int?;
+
     final pattern = map['pattern'] as String?;
     return Question(
       key: key,
@@ -286,6 +406,8 @@ class _Parser {
       blockMessage: map['blockMessage'] == null ? null : LocalizedText.fromJson(map['blockMessage'], '$where blockMessage'),
       formula: formula,
       inputs: inputs,
+      minDate: minDate,
+      softMaxDaysAgo: softMaxDaysAgo,
     );
   }
 

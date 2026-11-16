@@ -1,8 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../storage/media_dirs.dart';
 import 'app_database.dart';
+import 'audio_repository.dart';
 import 'settings_store.dart';
+import 'test_data_cleaner.dart';
 import 'visit_repository.dart';
+import 'xray_repository.dart';
 
 /// Opened in `main()` (or in tests) and passed in as an override.
 final appDatabaseProvider = Provider<AppDatabase>(
@@ -13,4 +17,12 @@ final settingsStoreProvider = Provider<SettingsStore>((ref) => SettingsStore(ref
 
 final visitRepositoryProvider = Provider<VisitRepository>(
   (ref) => VisitRepository(ref.watch(appDatabaseProvider)),
+);
+
+final audioRepositoryProvider = Provider<AudioRepository>((ref) => AudioRepository(ref.watch(appDatabaseProvider)));
+
+final xrayRepositoryProvider = Provider<XrayRepository>((ref) => XrayRepository(ref.watch(appDatabaseProvider)));
+
+final testDataCleanerProvider = FutureProvider<TestDataCleaner>(
+  (ref) async => TestDataCleaner(ref.watch(appDatabaseProvider), await ref.watch(mediaDirsProvider.future)),
 );

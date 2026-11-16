@@ -3,37 +3,29 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 
+import '../../core/audio/audio_providers.dart';
 import '../../core/audio/native_recorder.dart';
+import '../../core/storage/media_dirs.dart';
 import '../../core/storage/recording_files.dart';
 import 'recording_info.dart';
 
-/// Stands in for a real study ID until participant registration exists.
+/// The study ID used by the recorder test, which is not linked to any participant.
 const prototypeStudyId = 'PROTO';
 
 const ambientSeconds = 3.0;
 const coughSeconds = 10.0;
 
-enum MicPermission { unknown, granted, denied, permanentlyDenied }
-
 enum RecorderPhase { idle, starting, recording, saving }
 
-final nativeRecorderProvider = Provider<NativeRecorder>((ref) => NativeRecorder());
-
-final recordingFilesProvider = FutureProvider<RecordingFiles>((ref) async {
-  final docs = await getApplicationDocumentsDirectory();
-  return RecordingFiles(Directory(p.join(docs.path, 'recordings')));
-});
-
-final coughPrototypeProvider = NotifierProvider<CoughPrototypeController, CoughPrototypeState>(
-  CoughPrototypeController.new,
+final recordingFilesProvider = FutureProvider<RecordingFiles>(
+  (ref) async => RecordingFiles((await ref.watch(mediaDirsProvider.future)).recordings),
 );
 
-final playbackProvider = NotifierProvider<PlaybackController, String?>(PlaybackController.new);
+final coughPrototypeProvider = NotifierProvider.autoDispose<CoughPrototypeController, CoughPrototypeState>(
+  CoughPrototypeController.new,
+);
 
 const _keep = Object();
 
@@ -101,30 +93,27 @@ class CoughPrototypeController extends Notifier<CoughPrototypeState> {
   }
 
   Future<void> _init() async {
-    final status = await Permission.microphone.status;
+    final status = await ref.read(micAccessProvider).status();
     final capabilities = await _recorder.capabilities();
     final recordings = await _loadAll();
     if (!ref.mounted) return;
-    state = state.copyWith(
-      permission: _mapPermission(status),
-      capabilities: capabilities,
-      recordings: recordings,
-    );
+    state = state.copyWith(permission: status, capabilities: capabilities, recordings: recordings);
   }
 
   Future<List<RecordingInfo>> _loadAll() async {
     final files = await ref.read(recordingFilesProvider.future);
     final wavs = await files.listWavs();
-    return Future.wait(wavs.map(RecordingInfo.load));
+    final own = wavs.where((f) => p.basename(f.path).startsWith('${prototypeStudyId}_'));
+    return Future.wait(own.map(RecordingInfo.load));
   }
 
   Future<bool> requestPermission() async {
-    final status = await Permission.microphone.request();
-    if (ref.mounted) state = state.copyWith(permission: _mapPermission(status));
-    return status.isGranted;
+    final status = await ref.read(micAccessProvider).request();
+    if (ref.mounted) state = state.copyWith(permission: status);
+    return status == MicPermission.granted;
   }
 
-  Future<void> openSettings() => openAppSettings();
+  Future<void> openSettings() => ref.read(micAccessProvider).openSettings();
 
   void dismissError() => state = state.copyWith(errorCode: null);
 
@@ -170,7 +159,7 @@ class CoughPrototypeController extends Notifier<CoughPrototypeState> {
           state = state.copyWith(level: peak, elapsedSeconds: seconds);
         }
       case FinishedEvent():
-        unawaited(_finish(event));
+        if (_startResult != null) unawaited(_finish(event));
     }
   }
 
@@ -214,44 +203,5 @@ class CoughPrototypeController extends Notifier<CoughPrototypeState> {
       errorCode: event.reason == 'error' ? 'record_failed' : null,
     );
   }
-
-  static MicPermission _mapPermission(PermissionStatus status) {
-    if (status.isGranted) return MicPermission.granted;
-    if (status.isPermanentlyDenied) return MicPermission.permanentlyDenied;
-    return MicPermission.denied;
-  }
 }
 
-/// Holds the path of the file currently playing, or null.
-class PlaybackController extends Notifier<String?> {
-  AudioPlayer? _player;
-
-  @override
-  String? build() {
-    final player = AudioPlayer();
-    _player = player;
-    final sub = player.playerStateStream.listen((s) {
-      if (s.processingState == ProcessingState.completed) {
-        unawaited(player.stop());
-        state = null;
-      }
-    });
-    ref.onDispose(() {
-      sub.cancel();
-      player.dispose();
-    });
-    return null;
-  }
-
-  Future<void> toggle(String path) async {
-    final player = _player!;
-    await player.stop();
-    if (state == path) {
-      state = null;
-      return;
-    }
-    state = path;
-    await player.setFilePath(path);
-    unawaited(player.play());
-  }
-}

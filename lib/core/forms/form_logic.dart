@@ -45,16 +45,49 @@ class FormLogic {
   final DateTime Function() _clock;
 
   /// Which questions are shown, given the current answers. A question is hidden if its
-  /// show-if rule fails, or if the rule depends on a question that is itself hidden.
-  Map<String, bool> visibility(Map<String, String?> values) {
+  /// show-if rule fails, if the rule depends on a question that is itself hidden,
+  /// or if its whole step is skipped.
+  Map<String, bool> visibility(Map<String, String?> values) => _visibility(values).questions;
+
+  /// Which steps are shown (false = skipped, e.g. the cough step without audio consent).
+  List<bool> stepVisibility(Map<String, String?> values) => _visibility(values).steps;
+
+  ({Map<String, bool> questions, List<bool> steps}) _visibility(Map<String, String?> values) {
     final shownValues = <String, String?>{};
     final visible = <String, bool>{};
-    for (final q in form.questions.values) {
-      final show = q.showIf?.matches(shownValues) ?? true;
-      visible[q.key] = show;
-      if (show) shownValues[q.key] = values[q.key];
+    final steps = <bool>[];
+    for (final step in form.steps) {
+      final stepShown = step.showIf?.matches(shownValues) ?? true;
+      steps.add(stepShown);
+      for (final q in step.questions) {
+        final show = stepShown && (q.showIf?.matches(shownValues) ?? true);
+        visible[q.key] = show;
+        if (show) shownValues[q.key] = values[q.key];
+      }
     }
-    return visible;
+    return (questions: visible, steps: steps);
+  }
+
+  /// The next shown step after [from], or null if there is none.
+  int? nextShownStep(int from, Map<String, String?> values) {
+    final steps = stepVisibility(values);
+    for (var i = from + 1; i < steps.length; i++) {
+      if (steps[i]) return i;
+    }
+    return null;
+  }
+
+  int? previousShownStep(int from, Map<String, String?> values) {
+    final steps = stepVisibility(values);
+    for (var i = from - 1; i >= 0; i--) {
+      if (steps[i]) return i;
+    }
+    return null;
+  }
+
+  DateTime today() {
+    final now = _clock();
+    return DateTime(now.year, now.month, now.day);
   }
 
   num? minFor(Question q) => q.min;
@@ -92,7 +125,12 @@ class FormLogic {
 
   /// Possible but unusual ("Are you sure? 250 kg").
   bool isUnusual(Question q, String? value) {
-    if (!q.type.isNumeric || !isAnswered(value)) return false;
+    if (!isAnswered(value)) return false;
+    if (q.type == QuestionType.date) {
+      final date = DateTime.tryParse(value!);
+      return date != null && q.softMaxDaysAgo != null && today().difference(date).inDays > q.softMaxDaysAgo!;
+    }
+    if (!q.type.isNumeric) return false;
     final n = num.tryParse(value!);
     if (n == null) return false;
     return (q.softMin != null && n < q.softMin!) || (q.softMax != null && n > q.softMax!);

@@ -39,7 +39,7 @@ class RecorderPanel extends ConsumerWidget {
         children: [
           Text(prompt, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
           const SizedBox(height: 24),
-          Center(child: _CountdownRing(fraction: remaining / s.maxSeconds, secondsLeft: remaining)),
+          Center(child: CountdownRing(fraction: remaining / s.maxSeconds, secondsLeft: remaining)),
           const SizedBox(height: 24),
           LevelBar(peak: s.level),
           const SizedBox(height: 24),
@@ -91,8 +91,8 @@ class RecorderPanel extends ConsumerWidget {
   }
 }
 
-class _CountdownRing extends StatelessWidget {
-  const _CountdownRing({required this.fraction, required this.secondsLeft});
+class CountdownRing extends StatelessWidget {
+  const CountdownRing({super.key, required this.fraction, required this.secondsLeft});
 
   final double fraction;
   final double secondsLeft;

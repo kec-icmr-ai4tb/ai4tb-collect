@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/db/app_database.dart';
+import '../../core/db/db_providers.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
 import 'visit_lists.dart';
+import 'widgets/visit_parts.dart';
 
 class UnfinishedScreen extends ConsumerWidget {
   const UnfinishedScreen({super.key});
@@ -19,6 +22,18 @@ class UnfinishedScreen extends ConsumerWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final visits = ref.watch(unfinishedVisitsProvider).value;
     final form = ref.watch(visitFormProvider).value;
+
+    Future<void> delete(VisitRow v) async {
+      final ok = await confirmDanger(
+        context,
+        title: l10n.deleteTestVisitTitle,
+        body: l10n.deleteTestVisitBody,
+        action: l10n.delete,
+      );
+      if (!ok) return;
+      final cleaner = await ref.read(testDataCleanerProvider.future);
+      await cleaner.deleteTestVisit(v.id);
+    }
 
     final Widget body;
     if (visits == null || form == null) {
@@ -37,16 +52,14 @@ class UnfinishedScreen extends ConsumerWidget {
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, i) {
           final v = visits[i];
-          final stepLine = v.currentStep >= total
-              ? l10n.stepsDoneTitle(total)
-              : l10n.unfinishedStep(v.currentStep + 1, total, form.steps[v.currentStep].title.of(lang));
+          final step = v.currentStep.clamp(0, total - 1);
           return Card(
             margin: EdgeInsets.zero,
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () => context.push('/visit/${v.id}'),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
                 child: Row(
                   children: [
                     Expanded(
@@ -55,11 +68,20 @@ class UnfinishedScreen extends ConsumerWidget {
                         children: [
                           Text(v.studyId ?? l10n.noStudyIdYet, style: theme.textTheme.titleMedium),
                           const SizedBox(height: 4),
-                          Text(stepLine, style: theme.textTheme.bodyMedium),
+                          Text(
+                            l10n.unfinishedStep(step + 1, total, form.steps[step].title.of(lang)),
+                            style: theme.textTheme.bodyMedium,
+                          ),
                           Text(l10n.lastSaved(time.format(v.updatedAt.toLocal())), style: theme.textTheme.bodySmall),
                         ],
                       ),
                     ),
+                    if (v.isTest)
+                      IconButton(
+                        tooltip: l10n.deleteTestItem,
+                        onPressed: () => delete(v),
+                        icon: const Icon(Icons.delete_outline, color: AppColors.bad, size: 30),
+                      ),
                     const Icon(Icons.chevron_right, size: 32),
                   ],
                 ),

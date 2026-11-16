@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/app_database.dart';
+import '../../core/db/audio_repository.dart';
 import '../../core/db/db_providers.dart';
 import '../../core/db/visit_repository.dart';
+import '../../core/db/xray_repository.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/forms/form_logic.dart';
 import '../../core/forms/form_providers.dart';
@@ -14,15 +18,21 @@ class VisitNotFound implements Exception {
   final String visitId;
 }
 
+/// Something a step needs besides its questions.
+enum StepNeed { coughRecording, xrayFile, earlierSteps }
+
 class VisitState {
   const VisitState({
     required this.form,
     required this.logic,
     required this.visit,
     required this.values,
+    this.attempts = const [],
+    this.xrays = const [],
     this.invalid = const {},
     this.confirmedUnusual = const {},
     this.saveFailed = false,
+    this.returnToReview = false,
   });
 
   final FormDefinition form;
@@ -32,6 +42,10 @@ class VisitState {
   /// Answers and identifiers together, by question key, as shown on screen.
   final Map<String, String?> values;
 
+  /// Cough and quiet-room recordings of this visit.
+  final List<AudioAttemptRow> attempts;
+  final List<XrayFileRow> xrays;
+
   /// Questions whose box holds something not allowed (e.g. 400 kg). Their stored value is cleared.
   final Set<String> invalid;
 
@@ -39,11 +53,47 @@ class VisitState {
   final Set<String> confirmedUnusual;
   final bool saveFailed;
 
-  int get step => visit.currentStep;
-  bool get stepsDone => step >= form.steps.length;
-  FormStep? get currentStep => stepsDone ? null : form.steps[step];
+  /// The worker came here from the review screen with "Edit".
+  final bool returnToReview;
+
+  int get step => visit.currentStep.clamp(0, form.steps.length - 1);
+  FormStep get currentStep => form.steps[step];
+  bool get completed => visit.status == VisitStatus.completed;
   Map<String, bool> get visibility => logic.visibility(values);
+  List<bool> get stepVisibility => logic.stepVisibility(values);
   StepStatus get status => logic.stepStatus(step, values, invalid: invalid);
+  int? get reviewStep => form.stepOfKind(StepKind.review);
+
+  bool get coughDone => attempts.any((a) => a.type == AttemptType.solicited && AttemptStatus.used.contains(a.status));
+
+  List<XrayFileRow> get keptXrays => [for (final x in xrays) if (x.status == XrayStatus.kept) x];
+
+  bool get xrayFileNeeded {
+    final key = form.questionWithRole(QuestionRoles.xrayAvailable)?.key;
+    return key != null && values[key] == AnswerCodes.yes;
+  }
+
+  /// What step [index] still needs besides its questions.
+  List<StepNeed> needs(int index) => switch (form.steps[index].kind) {
+    StepKind.cough when !coughDone => [StepNeed.coughRecording],
+    StepKind.xray when xrayFileNeeded && keptXrays.isEmpty => [StepNeed.xrayFile],
+    StepKind.review when incompleteSteps.isNotEmpty => [StepNeed.earlierSteps],
+    _ => const [],
+  };
+
+  bool isStepComplete(int index) => logic.stepStatus(index, values, invalid: invalid).canProceed && needs(index).isEmpty;
+
+  /// Shown steps before the review that are not finished yet.
+  List<int> get incompleteSteps {
+    final review = reviewStep ?? form.steps.length;
+    final shown = stepVisibility;
+    return [
+      for (var i = 0; i < review; i++)
+        if (shown[i] && !isStepComplete(i)) i,
+    ];
+  }
+
+  bool get canProceed => !completed && status.canProceed && needs(step).isEmpty;
 
   List<Question> get unconfirmedUnusual => [
     for (final q in status.unusual)
@@ -53,17 +103,23 @@ class VisitState {
   VisitState copyWith({
     VisitRow? visit,
     Map<String, String?>? values,
+    List<AudioAttemptRow>? attempts,
+    List<XrayFileRow>? xrays,
     Set<String>? invalid,
     Set<String>? confirmedUnusual,
     bool? saveFailed,
+    bool? returnToReview,
   }) => VisitState(
     form: form,
     logic: logic,
     visit: visit ?? this.visit,
     values: values ?? this.values,
+    attempts: attempts ?? this.attempts,
+    xrays: xrays ?? this.xrays,
     invalid: invalid ?? this.invalid,
     confirmedUnusual: confirmedUnusual ?? this.confirmedUnusual,
     saveFailed: saveFailed ?? this.saveFailed,
+    returnToReview: returnToReview ?? this.returnToReview,
   );
 }
 
@@ -97,12 +153,39 @@ class VisitController extends AsyncNotifier<VisitState> {
     }
     if (visit.studyId case final studyId?) values.addAll(await _repo.identifiers(studyId));
 
-    return VisitState(form: form, logic: FormLogic(form), visit: visit, values: values);
+    final logic = FormLogic(form);
+    final current = visit.currentStep.clamp(0, form.steps.length - 1);
+    if (!logic.stepVisibility(values)[current]) {
+      final shown = logic.nextShownStep(current, values) ?? logic.previousShownStep(current, values) ?? 0;
+      await _repo.setCurrentStep(visitId, shown);
+      visit = visit.copyWith(currentStep: shown);
+    }
+
+    final audio = ref.read(audioRepositoryProvider);
+    final xray = ref.read(xrayRepositoryProvider);
+    final attempts = await audio.forVisit(visitId);
+    final xrays = await xray.forVisit(visitId);
+    final subs = [
+      audio.watchForVisit(visitId).listen((rows) {
+        if (state.hasValue) state = AsyncData(_s.copyWith(attempts: rows));
+      }),
+      xray.watchForVisit(visitId).listen((rows) {
+        if (state.hasValue) state = AsyncData(_s.copyWith(xrays: rows));
+      }),
+    ];
+    ref.onDispose(() {
+      for (final s in subs) {
+        unawaited(s.cancel());
+      }
+    });
+
+    return VisitState(form: form, logic: logic, visit: visit, values: values, attempts: attempts, xrays: xrays);
   }
 
   /// Called on every change. [invalid] means the box holds something not allowed; the stored value is cleared.
   Future<void> answer(Question q, String? value, {bool invalid = false}) {
     final s = _s;
+    if (s.completed) return Future.value();
     final values = {...s.values, q.key: value};
     final computed = {
       for (final e in s.logic.computed(values).entries)
@@ -130,17 +213,21 @@ class VisitController extends AsyncNotifier<VisitState> {
     );
   }
 
-  /// Moves to the next step if everything required is answered. Returns false if blocked.
+  /// Moves on if everything needed is done: to the review screen when the worker came from
+  /// there, otherwise to the next shown step. Returns false if blocked.
   Future<bool> next() async {
     final s = _s;
-    if (s.stepsDone || !s.status.canProceed) return false;
+    if (!s.canProceed || s.currentStep.kind == StepKind.review) return false;
 
     final step = s.step;
     final skipped = s.logic.unansweredOptional(step, s.values);
     final values = {...s.values, for (final q in skipped) q.key: AnswerCodes.notAnswered};
-    final consentQuestion = s.form.steps[step].questions.where((q) => q.role == QuestionRoles.consentObtained).firstOrNull;
-    final newStep = step + 1;
-    final assignId = s.visit.studyId == null && s.form.registrationStep == newStep;
+    final consentQuestion = s.currentStep.questions.where((q) => q.role == QuestionRoles.consentObtained).firstOrNull;
+    final review = s.reviewStep;
+    final newStep = s.returnToReview && review != null ? review : s.logic.nextShownStep(step, values);
+    if (newStep == null) return false;
+    final registration = s.form.registrationStep;
+    final assignId = s.visit.studyId == null && registration != null && newStep >= registration;
 
     var visit = s.visit;
     final ok = await _enqueue(() async {
@@ -157,17 +244,40 @@ class VisitController extends AsyncNotifier<VisitState> {
       await _repo.setCurrentStep(visitId, newStep);
     });
     if (!ok || !ref.mounted) return false;
-    state = AsyncData(_s.copyWith(visit: visit.copyWith(currentStep: newStep), values: values));
+    state = AsyncData(
+      _s.copyWith(visit: visit.copyWith(currentStep: newStep), values: values, returnToReview: newStep != review && s.returnToReview),
+    );
     return true;
   }
 
-  /// Goes back one step. Returns false on the first step (the screen then leaves the visit).
+  /// Goes back one shown step. Returns false on the first step (the screen then leaves the visit).
   Future<bool> back() async {
     final s = _s;
-    if (s.step == 0) return false;
-    final newStep = s.step - 1;
-    state = AsyncData(s.copyWith(visit: s.visit.copyWith(currentStep: newStep)));
+    if (s.completed) return false;
+    final newStep = s.logic.previousShownStep(s.step, s.values);
+    if (newStep == null) return false;
+    state = AsyncData(s.copyWith(visit: s.visit.copyWith(currentStep: newStep), returnToReview: false));
     await _enqueue(() => _repo.setCurrentStep(visitId, newStep));
+    return true;
+  }
+
+  /// "Edit" on the review screen: opens [index]; Next then returns to the review.
+  Future<void> editStep(int index) async {
+    final s = _s;
+    if (s.completed) return;
+    state = AsyncData(s.copyWith(visit: s.visit.copyWith(currentStep: index), returnToReview: true));
+    await _enqueue(() => _repo.setCurrentStep(visitId, index));
+  }
+
+  /// Finishes and locks the visit. Returns false if something is still missing.
+  Future<bool> finish() async {
+    final s = _s;
+    final finishStep = s.form.stepOfKind(StepKind.finish);
+    if (s.completed || finishStep == null || s.incompleteSteps.isNotEmpty) return false;
+    final ok = await _enqueue(() => _repo.completeVisit(visitId, finishStep: finishStep));
+    if (!ok || !ref.mounted) return false;
+    final visit = await _repo.visit(visitId);
+    if (visit != null && ref.mounted) state = AsyncData(_s.copyWith(visit: visit, returnToReview: false));
     return true;
   }
 

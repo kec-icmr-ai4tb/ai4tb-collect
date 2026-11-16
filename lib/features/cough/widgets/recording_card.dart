@@ -3,10 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/audio/audio_providers.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/storage/recording_files.dart';
-import '../../../core/theme/app_theme.dart';
 import '../cough_prototype_controller.dart';
+import '../recording_facts.dart';
 import '../recording_info.dart';
 
 class RecordingCard extends ConsumerWidget {
@@ -20,65 +21,8 @@ class RecordingCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final busy = ref.watch(coughPrototypeProvider.select((s) => s.busy));
     final playing = ref.watch(playbackProvider) == info.file.path;
-    final header = info.header;
-    final levels = info.levels;
-    final start = info.start;
     final recordedAt = info.recordedAt;
-
-    String effect(String key) => switch (start?.effects[key]) {
-      'off' => l10n.effectOff,
-      'not_present' => l10n.effectNotPresent,
-      'still_on' => l10n.effectStillOn,
-      _ => l10n.effectUnknown,
-    };
-
-    String db(double value) => value.isFinite ? l10n.valueDb(value.toStringAsFixed(1)) : l10n.silent;
-
-    final rows = <(String, String)>[
-      if (header != null) ...[
-        (l10n.labelFormat, header.formatName),
-        (l10n.labelSampleRate, l10n.valueHz(header.sampleRate.toString())),
-        (l10n.labelBits, l10n.valueBits(header.bitsPerSample.toString())),
-        (
-          l10n.labelChannels,
-          header.channels == 1 ? l10n.channelsMono : l10n.channelsOther(header.channels.toString()),
-        ),
-        (l10n.labelDuration, l10n.valueSeconds(header.durationSeconds.toStringAsFixed(2))),
-      ],
-      (l10n.labelSize, l10n.valueKb((info.sizeBytes / 1024).toStringAsFixed(1))),
-      (
-        l10n.labelSource,
-        switch (start?.audioSource) {
-          'UNPROCESSED' => l10n.sourceUnprocessed,
-          'VOICE_RECOGNITION' => l10n.sourceVoiceRecognition,
-          _ => l10n.unknownValue,
-        },
-      ),
-      (l10n.labelAutoGain, effect('autoGain')),
-      (l10n.labelNoise, effect('noiseSuppressor')),
-      (l10n.labelEcho, effect('echoCanceler')),
-      if (levels != null) ...[
-        (l10n.labelPeak, db(levels.peakDbfs)),
-        (l10n.labelRms, db(levels.rmsDbfs)),
-        (l10n.labelClipping, l10n.valuePercent(levels.clippingPercent.toStringAsFixed(2))),
-      ],
-      (
-        l10n.labelStopped,
-        switch (info.stopReason) {
-          'max_duration' => l10n.stopMaxDuration,
-          'stopped' => l10n.stopManual,
-          'error' => l10n.stopError,
-          _ => l10n.unknownValue,
-        },
-      ),
-      (l10n.labelChecksum, '${info.sha256.substring(0, 16)}…'),
-    ];
-
-    final (statusText, statusColor) = switch ((header, info.formatOk)) {
-      (null, _) => (l10n.headerUnreadable(info.headerError ?? ''), AppColors.bad),
-      (_, true) => (l10n.formatOk, AppColors.good),
-      (_, false) => (l10n.formatBad, AppColors.bad),
-    };
+    final facts = RecordingFacts.fromInfo(info);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -98,29 +42,9 @@ class RecordingCard extends ConsumerWidget {
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
-            Text(
-              statusText,
-              style: theme.textTheme.bodyLarge?.copyWith(color: statusColor, fontWeight: FontWeight.w700),
-            ),
+            FormatStatusLine(facts: facts),
             const SizedBox(height: 8),
-            for (final (label, value) in rows)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 5, child: Text(label, style: theme.textTheme.bodySmall)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 6,
-                      child: Text(
-                        value,
-                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            RecordingFactsTable(facts: facts),
             const SizedBox(height: 12),
             Row(
               children: [

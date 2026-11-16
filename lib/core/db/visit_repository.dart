@@ -8,6 +8,9 @@ import 'settings_store.dart';
 abstract final class VisitStatus {
   static const inProgress = 'in_progress';
   static const ended = 'ended';
+
+  /// Finished and locked.
+  static const completed = 'completed';
 }
 
 const testIdPrefix = 'TEST-';
@@ -175,6 +178,19 @@ class VisitRepository {
       (_db.update(_db.visits)..where((t) => t.id.equals(visitId))).write(
         VisitsCompanion(status: const Value(VisitStatus.ended), endReason: Value(reason), updatedAt: Value(_now())),
       );
+
+  /// Finishes and locks the visit.
+  Future<void> completeVisit(String visitId, {required int finishStep}) {
+    final now = _now();
+    return (_db.update(_db.visits)..where((t) => t.id.equals(visitId) & t.status.equals(VisitStatus.inProgress))).write(
+      VisitsCompanion(
+        status: const Value(VisitStatus.completed),
+        currentStep: Value(finishStep),
+        completedAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+  }
 
   Stream<List<VisitRow>> watchIncomplete() =>
       (_db.select(_db.visits)

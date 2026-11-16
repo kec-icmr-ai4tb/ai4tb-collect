@@ -5,7 +5,7 @@ import '../../../core/i18n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../visit_controller.dart';
 
-/// "Step 3 of 7", progress bar, step name and study ID.
+/// "Step 3 of 11", progress bar, step name and study ID.
 class StepHeader extends StatelessWidget {
   const StepHeader({super.key, required this.state});
 
@@ -17,7 +17,7 @@ class StepHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final total = state.form.steps.length;
-    final shownStep = state.stepsDone ? total : state.step + 1;
+    final shownStep = state.step + 1;
 
     return Container(
       width: double.infinity,
@@ -30,7 +30,7 @@ class StepHeader extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  state.stepsDone ? l10n.stepsDoneTitle(total) : l10n.stepProgress(shownStep, total),
+                  l10n.stepProgress(shownStep, total),
                   style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -46,10 +46,8 @@ class StepHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(value: shownStep / total, minHeight: 8),
           ),
-          if (state.currentStep case final step?) ...[
-            const SizedBox(height: 8),
-            Text(step.title.of(lang), style: theme.textTheme.titleLarge),
-          ],
+          const SizedBox(height: 8),
+          Text(state.currentStep.title.of(lang), style: theme.textTheme.titleLarge),
         ],
       ),
     );
@@ -63,37 +61,67 @@ class VisitBottomBar extends StatelessWidget {
     required this.state,
     required this.onBack,
     required this.onNext,
+    required this.onFinish,
     required this.onEndVisit,
+    required this.onHome,
+    this.busy = false,
   });
 
   final VisitState state;
   final VoidCallback onBack;
   final VoidCallback onNext;
+  final VoidCallback onFinish;
   final ValueChanged<Question> onEndVisit;
+  final VoidCallback onHome;
+
+  /// A recording is running: nothing else can be pressed.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final status = state.stepsDone ? null : state.status;
-    String names(List<Question> qs) => qs.map((q) => q.label.of(lang)).join(', ');
 
-    final blockedBy = status?.blockedBy;
+    if (state.completed) {
+      return _Bar(
+        child: FilledButton.icon(onPressed: onHome, icon: const Icon(Icons.home), label: Text(l10n.backToHome)),
+      );
+    }
+
+    final status = state.status;
+    final kind = state.currentStep.kind;
+    String names(List<Question> qs) => qs.map((q) => q.label.of(lang)).join(', ');
+    String stepNames(List<int> steps) => steps.map((i) => state.form.steps[i].title.of(lang)).join(', ');
+
+    final blockedBy = status.blockedBy;
+    final needs = state.needs(state.step);
     final message = switch (status) {
-      null => null,
       _ when blockedBy != null => blockedBy.blockMessage?.of(lang),
       _ when status.invalid.isNotEmpty => l10n.pleaseCorrect(names(status.invalid)),
       _ when status.missing.isNotEmpty => l10n.stillToAnswer(names(status.missing)),
+      _ when needs.contains(StepNeed.coughRecording) => l10n.needCough,
+      _ when needs.contains(StepNeed.xrayFile) => l10n.needXray,
+      _ when needs.contains(StepNeed.earlierSteps) => l10n.needEarlierSteps(stepNames(state.incompleteSteps)),
       _ => null,
     };
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Colors.black26)),
+    final enabled = state.canProceed && !busy;
+    final Widget forward = switch (kind) {
+      StepKind.review => FilledButton.icon(
+        onPressed: enabled ? onFinish : null,
+        icon: const Icon(Icons.lock),
+        label: Text(l10n.finishVisit),
       ),
-      padding: const EdgeInsets.fromLTRB(AppSizes.gutter, 10, AppSizes.gutter, 12),
+      _ => FilledButton.icon(
+        onPressed: enabled ? onNext : null,
+        icon: const Icon(Icons.arrow_forward),
+        iconAlignment: IconAlignment.end,
+        label: FittedBox(fit: BoxFit.scaleDown, child: Text(state.returnToReview ? l10n.backToReview : l10n.next)),
+      ),
+    };
+
+    return _Bar(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,7 +140,7 @@ class VisitBottomBar extends StatelessWidget {
           ],
           if (blockedBy != null) ...[
             OutlinedButton.icon(
-              onPressed: () => onEndVisit(blockedBy),
+              onPressed: busy ? null : () => onEndVisit(blockedBy),
               icon: const Icon(Icons.cancel_outlined),
               label: Text(l10n.endVisit),
               style: OutlinedButton.styleFrom(
@@ -126,22 +154,13 @@ class VisitBottomBar extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: onBack,
+                  onPressed: busy ? null : onBack,
                   icon: const Icon(Icons.arrow_back),
                   label: Text(l10n.back),
                 ),
               ),
-              if (status != null) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: status.canProceed ? onNext : null,
-                    icon: const Icon(Icons.arrow_forward),
-                    iconAlignment: IconAlignment.end,
-                    label: Text(l10n.next),
-                  ),
-                ),
-              ],
+              const SizedBox(width: 12),
+              Expanded(child: forward),
             ],
           ),
         ],
@@ -150,10 +169,29 @@ class VisitBottomBar extends StatelessWidget {
   }
 }
 
+class _Bar extends StatelessWidget {
+  const _Bar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Colors.black26)),
+      ),
+      padding: const EdgeInsets.fromLTRB(AppSizes.gutter, 10, AppSizes.gutter, 12),
+      child: child,
+    );
+  }
+}
+
 class StudyIdCard extends StatelessWidget {
-  const StudyIdCard({super.key, required this.studyId});
+  const StudyIdCard({super.key, required this.studyId, this.showHint = true});
 
   final String studyId;
+  final bool showHint;
 
   @override
   Widget build(BuildContext context) {
@@ -185,36 +223,116 @@ class StudyIdCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(l10n.studyIdHint, style: theme.textTheme.bodySmall),
+          if (showHint) ...[
+            const SizedBox(height: 4),
+            Text(l10n.studyIdHint, style: theme.textTheme.bodySmall),
+          ],
         ],
       ),
     );
   }
 }
 
-class StepsDoneView extends StatelessWidget {
-  const StepsDoneView({super.key, required this.total, required this.onHome});
+/// A small coloured box with an icon and a message (status, tips, warnings).
+class InfoBox extends StatelessWidget {
+  const InfoBox({super.key, required this.children, this.color = const Color(0xFFF1F4F8), this.border = Colors.black26});
 
-  final int total;
-  final VoidCallback onHome;
+  final List<Widget> children;
+  final Color color;
+  final Color border;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(AppSizes.gutter),
-      children: [
-        const SizedBox(height: 24),
-        const Icon(Icons.check_circle, color: AppColors.good, size: 72),
-        const SizedBox(height: 12),
-        Text('✓ ${l10n.stepsDoneTitle(total)}', textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
-        const SizedBox(height: 12),
-        Text(l10n.stepsDoneBody, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 32),
-        FilledButton.icon(onPressed: onHome, icon: const Icon(Icons.home), label: Text(l10n.backToHome)),
-      ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     );
   }
+}
+
+/// One line with a leading icon, used in tip lists.
+class TipLine extends StatelessWidget {
+  const TipLine({super.key, required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 26, color: AppColors.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks "are you sure?" before something that cannot be undone. Returns true if confirmed.
+Future<bool> confirmDanger(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String action,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.bad),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
+
+/// Lets the worker pick one reason from a list. Returns the chosen code, or null.
+Future<String?> pickReason(
+  BuildContext context, {
+  required String title,
+  required List<(String, String)> reasons,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return showDialog<String>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: Text(title),
+      children: [
+        for (final (code, label) in reasons)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, code),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+            ),
+          ),
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(l10n.cancel, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+          ),
+        ),
+      ],
+    ),
+  );
 }

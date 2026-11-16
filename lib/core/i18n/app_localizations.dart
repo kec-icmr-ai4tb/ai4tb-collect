@@ -740,18 +740,6 @@ abstract class AppLocalizations {
   /// **'The visit will be closed and kept as \"ended\". Nothing is deleted. It will no longer be in the unfinished list.'**
   String get endVisitBody;
 
-  /// No description provided for @stepsDoneTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Steps 1 to {count} are complete'**
-  String stepsDoneTitle(int count);
-
-  /// No description provided for @stepsDoneBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The cough recording, X-ray and review steps come in the next app update. This visit is saved and stays in the unfinished list.'**
-  String get stepsDoneBody;
-
   /// No description provided for @backToHome.
   ///
   /// In en, this message translates to:
@@ -811,6 +799,648 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This visit could not be found.'**
   String get visitNotFound;
+
+  /// No description provided for @coughPrepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you record'**
+  String get coughPrepTitle;
+
+  /// No description provided for @coughPrepDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone 15–20 cm from the mouth, microphone facing the participant.'**
+  String get coughPrepDistance;
+
+  /// No description provided for @coughPrepSeated.
+  ///
+  /// In en, this message translates to:
+  /// **'The participant sits upright.'**
+  String get coughPrepSeated;
+
+  /// No description provided for @coughPrepMask.
+  ///
+  /// In en, this message translates to:
+  /// **'Mask removed.'**
+  String get coughPrepMask;
+
+  /// No description provided for @coughPrepQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet room: fan or AC off if possible, no one talking.'**
+  String get coughPrepQuiet;
+
+  /// No description provided for @coughAnswerFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer the questions above first, then record.'**
+  String get coughAnswerFirst;
+
+  /// No description provided for @ambientSection.
+  ///
+  /// In en, this message translates to:
+  /// **'1 · Quiet-room sample ({seconds} s)'**
+  String ambientSection(String seconds);
+
+  /// No description provided for @ambientSectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask everyone to stay quiet. No talking or coughing.'**
+  String get ambientSectionHint;
+
+  /// No description provided for @recordAmbientSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Record quiet sample ({seconds} s)'**
+  String recordAmbientSeconds(String seconds);
+
+  /// No description provided for @ambientRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Quiet-room sample recorded'**
+  String get ambientRecorded;
+
+  /// No description provided for @ambientNoisy.
+  ///
+  /// In en, this message translates to:
+  /// **'⚠ The room is noisy. Make it quieter if you can, then record the sample again.'**
+  String get ambientNoisy;
+
+  /// No description provided for @recordAmbientAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Record quiet sample again'**
+  String get recordAmbientAgain;
+
+  /// No description provided for @coughSection.
+  ///
+  /// In en, this message translates to:
+  /// **'2 · Cough recording ({seconds} s)'**
+  String coughSection(String seconds);
+
+  /// No description provided for @coughSectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the participant to cough 5 times, strongly.'**
+  String get coughSectionHint;
+
+  /// No description provided for @recordCoughSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Record cough ({seconds} s)'**
+  String recordCoughSeconds(String seconds);
+
+  /// No description provided for @attemptNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempt {number}'**
+  String attemptNumber(String number);
+
+  /// No description provided for @qualityGood.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Good'**
+  String get qualityGood;
+
+  /// No description provided for @qualityCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'⚠ Check'**
+  String get qualityCheck;
+
+  /// No description provided for @qualityRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ Retry'**
+  String get qualityRetry;
+
+  /// No description provided for @coughsDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} coughs detected'**
+  String coughsDetected(String count);
+
+  /// No description provided for @flagClipping.
+  ///
+  /// In en, this message translates to:
+  /// **'Too loud. Hold the phone a little further away.'**
+  String get flagClipping;
+
+  /// No description provided for @flagTooQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Too quiet. Move closer or ask for stronger coughs.'**
+  String get flagTooQuiet;
+
+  /// No description provided for @flagFewCoughs.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer than 3 coughs found. Ask for 5 strong coughs.'**
+  String get flagFewCoughs;
+
+  /// No description provided for @flagNoisy.
+  ///
+  /// In en, this message translates to:
+  /// **'Background is noisy.'**
+  String get flagNoisy;
+
+  /// No description provided for @flagFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording format is wrong. Tell the developer.'**
+  String get flagFormat;
+
+  /// No description provided for @acceptRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept this recording'**
+  String get acceptRecording;
+
+  /// No description provided for @recordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Record again'**
+  String get recordAgain;
+
+  /// No description provided for @useFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this recording anyway'**
+  String get useFlagged;
+
+  /// No description provided for @useFlaggedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{max} attempts done. You may use a recording that failed the check, if you give a reason.'**
+  String useFlaggedHint(String max);
+
+  /// No description provided for @flaggedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why use this recording?'**
+  String get flaggedTitle;
+
+  /// No description provided for @flagReasonCannotCough.
+  ///
+  /// In en, this message translates to:
+  /// **'The participant cannot cough any more'**
+  String get flagReasonCannotCough;
+
+  /// No description provided for @flagReasonWeakCough.
+  ///
+  /// In en, this message translates to:
+  /// **'The cough is weak because of illness'**
+  String get flagReasonWeakCough;
+
+  /// No description provided for @flagReasonNoQuietPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'No quieter place is available'**
+  String get flagReasonNoQuietPlace;
+
+  /// No description provided for @flagReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get flagReasonOther;
+
+  /// No description provided for @coughAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Cough recording accepted'**
+  String get coughAccepted;
+
+  /// No description provided for @coughAcceptedFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'⚠ Accepted with a flag: {reason}'**
+  String coughAcceptedFlagged(String reason);
+
+  /// No description provided for @allRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'All recordings for this participant'**
+  String get allRecordings;
+
+  /// No description provided for @statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your decision'**
+  String get statusPending;
+
+  /// No description provided for @statusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get statusAccepted;
+
+  /// No description provided for @statusFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'In use (flagged)'**
+  String get statusFlagged;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used: {reason}'**
+  String statusRejected(String reason);
+
+  /// No description provided for @reasonReRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'quiet sample recorded again'**
+  String get reasonReRecorded;
+
+  /// No description provided for @reasonReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'another recording was accepted'**
+  String get reasonReplaced;
+
+  /// No description provided for @reasonWorkerRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'recorded again'**
+  String get reasonWorkerRetry;
+
+  /// No description provided for @showDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all details'**
+  String get showDetails;
+
+  /// No description provided for @hideDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide details'**
+  String get hideDetails;
+
+  /// No description provided for @labelQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Check result'**
+  String get labelQuality;
+
+  /// No description provided for @labelCoughs.
+  ///
+  /// In en, this message translates to:
+  /// **'Coughs detected'**
+  String get labelCoughs;
+
+  /// No description provided for @labelBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background level'**
+  String get labelBackground;
+
+  /// No description provided for @labelRecordedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded at'**
+  String get labelRecordedAt;
+
+  /// No description provided for @labelSourceType.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get labelSourceType;
+
+  /// No description provided for @deleteTestItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete (test data)'**
+  String get deleteTestItem;
+
+  /// No description provided for @deleteRecordingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this test recording?'**
+  String get deleteRecordingTitle;
+
+  /// No description provided for @deleteRecordingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is removed from the phone for good. This is only possible for test data.'**
+  String get deleteRecordingBody;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @errorSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording could not be saved. The file was kept. Please try again.'**
+  String get errorSaveFailed;
+
+  /// No description provided for @needCough.
+  ///
+  /// In en, this message translates to:
+  /// **'Record and accept a cough recording.'**
+  String get needCough;
+
+  /// No description provided for @needXray.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach the X-ray file.'**
+  String get needXray;
+
+  /// No description provided for @needEarlierSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to complete: {steps}'**
+  String needEarlierSteps(String steps);
+
+  /// No description provided for @xrayFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray files'**
+  String get xrayFiles;
+
+  /// No description provided for @xrayChooseSourceFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First choose what you will attach.'**
+  String get xrayChooseSourceFirst;
+
+  /// No description provided for @xrayTipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For a good photo'**
+  String get xrayTipsTitle;
+
+  /// No description provided for @xrayTipFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the frame with the X-ray.'**
+  String get xrayTipFill;
+
+  /// No description provided for @xrayTipGlare.
+  ///
+  /// In en, this message translates to:
+  /// **'Avoid glare and reflections.'**
+  String get xrayTipGlare;
+
+  /// No description provided for @xrayTipSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone steady and straight in front of it.'**
+  String get xrayTipSteady;
+
+  /// No description provided for @xrayTipNoFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'No filters, no zoom, no editing.'**
+  String get xrayTipNoFilter;
+
+  /// No description provided for @xrayChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get xrayChooseFile;
+
+  /// No description provided for @xrayTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get xrayTakePhoto;
+
+  /// No description provided for @xrayChoosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get xrayChoosePhoto;
+
+  /// No description provided for @xrayCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying the file…'**
+  String get xrayCopying;
+
+  /// No description provided for @xrayCopiedOk.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Copied exactly (checksum matches)'**
+  String get xrayCopiedOk;
+
+  /// No description provided for @xrayMayContainName.
+  ///
+  /// In en, this message translates to:
+  /// **'⚠ May show the patient\'s name. Do not share this file.'**
+  String get xrayMayContainName;
+
+  /// No description provided for @xrayCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ The file could not be copied: {error}'**
+  String xrayCopyFailed(String error);
+
+  /// No description provided for @xraySetAside.
+  ///
+  /// In en, this message translates to:
+  /// **'Set aside'**
+  String get xraySetAside;
+
+  /// No description provided for @xraySetAsideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why set this file aside?'**
+  String get xraySetAsideTitle;
+
+  /// No description provided for @xrayReasonWrongFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong file'**
+  String get xrayReasonWrongFile;
+
+  /// No description provided for @xrayReasonDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get xrayReasonDuplicate;
+
+  /// No description provided for @xrayReasonUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclear or unreadable'**
+  String get xrayReasonUnreadable;
+
+  /// No description provided for @xrayReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get xrayReasonOther;
+
+  /// No description provided for @xraySetAsideLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Set aside: {reason}'**
+  String xraySetAsideLabel(String reason);
+
+  /// No description provided for @deleteXrayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this test X-ray?'**
+  String get deleteXrayTitle;
+
+  /// No description provided for @reviewIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the answers. Tap Edit to change a section.'**
+  String get reviewIntro;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @missingTag.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ Missing'**
+  String get missingTag;
+
+  /// No description provided for @notAnsweredValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answered'**
+  String get notAnsweredValue;
+
+  /// No description provided for @reviewNoCough.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ No accepted cough recording yet'**
+  String get reviewNoCough;
+
+  /// No description provided for @reviewCough.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} · {count} coughs'**
+  String reviewCough(String file, String count);
+
+  /// No description provided for @reviewRecordingsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} recordings in total, all kept'**
+  String reviewRecordingsTotal(String count);
+
+  /// No description provided for @reviewXrayFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} X-ray file(s) attached'**
+  String reviewXrayFiles(String count);
+
+  /// No description provided for @reviewNoXray.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ No X-ray file attached yet'**
+  String get reviewNoXray;
+
+  /// No description provided for @finishVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish visit'**
+  String get finishVisit;
+
+  /// No description provided for @finishConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish and lock this visit?'**
+  String get finishConfirmTitle;
+
+  /// No description provided for @finishConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'After this, the answers cannot be changed here. Later changes will need an amendment with a reason.'**
+  String get finishConfirmBody;
+
+  /// No description provided for @backToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to review'**
+  String get backToReview;
+
+  /// No description provided for @finishedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit finished'**
+  String get finishedTitle;
+
+  /// No description provided for @finishedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is saved and the visit is locked.'**
+  String get finishedBody;
+
+  /// No description provided for @finishedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished: {time}'**
+  String finishedAt(String time);
+
+  /// No description provided for @deleteTestData.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all test data'**
+  String get deleteTestData;
+
+  /// No description provided for @deleteTestDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all test data?'**
+  String get deleteTestDataTitle;
+
+  /// No description provided for @deleteTestDataBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes every test participant with their answers, cough recordings and X-rays, and the recorder-test files. It cannot be undone.'**
+  String get deleteTestDataBody;
+
+  /// No description provided for @deleteTestDataDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {visits} test visits and {files} files.'**
+  String deleteTestDataDone(String visits, String files);
+
+  /// No description provided for @deleteTestVisitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this test visit?'**
+  String get deleteTestVisitTitle;
+
+  /// No description provided for @deleteTestVisitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its answers, recordings and X-rays are deleted from the phone for good.'**
+  String get deleteTestVisitBody;
+
+  /// No description provided for @appVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String appVersion(String version);
+
+  /// No description provided for @devToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer tools'**
+  String get devToolsTitle;
+
+  /// No description provided for @devToolsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For checking the phone\'s microphone. Recordings made here are not linked to any participant.'**
+  String get devToolsHint;
+
+  /// No description provided for @pickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose date'**
+  String get pickDate;
 }
 
 class _AppLocalizationsDelegate

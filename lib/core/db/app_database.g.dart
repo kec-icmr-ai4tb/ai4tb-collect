@@ -1171,6 +1171,17 @@ class $VisitsTable extends Visits with TableInfo<$VisitsTable, VisitRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1189,6 +1200,7 @@ class $VisitsTable extends Visits with TableInfo<$VisitsTable, VisitRow> {
     isTest,
     createdAt,
     updatedAt,
+    completedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1335,6 +1347,15 @@ class $VisitsTable extends Visits with TableInfo<$VisitsTable, VisitRow> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1408,6 +1429,10 @@ class $VisitsTable extends Visits with TableInfo<$VisitsTable, VisitRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      ),
     );
   }
 
@@ -1434,6 +1459,9 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
   final bool isTest;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Set when the visit is finished and locked.
+  final DateTime? completedAt;
   const VisitRow({
     required this.id,
     this.studyId,
@@ -1451,6 +1479,7 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
     required this.isTest,
     required this.createdAt,
     required this.updatedAt,
+    this.completedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1475,6 +1504,9 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
     map['is_test'] = Variable<bool>(isTest);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<DateTime>(completedAt);
+    }
     return map;
   }
 
@@ -1500,6 +1532,9 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
       isTest: Value(isTest),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
     );
   }
 
@@ -1525,6 +1560,7 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
       isTest: serializer.fromJson<bool>(json['isTest']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
     );
   }
   @override
@@ -1547,6 +1583,7 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
       'isTest': serializer.toJson<bool>(isTest),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'completedAt': serializer.toJson<DateTime?>(completedAt),
     };
   }
 
@@ -1567,6 +1604,7 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
     bool? isTest,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<DateTime?> completedAt = const Value.absent(),
   }) => VisitRow(
     id: id ?? this.id,
     studyId: studyId.present ? studyId.value : this.studyId,
@@ -1584,6 +1622,7 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
     isTest: isTest ?? this.isTest,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
   );
   VisitRow copyWithCompanion(VisitsCompanion data) {
     return VisitRow(
@@ -1615,6 +1654,9 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
       isTest: data.isTest.present ? data.isTest.value : this.isTest,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
     );
   }
 
@@ -1636,7 +1678,8 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
           ..write('operatorId: $operatorId, ')
           ..write('isTest: $isTest, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('completedAt: $completedAt')
           ..write(')'))
         .toString();
   }
@@ -1659,6 +1702,7 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
     isTest,
     createdAt,
     updatedAt,
+    completedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -1679,7 +1723,8 @@ class VisitRow extends DataClass implements Insertable<VisitRow> {
           other.operatorId == this.operatorId &&
           other.isTest == this.isTest &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.completedAt == this.completedAt);
 }
 
 class VisitsCompanion extends UpdateCompanion<VisitRow> {
@@ -1699,6 +1744,7 @@ class VisitsCompanion extends UpdateCompanion<VisitRow> {
   final Value<bool> isTest;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<DateTime?> completedAt;
   final Value<int> rowid;
   const VisitsCompanion({
     this.id = const Value.absent(),
@@ -1717,6 +1763,7 @@ class VisitsCompanion extends UpdateCompanion<VisitRow> {
     this.isTest = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.completedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VisitsCompanion.insert({
@@ -1736,6 +1783,7 @@ class VisitsCompanion extends UpdateCompanion<VisitRow> {
     required bool isTest,
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.completedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        formId = Value(formId),
@@ -1768,6 +1816,7 @@ class VisitsCompanion extends UpdateCompanion<VisitRow> {
     Expression<bool>? isTest,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<DateTime>? completedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1787,6 +1836,7 @@ class VisitsCompanion extends UpdateCompanion<VisitRow> {
       if (isTest != null) 'is_test': isTest,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (completedAt != null) 'completed_at': completedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1808,6 +1858,7 @@ class VisitsCompanion extends UpdateCompanion<VisitRow> {
     Value<bool>? isTest,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<DateTime?>? completedAt,
     Value<int>? rowid,
   }) {
     return VisitsCompanion(
@@ -1827,6 +1878,7 @@ class VisitsCompanion extends UpdateCompanion<VisitRow> {
       isTest: isTest ?? this.isTest,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      completedAt: completedAt ?? this.completedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1882,6 +1934,9 @@ class VisitsCompanion extends UpdateCompanion<VisitRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1907,6 +1962,7 @@ class VisitsCompanion extends UpdateCompanion<VisitRow> {
           ..write('isTest: $isTest, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('completedAt: $completedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2664,6 +2720,3417 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
   }
 }
 
+class $AudioAttemptsTable extends AudioAttempts
+    with TableInfo<$AudioAttemptsTable, AudioAttemptRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AudioAttemptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _visitIdMeta = const VerificationMeta(
+    'visitId',
+  );
+  @override
+  late final GeneratedColumn<String> visitId = GeneratedColumn<String>(
+    'visit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES visits (id)',
+    ),
+  );
+  static const VerificationMeta _studyIdMeta = const VerificationMeta(
+    'studyId',
+  );
+  @override
+  late final GeneratedColumn<String> studyId = GeneratedColumn<String>(
+    'study_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES participants (study_id)',
+    ),
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptMeta = const VerificationMeta(
+    'attempt',
+  );
+  @override
+  late final GeneratedColumn<int> attempt = GeneratedColumn<int>(
+    'attempt',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusReasonMeta = const VerificationMeta(
+    'statusReason',
+  );
+  @override
+  late final GeneratedColumn<String> statusReason = GeneratedColumn<String>(
+    'status_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusChangedAtMeta = const VerificationMeta(
+    'statusChangedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> statusChangedAt =
+      GeneratedColumn<DateTime>(
+        'status_changed_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _recordedAtMeta = const VerificationMeta(
+    'recordedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
+    'recorded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _formVersionMeta = const VerificationMeta(
+    'formVersion',
+  );
+  @override
+  late final GeneratedColumn<String> formVersion = GeneratedColumn<String>(
+    'form_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operatorIdMeta = const VerificationMeta(
+    'operatorId',
+  );
+  @override
+  late final GeneratedColumn<String> operatorId = GeneratedColumn<String>(
+    'operator_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceModelMeta = const VerificationMeta(
+    'deviceModel',
+  );
+  @override
+  late final GeneratedColumn<String> deviceModel = GeneratedColumn<String>(
+    'device_model',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _androidVersionMeta = const VerificationMeta(
+    'androidVersion',
+  );
+  @override
+  late final GeneratedColumn<String> androidVersion = GeneratedColumn<String>(
+    'android_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appVersionMeta = const VerificationMeta(
+    'appVersion',
+  );
+  @override
+  late final GeneratedColumn<String> appVersion = GeneratedColumn<String>(
+    'app_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isTestMeta = const VerificationMeta('isTest');
+  @override
+  late final GeneratedColumn<bool> isTest = GeneratedColumn<bool>(
+    'is_test',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_test" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _environmentMeta = const VerificationMeta(
+    'environment',
+  );
+  @override
+  late final GeneratedColumn<String> environment = GeneratedColumn<String>(
+    'environment',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maxSecondsMeta = const VerificationMeta(
+    'maxSeconds',
+  );
+  @override
+  late final GeneratedColumn<double> maxSeconds = GeneratedColumn<double>(
+    'max_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stopReasonMeta = const VerificationMeta(
+    'stopReason',
+  );
+  @override
+  late final GeneratedColumn<String> stopReason = GeneratedColumn<String>(
+    'stop_reason',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recorderErrorMeta = const VerificationMeta(
+    'recorderError',
+  );
+  @override
+  late final GeneratedColumn<String> recorderError = GeneratedColumn<String>(
+    'recorder_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _framesMeta = const VerificationMeta('frames');
+  @override
+  late final GeneratedColumn<int> frames = GeneratedColumn<int>(
+    'frames',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileSizeBytesMeta = const VerificationMeta(
+    'fileSizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> fileSizeBytes = GeneratedColumn<int>(
+    'file_size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _formatOkMeta = const VerificationMeta(
+    'formatOk',
+  );
+  @override
+  late final GeneratedColumn<bool> formatOk = GeneratedColumn<bool>(
+    'format_ok',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("format_ok" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _headerErrorMeta = const VerificationMeta(
+    'headerError',
+  );
+  @override
+  late final GeneratedColumn<String> headerError = GeneratedColumn<String>(
+    'header_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _audioFormatMeta = const VerificationMeta(
+    'audioFormat',
+  );
+  @override
+  late final GeneratedColumn<String> audioFormat = GeneratedColumn<String>(
+    'audio_format',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sampleRateMeta = const VerificationMeta(
+    'sampleRate',
+  );
+  @override
+  late final GeneratedColumn<int> sampleRate = GeneratedColumn<int>(
+    'sample_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bitsPerSampleMeta = const VerificationMeta(
+    'bitsPerSample',
+  );
+  @override
+  late final GeneratedColumn<int> bitsPerSample = GeneratedColumn<int>(
+    'bits_per_sample',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _channelsMeta = const VerificationMeta(
+    'channels',
+  );
+  @override
+  late final GeneratedColumn<int> channels = GeneratedColumn<int>(
+    'channels',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
+    'durationSeconds',
+  );
+  @override
+  late final GeneratedColumn<double> durationSeconds = GeneratedColumn<double>(
+    'duration_seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _audioSourceMeta = const VerificationMeta(
+    'audioSource',
+  );
+  @override
+  late final GeneratedColumn<String> audioSource = GeneratedColumn<String>(
+    'audio_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _unprocessedSupportedMeta =
+      const VerificationMeta('unprocessedSupported');
+  @override
+  late final GeneratedColumn<bool> unprocessedSupported = GeneratedColumn<bool>(
+    'unprocessed_supported',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("unprocessed_supported" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _autoGainMeta = const VerificationMeta(
+    'autoGain',
+  );
+  @override
+  late final GeneratedColumn<String> autoGain = GeneratedColumn<String>(
+    'auto_gain',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noiseSuppressionMeta = const VerificationMeta(
+    'noiseSuppression',
+  );
+  @override
+  late final GeneratedColumn<String> noiseSuppression = GeneratedColumn<String>(
+    'noise_suppression',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _echoCancellationMeta = const VerificationMeta(
+    'echoCancellation',
+  );
+  @override
+  late final GeneratedColumn<String> echoCancellation = GeneratedColumn<String>(
+    'echo_cancellation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _peakDbfsMeta = const VerificationMeta(
+    'peakDbfs',
+  );
+  @override
+  late final GeneratedColumn<double> peakDbfs = GeneratedColumn<double>(
+    'peak_dbfs',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rmsDbfsMeta = const VerificationMeta(
+    'rmsDbfs',
+  );
+  @override
+  late final GeneratedColumn<double> rmsDbfs = GeneratedColumn<double>(
+    'rms_dbfs',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _clippingPercentMeta = const VerificationMeta(
+    'clippingPercent',
+  );
+  @override
+  late final GeneratedColumn<double> clippingPercent = GeneratedColumn<double>(
+    'clipping_percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noiseDbfsMeta = const VerificationMeta(
+    'noiseDbfs',
+  );
+  @override
+  late final GeneratedColumn<double> noiseDbfs = GeneratedColumn<double>(
+    'noise_dbfs',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _coughCountMeta = const VerificationMeta(
+    'coughCount',
+  );
+  @override
+  late final GeneratedColumn<int> coughCount = GeneratedColumn<int>(
+    'cough_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _qualityMeta = const VerificationMeta(
+    'quality',
+  );
+  @override
+  late final GeneratedColumn<String> quality = GeneratedColumn<String>(
+    'quality',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _qualityFlagsMeta = const VerificationMeta(
+    'qualityFlags',
+  );
+  @override
+  late final GeneratedColumn<String> qualityFlags = GeneratedColumn<String>(
+    'quality_flags',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ambientAttemptIdMeta = const VerificationMeta(
+    'ambientAttemptId',
+  );
+  @override
+  late final GeneratedColumn<String> ambientAttemptId = GeneratedColumn<String>(
+    'ambient_attempt_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    visitId,
+    studyId,
+    type,
+    attempt,
+    fileName,
+    status,
+    statusReason,
+    statusChangedAt,
+    recordedAt,
+    formVersion,
+    operatorId,
+    deviceId,
+    deviceModel,
+    androidVersion,
+    appVersion,
+    isTest,
+    environment,
+    maxSeconds,
+    stopReason,
+    recorderError,
+    frames,
+    fileSizeBytes,
+    sha256,
+    formatOk,
+    headerError,
+    audioFormat,
+    sampleRate,
+    bitsPerSample,
+    channels,
+    durationSeconds,
+    audioSource,
+    unprocessedSupported,
+    autoGain,
+    noiseSuppression,
+    echoCancellation,
+    peakDbfs,
+    rmsDbfs,
+    clippingPercent,
+    noiseDbfs,
+    coughCount,
+    quality,
+    qualityFlags,
+    ambientAttemptId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audio_attempts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AudioAttemptRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('visit_id')) {
+      context.handle(
+        _visitIdMeta,
+        visitId.isAcceptableOrUnknown(data['visit_id']!, _visitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_visitIdMeta);
+    }
+    if (data.containsKey('study_id')) {
+      context.handle(
+        _studyIdMeta,
+        studyId.isAcceptableOrUnknown(data['study_id']!, _studyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_studyIdMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('attempt')) {
+      context.handle(
+        _attemptMeta,
+        attempt.isAcceptableOrUnknown(data['attempt']!, _attemptMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_attemptMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('status_reason')) {
+      context.handle(
+        _statusReasonMeta,
+        statusReason.isAcceptableOrUnknown(
+          data['status_reason']!,
+          _statusReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status_changed_at')) {
+      context.handle(
+        _statusChangedAtMeta,
+        statusChangedAt.isAcceptableOrUnknown(
+          data['status_changed_at']!,
+          _statusChangedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+        _recordedAtMeta,
+        recordedAt.isAcceptableOrUnknown(data['recorded_at']!, _recordedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedAtMeta);
+    }
+    if (data.containsKey('form_version')) {
+      context.handle(
+        _formVersionMeta,
+        formVersion.isAcceptableOrUnknown(
+          data['form_version']!,
+          _formVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_formVersionMeta);
+    }
+    if (data.containsKey('operator_id')) {
+      context.handle(
+        _operatorIdMeta,
+        operatorId.isAcceptableOrUnknown(data['operator_id']!, _operatorIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operatorIdMeta);
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
+    }
+    if (data.containsKey('device_model')) {
+      context.handle(
+        _deviceModelMeta,
+        deviceModel.isAcceptableOrUnknown(
+          data['device_model']!,
+          _deviceModelMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceModelMeta);
+    }
+    if (data.containsKey('android_version')) {
+      context.handle(
+        _androidVersionMeta,
+        androidVersion.isAcceptableOrUnknown(
+          data['android_version']!,
+          _androidVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_androidVersionMeta);
+    }
+    if (data.containsKey('app_version')) {
+      context.handle(
+        _appVersionMeta,
+        appVersion.isAcceptableOrUnknown(data['app_version']!, _appVersionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_appVersionMeta);
+    }
+    if (data.containsKey('is_test')) {
+      context.handle(
+        _isTestMeta,
+        isTest.isAcceptableOrUnknown(data['is_test']!, _isTestMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isTestMeta);
+    }
+    if (data.containsKey('environment')) {
+      context.handle(
+        _environmentMeta,
+        environment.isAcceptableOrUnknown(
+          data['environment']!,
+          _environmentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('max_seconds')) {
+      context.handle(
+        _maxSecondsMeta,
+        maxSeconds.isAcceptableOrUnknown(data['max_seconds']!, _maxSecondsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_maxSecondsMeta);
+    }
+    if (data.containsKey('stop_reason')) {
+      context.handle(
+        _stopReasonMeta,
+        stopReason.isAcceptableOrUnknown(data['stop_reason']!, _stopReasonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stopReasonMeta);
+    }
+    if (data.containsKey('recorder_error')) {
+      context.handle(
+        _recorderErrorMeta,
+        recorderError.isAcceptableOrUnknown(
+          data['recorder_error']!,
+          _recorderErrorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('frames')) {
+      context.handle(
+        _framesMeta,
+        frames.isAcceptableOrUnknown(data['frames']!, _framesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_framesMeta);
+    }
+    if (data.containsKey('file_size_bytes')) {
+      context.handle(
+        _fileSizeBytesMeta,
+        fileSizeBytes.isAcceptableOrUnknown(
+          data['file_size_bytes']!,
+          _fileSizeBytesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fileSizeBytesMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('format_ok')) {
+      context.handle(
+        _formatOkMeta,
+        formatOk.isAcceptableOrUnknown(data['format_ok']!, _formatOkMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_formatOkMeta);
+    }
+    if (data.containsKey('header_error')) {
+      context.handle(
+        _headerErrorMeta,
+        headerError.isAcceptableOrUnknown(
+          data['header_error']!,
+          _headerErrorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('audio_format')) {
+      context.handle(
+        _audioFormatMeta,
+        audioFormat.isAcceptableOrUnknown(
+          data['audio_format']!,
+          _audioFormatMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sample_rate')) {
+      context.handle(
+        _sampleRateMeta,
+        sampleRate.isAcceptableOrUnknown(data['sample_rate']!, _sampleRateMeta),
+      );
+    }
+    if (data.containsKey('bits_per_sample')) {
+      context.handle(
+        _bitsPerSampleMeta,
+        bitsPerSample.isAcceptableOrUnknown(
+          data['bits_per_sample']!,
+          _bitsPerSampleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('channels')) {
+      context.handle(
+        _channelsMeta,
+        channels.isAcceptableOrUnknown(data['channels']!, _channelsMeta),
+      );
+    }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+        _durationSecondsMeta,
+        durationSeconds.isAcceptableOrUnknown(
+          data['duration_seconds']!,
+          _durationSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('audio_source')) {
+      context.handle(
+        _audioSourceMeta,
+        audioSource.isAcceptableOrUnknown(
+          data['audio_source']!,
+          _audioSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('unprocessed_supported')) {
+      context.handle(
+        _unprocessedSupportedMeta,
+        unprocessedSupported.isAcceptableOrUnknown(
+          data['unprocessed_supported']!,
+          _unprocessedSupportedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('auto_gain')) {
+      context.handle(
+        _autoGainMeta,
+        autoGain.isAcceptableOrUnknown(data['auto_gain']!, _autoGainMeta),
+      );
+    }
+    if (data.containsKey('noise_suppression')) {
+      context.handle(
+        _noiseSuppressionMeta,
+        noiseSuppression.isAcceptableOrUnknown(
+          data['noise_suppression']!,
+          _noiseSuppressionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('echo_cancellation')) {
+      context.handle(
+        _echoCancellationMeta,
+        echoCancellation.isAcceptableOrUnknown(
+          data['echo_cancellation']!,
+          _echoCancellationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('peak_dbfs')) {
+      context.handle(
+        _peakDbfsMeta,
+        peakDbfs.isAcceptableOrUnknown(data['peak_dbfs']!, _peakDbfsMeta),
+      );
+    }
+    if (data.containsKey('rms_dbfs')) {
+      context.handle(
+        _rmsDbfsMeta,
+        rmsDbfs.isAcceptableOrUnknown(data['rms_dbfs']!, _rmsDbfsMeta),
+      );
+    }
+    if (data.containsKey('clipping_percent')) {
+      context.handle(
+        _clippingPercentMeta,
+        clippingPercent.isAcceptableOrUnknown(
+          data['clipping_percent']!,
+          _clippingPercentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('noise_dbfs')) {
+      context.handle(
+        _noiseDbfsMeta,
+        noiseDbfs.isAcceptableOrUnknown(data['noise_dbfs']!, _noiseDbfsMeta),
+      );
+    }
+    if (data.containsKey('cough_count')) {
+      context.handle(
+        _coughCountMeta,
+        coughCount.isAcceptableOrUnknown(data['cough_count']!, _coughCountMeta),
+      );
+    }
+    if (data.containsKey('quality')) {
+      context.handle(
+        _qualityMeta,
+        quality.isAcceptableOrUnknown(data['quality']!, _qualityMeta),
+      );
+    }
+    if (data.containsKey('quality_flags')) {
+      context.handle(
+        _qualityFlagsMeta,
+        qualityFlags.isAcceptableOrUnknown(
+          data['quality_flags']!,
+          _qualityFlagsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ambient_attempt_id')) {
+      context.handle(
+        _ambientAttemptIdMeta,
+        ambientAttemptId.isAcceptableOrUnknown(
+          data['ambient_attempt_id']!,
+          _ambientAttemptIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AudioAttemptRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AudioAttemptRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      visitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}visit_id'],
+      )!,
+      studyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}study_id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      attempt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempt'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      statusReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status_reason'],
+      ),
+      statusChangedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}status_changed_at'],
+      ),
+      recordedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}recorded_at'],
+      )!,
+      formVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}form_version'],
+      )!,
+      operatorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operator_id'],
+      )!,
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      )!,
+      deviceModel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_model'],
+      )!,
+      androidVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}android_version'],
+      )!,
+      appVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}app_version'],
+      )!,
+      isTest: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_test'],
+      )!,
+      environment: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}environment'],
+      ),
+      maxSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}max_seconds'],
+      )!,
+      stopReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stop_reason'],
+      )!,
+      recorderError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recorder_error'],
+      ),
+      frames: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}frames'],
+      )!,
+      fileSizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_size_bytes'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      formatOk: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}format_ok'],
+      )!,
+      headerError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}header_error'],
+      ),
+      audioFormat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_format'],
+      ),
+      sampleRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sample_rate'],
+      ),
+      bitsPerSample: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bits_per_sample'],
+      ),
+      channels: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}channels'],
+      ),
+      durationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}duration_seconds'],
+      ),
+      audioSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_source'],
+      ),
+      unprocessedSupported: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}unprocessed_supported'],
+      ),
+      autoGain: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}auto_gain'],
+      ),
+      noiseSuppression: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}noise_suppression'],
+      ),
+      echoCancellation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}echo_cancellation'],
+      ),
+      peakDbfs: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}peak_dbfs'],
+      ),
+      rmsDbfs: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}rms_dbfs'],
+      ),
+      clippingPercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}clipping_percent'],
+      ),
+      noiseDbfs: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}noise_dbfs'],
+      ),
+      coughCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cough_count'],
+      ),
+      quality: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quality'],
+      ),
+      qualityFlags: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quality_flags'],
+      ),
+      ambientAttemptId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ambient_attempt_id'],
+      ),
+    );
+  }
+
+  @override
+  $AudioAttemptsTable createAlias(String alias) {
+    return $AudioAttemptsTable(attachedDatabase, alias);
+  }
+}
+
+class AudioAttemptRow extends DataClass implements Insertable<AudioAttemptRow> {
+  final String id;
+  final String visitId;
+  final String studyId;
+
+  /// `ambient` or `solicited`.
+  final String type;
+  final int attempt;
+  final String fileName;
+
+  /// `pending`, `accepted`, `accepted_flagged` or `rejected`.
+  final String status;
+  final String? statusReason;
+  final DateTime? statusChangedAt;
+  final DateTime recordedAt;
+  final String formVersion;
+  final String operatorId;
+  final String deviceId;
+  final String deviceModel;
+  final String androidVersion;
+  final String appVersion;
+  final bool isTest;
+
+  /// What the worker ticked before recording (JSON copy of the checklist answers).
+  final String? environment;
+  final double maxSeconds;
+
+  /// `max_duration`, `stopped` or `error`.
+  final String stopReason;
+  final String? recorderError;
+  final int frames;
+  final int fileSizeBytes;
+  final String sha256;
+
+  /// True when the header reads back as PCM, 44,100 Hz, 16-bit, mono.
+  final bool formatOk;
+  final String? headerError;
+  final String? audioFormat;
+  final int? sampleRate;
+  final int? bitsPerSample;
+  final int? channels;
+  final double? durationSeconds;
+
+  /// `UNPROCESSED` or `VOICE_RECOGNITION`.
+  final String? audioSource;
+  final bool? unprocessedSupported;
+
+  /// `off`, `not_present`, `still_on` or `unknown`.
+  final String? autoGain;
+  final String? noiseSuppression;
+  final String? echoCancellation;
+
+  /// Null when the file is digital silence (or could not be measured).
+  final double? peakDbfs;
+  final double? rmsDbfs;
+  final double? clippingPercent;
+
+  /// Background level the cough was compared with (from the quiet-room sample).
+  final double? noiseDbfs;
+  final int? coughCount;
+
+  /// `good`, `check` or `retry` (the traffic light).
+  final String? quality;
+
+  /// Comma-separated problems found, e.g. `too_quiet,few_coughs`.
+  final String? qualityFlags;
+  final String? ambientAttemptId;
+  const AudioAttemptRow({
+    required this.id,
+    required this.visitId,
+    required this.studyId,
+    required this.type,
+    required this.attempt,
+    required this.fileName,
+    required this.status,
+    this.statusReason,
+    this.statusChangedAt,
+    required this.recordedAt,
+    required this.formVersion,
+    required this.operatorId,
+    required this.deviceId,
+    required this.deviceModel,
+    required this.androidVersion,
+    required this.appVersion,
+    required this.isTest,
+    this.environment,
+    required this.maxSeconds,
+    required this.stopReason,
+    this.recorderError,
+    required this.frames,
+    required this.fileSizeBytes,
+    required this.sha256,
+    required this.formatOk,
+    this.headerError,
+    this.audioFormat,
+    this.sampleRate,
+    this.bitsPerSample,
+    this.channels,
+    this.durationSeconds,
+    this.audioSource,
+    this.unprocessedSupported,
+    this.autoGain,
+    this.noiseSuppression,
+    this.echoCancellation,
+    this.peakDbfs,
+    this.rmsDbfs,
+    this.clippingPercent,
+    this.noiseDbfs,
+    this.coughCount,
+    this.quality,
+    this.qualityFlags,
+    this.ambientAttemptId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['visit_id'] = Variable<String>(visitId);
+    map['study_id'] = Variable<String>(studyId);
+    map['type'] = Variable<String>(type);
+    map['attempt'] = Variable<int>(attempt);
+    map['file_name'] = Variable<String>(fileName);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || statusReason != null) {
+      map['status_reason'] = Variable<String>(statusReason);
+    }
+    if (!nullToAbsent || statusChangedAt != null) {
+      map['status_changed_at'] = Variable<DateTime>(statusChangedAt);
+    }
+    map['recorded_at'] = Variable<DateTime>(recordedAt);
+    map['form_version'] = Variable<String>(formVersion);
+    map['operator_id'] = Variable<String>(operatorId);
+    map['device_id'] = Variable<String>(deviceId);
+    map['device_model'] = Variable<String>(deviceModel);
+    map['android_version'] = Variable<String>(androidVersion);
+    map['app_version'] = Variable<String>(appVersion);
+    map['is_test'] = Variable<bool>(isTest);
+    if (!nullToAbsent || environment != null) {
+      map['environment'] = Variable<String>(environment);
+    }
+    map['max_seconds'] = Variable<double>(maxSeconds);
+    map['stop_reason'] = Variable<String>(stopReason);
+    if (!nullToAbsent || recorderError != null) {
+      map['recorder_error'] = Variable<String>(recorderError);
+    }
+    map['frames'] = Variable<int>(frames);
+    map['file_size_bytes'] = Variable<int>(fileSizeBytes);
+    map['sha256'] = Variable<String>(sha256);
+    map['format_ok'] = Variable<bool>(formatOk);
+    if (!nullToAbsent || headerError != null) {
+      map['header_error'] = Variable<String>(headerError);
+    }
+    if (!nullToAbsent || audioFormat != null) {
+      map['audio_format'] = Variable<String>(audioFormat);
+    }
+    if (!nullToAbsent || sampleRate != null) {
+      map['sample_rate'] = Variable<int>(sampleRate);
+    }
+    if (!nullToAbsent || bitsPerSample != null) {
+      map['bits_per_sample'] = Variable<int>(bitsPerSample);
+    }
+    if (!nullToAbsent || channels != null) {
+      map['channels'] = Variable<int>(channels);
+    }
+    if (!nullToAbsent || durationSeconds != null) {
+      map['duration_seconds'] = Variable<double>(durationSeconds);
+    }
+    if (!nullToAbsent || audioSource != null) {
+      map['audio_source'] = Variable<String>(audioSource);
+    }
+    if (!nullToAbsent || unprocessedSupported != null) {
+      map['unprocessed_supported'] = Variable<bool>(unprocessedSupported);
+    }
+    if (!nullToAbsent || autoGain != null) {
+      map['auto_gain'] = Variable<String>(autoGain);
+    }
+    if (!nullToAbsent || noiseSuppression != null) {
+      map['noise_suppression'] = Variable<String>(noiseSuppression);
+    }
+    if (!nullToAbsent || echoCancellation != null) {
+      map['echo_cancellation'] = Variable<String>(echoCancellation);
+    }
+    if (!nullToAbsent || peakDbfs != null) {
+      map['peak_dbfs'] = Variable<double>(peakDbfs);
+    }
+    if (!nullToAbsent || rmsDbfs != null) {
+      map['rms_dbfs'] = Variable<double>(rmsDbfs);
+    }
+    if (!nullToAbsent || clippingPercent != null) {
+      map['clipping_percent'] = Variable<double>(clippingPercent);
+    }
+    if (!nullToAbsent || noiseDbfs != null) {
+      map['noise_dbfs'] = Variable<double>(noiseDbfs);
+    }
+    if (!nullToAbsent || coughCount != null) {
+      map['cough_count'] = Variable<int>(coughCount);
+    }
+    if (!nullToAbsent || quality != null) {
+      map['quality'] = Variable<String>(quality);
+    }
+    if (!nullToAbsent || qualityFlags != null) {
+      map['quality_flags'] = Variable<String>(qualityFlags);
+    }
+    if (!nullToAbsent || ambientAttemptId != null) {
+      map['ambient_attempt_id'] = Variable<String>(ambientAttemptId);
+    }
+    return map;
+  }
+
+  AudioAttemptsCompanion toCompanion(bool nullToAbsent) {
+    return AudioAttemptsCompanion(
+      id: Value(id),
+      visitId: Value(visitId),
+      studyId: Value(studyId),
+      type: Value(type),
+      attempt: Value(attempt),
+      fileName: Value(fileName),
+      status: Value(status),
+      statusReason: statusReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(statusReason),
+      statusChangedAt: statusChangedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(statusChangedAt),
+      recordedAt: Value(recordedAt),
+      formVersion: Value(formVersion),
+      operatorId: Value(operatorId),
+      deviceId: Value(deviceId),
+      deviceModel: Value(deviceModel),
+      androidVersion: Value(androidVersion),
+      appVersion: Value(appVersion),
+      isTest: Value(isTest),
+      environment: environment == null && nullToAbsent
+          ? const Value.absent()
+          : Value(environment),
+      maxSeconds: Value(maxSeconds),
+      stopReason: Value(stopReason),
+      recorderError: recorderError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recorderError),
+      frames: Value(frames),
+      fileSizeBytes: Value(fileSizeBytes),
+      sha256: Value(sha256),
+      formatOk: Value(formatOk),
+      headerError: headerError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(headerError),
+      audioFormat: audioFormat == null && nullToAbsent
+          ? const Value.absent()
+          : Value(audioFormat),
+      sampleRate: sampleRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sampleRate),
+      bitsPerSample: bitsPerSample == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bitsPerSample),
+      channels: channels == null && nullToAbsent
+          ? const Value.absent()
+          : Value(channels),
+      durationSeconds: durationSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationSeconds),
+      audioSource: audioSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(audioSource),
+      unprocessedSupported: unprocessedSupported == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unprocessedSupported),
+      autoGain: autoGain == null && nullToAbsent
+          ? const Value.absent()
+          : Value(autoGain),
+      noiseSuppression: noiseSuppression == null && nullToAbsent
+          ? const Value.absent()
+          : Value(noiseSuppression),
+      echoCancellation: echoCancellation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(echoCancellation),
+      peakDbfs: peakDbfs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(peakDbfs),
+      rmsDbfs: rmsDbfs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rmsDbfs),
+      clippingPercent: clippingPercent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(clippingPercent),
+      noiseDbfs: noiseDbfs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(noiseDbfs),
+      coughCount: coughCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coughCount),
+      quality: quality == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quality),
+      qualityFlags: qualityFlags == null && nullToAbsent
+          ? const Value.absent()
+          : Value(qualityFlags),
+      ambientAttemptId: ambientAttemptId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ambientAttemptId),
+    );
+  }
+
+  factory AudioAttemptRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AudioAttemptRow(
+      id: serializer.fromJson<String>(json['id']),
+      visitId: serializer.fromJson<String>(json['visitId']),
+      studyId: serializer.fromJson<String>(json['studyId']),
+      type: serializer.fromJson<String>(json['type']),
+      attempt: serializer.fromJson<int>(json['attempt']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      status: serializer.fromJson<String>(json['status']),
+      statusReason: serializer.fromJson<String?>(json['statusReason']),
+      statusChangedAt: serializer.fromJson<DateTime?>(json['statusChangedAt']),
+      recordedAt: serializer.fromJson<DateTime>(json['recordedAt']),
+      formVersion: serializer.fromJson<String>(json['formVersion']),
+      operatorId: serializer.fromJson<String>(json['operatorId']),
+      deviceId: serializer.fromJson<String>(json['deviceId']),
+      deviceModel: serializer.fromJson<String>(json['deviceModel']),
+      androidVersion: serializer.fromJson<String>(json['androidVersion']),
+      appVersion: serializer.fromJson<String>(json['appVersion']),
+      isTest: serializer.fromJson<bool>(json['isTest']),
+      environment: serializer.fromJson<String?>(json['environment']),
+      maxSeconds: serializer.fromJson<double>(json['maxSeconds']),
+      stopReason: serializer.fromJson<String>(json['stopReason']),
+      recorderError: serializer.fromJson<String?>(json['recorderError']),
+      frames: serializer.fromJson<int>(json['frames']),
+      fileSizeBytes: serializer.fromJson<int>(json['fileSizeBytes']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      formatOk: serializer.fromJson<bool>(json['formatOk']),
+      headerError: serializer.fromJson<String?>(json['headerError']),
+      audioFormat: serializer.fromJson<String?>(json['audioFormat']),
+      sampleRate: serializer.fromJson<int?>(json['sampleRate']),
+      bitsPerSample: serializer.fromJson<int?>(json['bitsPerSample']),
+      channels: serializer.fromJson<int?>(json['channels']),
+      durationSeconds: serializer.fromJson<double?>(json['durationSeconds']),
+      audioSource: serializer.fromJson<String?>(json['audioSource']),
+      unprocessedSupported: serializer.fromJson<bool?>(
+        json['unprocessedSupported'],
+      ),
+      autoGain: serializer.fromJson<String?>(json['autoGain']),
+      noiseSuppression: serializer.fromJson<String?>(json['noiseSuppression']),
+      echoCancellation: serializer.fromJson<String?>(json['echoCancellation']),
+      peakDbfs: serializer.fromJson<double?>(json['peakDbfs']),
+      rmsDbfs: serializer.fromJson<double?>(json['rmsDbfs']),
+      clippingPercent: serializer.fromJson<double?>(json['clippingPercent']),
+      noiseDbfs: serializer.fromJson<double?>(json['noiseDbfs']),
+      coughCount: serializer.fromJson<int?>(json['coughCount']),
+      quality: serializer.fromJson<String?>(json['quality']),
+      qualityFlags: serializer.fromJson<String?>(json['qualityFlags']),
+      ambientAttemptId: serializer.fromJson<String?>(json['ambientAttemptId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'visitId': serializer.toJson<String>(visitId),
+      'studyId': serializer.toJson<String>(studyId),
+      'type': serializer.toJson<String>(type),
+      'attempt': serializer.toJson<int>(attempt),
+      'fileName': serializer.toJson<String>(fileName),
+      'status': serializer.toJson<String>(status),
+      'statusReason': serializer.toJson<String?>(statusReason),
+      'statusChangedAt': serializer.toJson<DateTime?>(statusChangedAt),
+      'recordedAt': serializer.toJson<DateTime>(recordedAt),
+      'formVersion': serializer.toJson<String>(formVersion),
+      'operatorId': serializer.toJson<String>(operatorId),
+      'deviceId': serializer.toJson<String>(deviceId),
+      'deviceModel': serializer.toJson<String>(deviceModel),
+      'androidVersion': serializer.toJson<String>(androidVersion),
+      'appVersion': serializer.toJson<String>(appVersion),
+      'isTest': serializer.toJson<bool>(isTest),
+      'environment': serializer.toJson<String?>(environment),
+      'maxSeconds': serializer.toJson<double>(maxSeconds),
+      'stopReason': serializer.toJson<String>(stopReason),
+      'recorderError': serializer.toJson<String?>(recorderError),
+      'frames': serializer.toJson<int>(frames),
+      'fileSizeBytes': serializer.toJson<int>(fileSizeBytes),
+      'sha256': serializer.toJson<String>(sha256),
+      'formatOk': serializer.toJson<bool>(formatOk),
+      'headerError': serializer.toJson<String?>(headerError),
+      'audioFormat': serializer.toJson<String?>(audioFormat),
+      'sampleRate': serializer.toJson<int?>(sampleRate),
+      'bitsPerSample': serializer.toJson<int?>(bitsPerSample),
+      'channels': serializer.toJson<int?>(channels),
+      'durationSeconds': serializer.toJson<double?>(durationSeconds),
+      'audioSource': serializer.toJson<String?>(audioSource),
+      'unprocessedSupported': serializer.toJson<bool?>(unprocessedSupported),
+      'autoGain': serializer.toJson<String?>(autoGain),
+      'noiseSuppression': serializer.toJson<String?>(noiseSuppression),
+      'echoCancellation': serializer.toJson<String?>(echoCancellation),
+      'peakDbfs': serializer.toJson<double?>(peakDbfs),
+      'rmsDbfs': serializer.toJson<double?>(rmsDbfs),
+      'clippingPercent': serializer.toJson<double?>(clippingPercent),
+      'noiseDbfs': serializer.toJson<double?>(noiseDbfs),
+      'coughCount': serializer.toJson<int?>(coughCount),
+      'quality': serializer.toJson<String?>(quality),
+      'qualityFlags': serializer.toJson<String?>(qualityFlags),
+      'ambientAttemptId': serializer.toJson<String?>(ambientAttemptId),
+    };
+  }
+
+  AudioAttemptRow copyWith({
+    String? id,
+    String? visitId,
+    String? studyId,
+    String? type,
+    int? attempt,
+    String? fileName,
+    String? status,
+    Value<String?> statusReason = const Value.absent(),
+    Value<DateTime?> statusChangedAt = const Value.absent(),
+    DateTime? recordedAt,
+    String? formVersion,
+    String? operatorId,
+    String? deviceId,
+    String? deviceModel,
+    String? androidVersion,
+    String? appVersion,
+    bool? isTest,
+    Value<String?> environment = const Value.absent(),
+    double? maxSeconds,
+    String? stopReason,
+    Value<String?> recorderError = const Value.absent(),
+    int? frames,
+    int? fileSizeBytes,
+    String? sha256,
+    bool? formatOk,
+    Value<String?> headerError = const Value.absent(),
+    Value<String?> audioFormat = const Value.absent(),
+    Value<int?> sampleRate = const Value.absent(),
+    Value<int?> bitsPerSample = const Value.absent(),
+    Value<int?> channels = const Value.absent(),
+    Value<double?> durationSeconds = const Value.absent(),
+    Value<String?> audioSource = const Value.absent(),
+    Value<bool?> unprocessedSupported = const Value.absent(),
+    Value<String?> autoGain = const Value.absent(),
+    Value<String?> noiseSuppression = const Value.absent(),
+    Value<String?> echoCancellation = const Value.absent(),
+    Value<double?> peakDbfs = const Value.absent(),
+    Value<double?> rmsDbfs = const Value.absent(),
+    Value<double?> clippingPercent = const Value.absent(),
+    Value<double?> noiseDbfs = const Value.absent(),
+    Value<int?> coughCount = const Value.absent(),
+    Value<String?> quality = const Value.absent(),
+    Value<String?> qualityFlags = const Value.absent(),
+    Value<String?> ambientAttemptId = const Value.absent(),
+  }) => AudioAttemptRow(
+    id: id ?? this.id,
+    visitId: visitId ?? this.visitId,
+    studyId: studyId ?? this.studyId,
+    type: type ?? this.type,
+    attempt: attempt ?? this.attempt,
+    fileName: fileName ?? this.fileName,
+    status: status ?? this.status,
+    statusReason: statusReason.present ? statusReason.value : this.statusReason,
+    statusChangedAt: statusChangedAt.present
+        ? statusChangedAt.value
+        : this.statusChangedAt,
+    recordedAt: recordedAt ?? this.recordedAt,
+    formVersion: formVersion ?? this.formVersion,
+    operatorId: operatorId ?? this.operatorId,
+    deviceId: deviceId ?? this.deviceId,
+    deviceModel: deviceModel ?? this.deviceModel,
+    androidVersion: androidVersion ?? this.androidVersion,
+    appVersion: appVersion ?? this.appVersion,
+    isTest: isTest ?? this.isTest,
+    environment: environment.present ? environment.value : this.environment,
+    maxSeconds: maxSeconds ?? this.maxSeconds,
+    stopReason: stopReason ?? this.stopReason,
+    recorderError: recorderError.present
+        ? recorderError.value
+        : this.recorderError,
+    frames: frames ?? this.frames,
+    fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+    sha256: sha256 ?? this.sha256,
+    formatOk: formatOk ?? this.formatOk,
+    headerError: headerError.present ? headerError.value : this.headerError,
+    audioFormat: audioFormat.present ? audioFormat.value : this.audioFormat,
+    sampleRate: sampleRate.present ? sampleRate.value : this.sampleRate,
+    bitsPerSample: bitsPerSample.present
+        ? bitsPerSample.value
+        : this.bitsPerSample,
+    channels: channels.present ? channels.value : this.channels,
+    durationSeconds: durationSeconds.present
+        ? durationSeconds.value
+        : this.durationSeconds,
+    audioSource: audioSource.present ? audioSource.value : this.audioSource,
+    unprocessedSupported: unprocessedSupported.present
+        ? unprocessedSupported.value
+        : this.unprocessedSupported,
+    autoGain: autoGain.present ? autoGain.value : this.autoGain,
+    noiseSuppression: noiseSuppression.present
+        ? noiseSuppression.value
+        : this.noiseSuppression,
+    echoCancellation: echoCancellation.present
+        ? echoCancellation.value
+        : this.echoCancellation,
+    peakDbfs: peakDbfs.present ? peakDbfs.value : this.peakDbfs,
+    rmsDbfs: rmsDbfs.present ? rmsDbfs.value : this.rmsDbfs,
+    clippingPercent: clippingPercent.present
+        ? clippingPercent.value
+        : this.clippingPercent,
+    noiseDbfs: noiseDbfs.present ? noiseDbfs.value : this.noiseDbfs,
+    coughCount: coughCount.present ? coughCount.value : this.coughCount,
+    quality: quality.present ? quality.value : this.quality,
+    qualityFlags: qualityFlags.present ? qualityFlags.value : this.qualityFlags,
+    ambientAttemptId: ambientAttemptId.present
+        ? ambientAttemptId.value
+        : this.ambientAttemptId,
+  );
+  AudioAttemptRow copyWithCompanion(AudioAttemptsCompanion data) {
+    return AudioAttemptRow(
+      id: data.id.present ? data.id.value : this.id,
+      visitId: data.visitId.present ? data.visitId.value : this.visitId,
+      studyId: data.studyId.present ? data.studyId.value : this.studyId,
+      type: data.type.present ? data.type.value : this.type,
+      attempt: data.attempt.present ? data.attempt.value : this.attempt,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      status: data.status.present ? data.status.value : this.status,
+      statusReason: data.statusReason.present
+          ? data.statusReason.value
+          : this.statusReason,
+      statusChangedAt: data.statusChangedAt.present
+          ? data.statusChangedAt.value
+          : this.statusChangedAt,
+      recordedAt: data.recordedAt.present
+          ? data.recordedAt.value
+          : this.recordedAt,
+      formVersion: data.formVersion.present
+          ? data.formVersion.value
+          : this.formVersion,
+      operatorId: data.operatorId.present
+          ? data.operatorId.value
+          : this.operatorId,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      deviceModel: data.deviceModel.present
+          ? data.deviceModel.value
+          : this.deviceModel,
+      androidVersion: data.androidVersion.present
+          ? data.androidVersion.value
+          : this.androidVersion,
+      appVersion: data.appVersion.present
+          ? data.appVersion.value
+          : this.appVersion,
+      isTest: data.isTest.present ? data.isTest.value : this.isTest,
+      environment: data.environment.present
+          ? data.environment.value
+          : this.environment,
+      maxSeconds: data.maxSeconds.present
+          ? data.maxSeconds.value
+          : this.maxSeconds,
+      stopReason: data.stopReason.present
+          ? data.stopReason.value
+          : this.stopReason,
+      recorderError: data.recorderError.present
+          ? data.recorderError.value
+          : this.recorderError,
+      frames: data.frames.present ? data.frames.value : this.frames,
+      fileSizeBytes: data.fileSizeBytes.present
+          ? data.fileSizeBytes.value
+          : this.fileSizeBytes,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      formatOk: data.formatOk.present ? data.formatOk.value : this.formatOk,
+      headerError: data.headerError.present
+          ? data.headerError.value
+          : this.headerError,
+      audioFormat: data.audioFormat.present
+          ? data.audioFormat.value
+          : this.audioFormat,
+      sampleRate: data.sampleRate.present
+          ? data.sampleRate.value
+          : this.sampleRate,
+      bitsPerSample: data.bitsPerSample.present
+          ? data.bitsPerSample.value
+          : this.bitsPerSample,
+      channels: data.channels.present ? data.channels.value : this.channels,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
+      audioSource: data.audioSource.present
+          ? data.audioSource.value
+          : this.audioSource,
+      unprocessedSupported: data.unprocessedSupported.present
+          ? data.unprocessedSupported.value
+          : this.unprocessedSupported,
+      autoGain: data.autoGain.present ? data.autoGain.value : this.autoGain,
+      noiseSuppression: data.noiseSuppression.present
+          ? data.noiseSuppression.value
+          : this.noiseSuppression,
+      echoCancellation: data.echoCancellation.present
+          ? data.echoCancellation.value
+          : this.echoCancellation,
+      peakDbfs: data.peakDbfs.present ? data.peakDbfs.value : this.peakDbfs,
+      rmsDbfs: data.rmsDbfs.present ? data.rmsDbfs.value : this.rmsDbfs,
+      clippingPercent: data.clippingPercent.present
+          ? data.clippingPercent.value
+          : this.clippingPercent,
+      noiseDbfs: data.noiseDbfs.present ? data.noiseDbfs.value : this.noiseDbfs,
+      coughCount: data.coughCount.present
+          ? data.coughCount.value
+          : this.coughCount,
+      quality: data.quality.present ? data.quality.value : this.quality,
+      qualityFlags: data.qualityFlags.present
+          ? data.qualityFlags.value
+          : this.qualityFlags,
+      ambientAttemptId: data.ambientAttemptId.present
+          ? data.ambientAttemptId.value
+          : this.ambientAttemptId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioAttemptRow(')
+          ..write('id: $id, ')
+          ..write('visitId: $visitId, ')
+          ..write('studyId: $studyId, ')
+          ..write('type: $type, ')
+          ..write('attempt: $attempt, ')
+          ..write('fileName: $fileName, ')
+          ..write('status: $status, ')
+          ..write('statusReason: $statusReason, ')
+          ..write('statusChangedAt: $statusChangedAt, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('formVersion: $formVersion, ')
+          ..write('operatorId: $operatorId, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('deviceModel: $deviceModel, ')
+          ..write('androidVersion: $androidVersion, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('isTest: $isTest, ')
+          ..write('environment: $environment, ')
+          ..write('maxSeconds: $maxSeconds, ')
+          ..write('stopReason: $stopReason, ')
+          ..write('recorderError: $recorderError, ')
+          ..write('frames: $frames, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('sha256: $sha256, ')
+          ..write('formatOk: $formatOk, ')
+          ..write('headerError: $headerError, ')
+          ..write('audioFormat: $audioFormat, ')
+          ..write('sampleRate: $sampleRate, ')
+          ..write('bitsPerSample: $bitsPerSample, ')
+          ..write('channels: $channels, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('audioSource: $audioSource, ')
+          ..write('unprocessedSupported: $unprocessedSupported, ')
+          ..write('autoGain: $autoGain, ')
+          ..write('noiseSuppression: $noiseSuppression, ')
+          ..write('echoCancellation: $echoCancellation, ')
+          ..write('peakDbfs: $peakDbfs, ')
+          ..write('rmsDbfs: $rmsDbfs, ')
+          ..write('clippingPercent: $clippingPercent, ')
+          ..write('noiseDbfs: $noiseDbfs, ')
+          ..write('coughCount: $coughCount, ')
+          ..write('quality: $quality, ')
+          ..write('qualityFlags: $qualityFlags, ')
+          ..write('ambientAttemptId: $ambientAttemptId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    visitId,
+    studyId,
+    type,
+    attempt,
+    fileName,
+    status,
+    statusReason,
+    statusChangedAt,
+    recordedAt,
+    formVersion,
+    operatorId,
+    deviceId,
+    deviceModel,
+    androidVersion,
+    appVersion,
+    isTest,
+    environment,
+    maxSeconds,
+    stopReason,
+    recorderError,
+    frames,
+    fileSizeBytes,
+    sha256,
+    formatOk,
+    headerError,
+    audioFormat,
+    sampleRate,
+    bitsPerSample,
+    channels,
+    durationSeconds,
+    audioSource,
+    unprocessedSupported,
+    autoGain,
+    noiseSuppression,
+    echoCancellation,
+    peakDbfs,
+    rmsDbfs,
+    clippingPercent,
+    noiseDbfs,
+    coughCount,
+    quality,
+    qualityFlags,
+    ambientAttemptId,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioAttemptRow &&
+          other.id == this.id &&
+          other.visitId == this.visitId &&
+          other.studyId == this.studyId &&
+          other.type == this.type &&
+          other.attempt == this.attempt &&
+          other.fileName == this.fileName &&
+          other.status == this.status &&
+          other.statusReason == this.statusReason &&
+          other.statusChangedAt == this.statusChangedAt &&
+          other.recordedAt == this.recordedAt &&
+          other.formVersion == this.formVersion &&
+          other.operatorId == this.operatorId &&
+          other.deviceId == this.deviceId &&
+          other.deviceModel == this.deviceModel &&
+          other.androidVersion == this.androidVersion &&
+          other.appVersion == this.appVersion &&
+          other.isTest == this.isTest &&
+          other.environment == this.environment &&
+          other.maxSeconds == this.maxSeconds &&
+          other.stopReason == this.stopReason &&
+          other.recorderError == this.recorderError &&
+          other.frames == this.frames &&
+          other.fileSizeBytes == this.fileSizeBytes &&
+          other.sha256 == this.sha256 &&
+          other.formatOk == this.formatOk &&
+          other.headerError == this.headerError &&
+          other.audioFormat == this.audioFormat &&
+          other.sampleRate == this.sampleRate &&
+          other.bitsPerSample == this.bitsPerSample &&
+          other.channels == this.channels &&
+          other.durationSeconds == this.durationSeconds &&
+          other.audioSource == this.audioSource &&
+          other.unprocessedSupported == this.unprocessedSupported &&
+          other.autoGain == this.autoGain &&
+          other.noiseSuppression == this.noiseSuppression &&
+          other.echoCancellation == this.echoCancellation &&
+          other.peakDbfs == this.peakDbfs &&
+          other.rmsDbfs == this.rmsDbfs &&
+          other.clippingPercent == this.clippingPercent &&
+          other.noiseDbfs == this.noiseDbfs &&
+          other.coughCount == this.coughCount &&
+          other.quality == this.quality &&
+          other.qualityFlags == this.qualityFlags &&
+          other.ambientAttemptId == this.ambientAttemptId);
+}
+
+class AudioAttemptsCompanion extends UpdateCompanion<AudioAttemptRow> {
+  final Value<String> id;
+  final Value<String> visitId;
+  final Value<String> studyId;
+  final Value<String> type;
+  final Value<int> attempt;
+  final Value<String> fileName;
+  final Value<String> status;
+  final Value<String?> statusReason;
+  final Value<DateTime?> statusChangedAt;
+  final Value<DateTime> recordedAt;
+  final Value<String> formVersion;
+  final Value<String> operatorId;
+  final Value<String> deviceId;
+  final Value<String> deviceModel;
+  final Value<String> androidVersion;
+  final Value<String> appVersion;
+  final Value<bool> isTest;
+  final Value<String?> environment;
+  final Value<double> maxSeconds;
+  final Value<String> stopReason;
+  final Value<String?> recorderError;
+  final Value<int> frames;
+  final Value<int> fileSizeBytes;
+  final Value<String> sha256;
+  final Value<bool> formatOk;
+  final Value<String?> headerError;
+  final Value<String?> audioFormat;
+  final Value<int?> sampleRate;
+  final Value<int?> bitsPerSample;
+  final Value<int?> channels;
+  final Value<double?> durationSeconds;
+  final Value<String?> audioSource;
+  final Value<bool?> unprocessedSupported;
+  final Value<String?> autoGain;
+  final Value<String?> noiseSuppression;
+  final Value<String?> echoCancellation;
+  final Value<double?> peakDbfs;
+  final Value<double?> rmsDbfs;
+  final Value<double?> clippingPercent;
+  final Value<double?> noiseDbfs;
+  final Value<int?> coughCount;
+  final Value<String?> quality;
+  final Value<String?> qualityFlags;
+  final Value<String?> ambientAttemptId;
+  final Value<int> rowid;
+  const AudioAttemptsCompanion({
+    this.id = const Value.absent(),
+    this.visitId = const Value.absent(),
+    this.studyId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.attempt = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.status = const Value.absent(),
+    this.statusReason = const Value.absent(),
+    this.statusChangedAt = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.formVersion = const Value.absent(),
+    this.operatorId = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.deviceModel = const Value.absent(),
+    this.androidVersion = const Value.absent(),
+    this.appVersion = const Value.absent(),
+    this.isTest = const Value.absent(),
+    this.environment = const Value.absent(),
+    this.maxSeconds = const Value.absent(),
+    this.stopReason = const Value.absent(),
+    this.recorderError = const Value.absent(),
+    this.frames = const Value.absent(),
+    this.fileSizeBytes = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.formatOk = const Value.absent(),
+    this.headerError = const Value.absent(),
+    this.audioFormat = const Value.absent(),
+    this.sampleRate = const Value.absent(),
+    this.bitsPerSample = const Value.absent(),
+    this.channels = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+    this.audioSource = const Value.absent(),
+    this.unprocessedSupported = const Value.absent(),
+    this.autoGain = const Value.absent(),
+    this.noiseSuppression = const Value.absent(),
+    this.echoCancellation = const Value.absent(),
+    this.peakDbfs = const Value.absent(),
+    this.rmsDbfs = const Value.absent(),
+    this.clippingPercent = const Value.absent(),
+    this.noiseDbfs = const Value.absent(),
+    this.coughCount = const Value.absent(),
+    this.quality = const Value.absent(),
+    this.qualityFlags = const Value.absent(),
+    this.ambientAttemptId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AudioAttemptsCompanion.insert({
+    required String id,
+    required String visitId,
+    required String studyId,
+    required String type,
+    required int attempt,
+    required String fileName,
+    required String status,
+    this.statusReason = const Value.absent(),
+    this.statusChangedAt = const Value.absent(),
+    required DateTime recordedAt,
+    required String formVersion,
+    required String operatorId,
+    required String deviceId,
+    required String deviceModel,
+    required String androidVersion,
+    required String appVersion,
+    required bool isTest,
+    this.environment = const Value.absent(),
+    required double maxSeconds,
+    required String stopReason,
+    this.recorderError = const Value.absent(),
+    required int frames,
+    required int fileSizeBytes,
+    required String sha256,
+    required bool formatOk,
+    this.headerError = const Value.absent(),
+    this.audioFormat = const Value.absent(),
+    this.sampleRate = const Value.absent(),
+    this.bitsPerSample = const Value.absent(),
+    this.channels = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+    this.audioSource = const Value.absent(),
+    this.unprocessedSupported = const Value.absent(),
+    this.autoGain = const Value.absent(),
+    this.noiseSuppression = const Value.absent(),
+    this.echoCancellation = const Value.absent(),
+    this.peakDbfs = const Value.absent(),
+    this.rmsDbfs = const Value.absent(),
+    this.clippingPercent = const Value.absent(),
+    this.noiseDbfs = const Value.absent(),
+    this.coughCount = const Value.absent(),
+    this.quality = const Value.absent(),
+    this.qualityFlags = const Value.absent(),
+    this.ambientAttemptId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       visitId = Value(visitId),
+       studyId = Value(studyId),
+       type = Value(type),
+       attempt = Value(attempt),
+       fileName = Value(fileName),
+       status = Value(status),
+       recordedAt = Value(recordedAt),
+       formVersion = Value(formVersion),
+       operatorId = Value(operatorId),
+       deviceId = Value(deviceId),
+       deviceModel = Value(deviceModel),
+       androidVersion = Value(androidVersion),
+       appVersion = Value(appVersion),
+       isTest = Value(isTest),
+       maxSeconds = Value(maxSeconds),
+       stopReason = Value(stopReason),
+       frames = Value(frames),
+       fileSizeBytes = Value(fileSizeBytes),
+       sha256 = Value(sha256),
+       formatOk = Value(formatOk);
+  static Insertable<AudioAttemptRow> custom({
+    Expression<String>? id,
+    Expression<String>? visitId,
+    Expression<String>? studyId,
+    Expression<String>? type,
+    Expression<int>? attempt,
+    Expression<String>? fileName,
+    Expression<String>? status,
+    Expression<String>? statusReason,
+    Expression<DateTime>? statusChangedAt,
+    Expression<DateTime>? recordedAt,
+    Expression<String>? formVersion,
+    Expression<String>? operatorId,
+    Expression<String>? deviceId,
+    Expression<String>? deviceModel,
+    Expression<String>? androidVersion,
+    Expression<String>? appVersion,
+    Expression<bool>? isTest,
+    Expression<String>? environment,
+    Expression<double>? maxSeconds,
+    Expression<String>? stopReason,
+    Expression<String>? recorderError,
+    Expression<int>? frames,
+    Expression<int>? fileSizeBytes,
+    Expression<String>? sha256,
+    Expression<bool>? formatOk,
+    Expression<String>? headerError,
+    Expression<String>? audioFormat,
+    Expression<int>? sampleRate,
+    Expression<int>? bitsPerSample,
+    Expression<int>? channels,
+    Expression<double>? durationSeconds,
+    Expression<String>? audioSource,
+    Expression<bool>? unprocessedSupported,
+    Expression<String>? autoGain,
+    Expression<String>? noiseSuppression,
+    Expression<String>? echoCancellation,
+    Expression<double>? peakDbfs,
+    Expression<double>? rmsDbfs,
+    Expression<double>? clippingPercent,
+    Expression<double>? noiseDbfs,
+    Expression<int>? coughCount,
+    Expression<String>? quality,
+    Expression<String>? qualityFlags,
+    Expression<String>? ambientAttemptId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (visitId != null) 'visit_id': visitId,
+      if (studyId != null) 'study_id': studyId,
+      if (type != null) 'type': type,
+      if (attempt != null) 'attempt': attempt,
+      if (fileName != null) 'file_name': fileName,
+      if (status != null) 'status': status,
+      if (statusReason != null) 'status_reason': statusReason,
+      if (statusChangedAt != null) 'status_changed_at': statusChangedAt,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (formVersion != null) 'form_version': formVersion,
+      if (operatorId != null) 'operator_id': operatorId,
+      if (deviceId != null) 'device_id': deviceId,
+      if (deviceModel != null) 'device_model': deviceModel,
+      if (androidVersion != null) 'android_version': androidVersion,
+      if (appVersion != null) 'app_version': appVersion,
+      if (isTest != null) 'is_test': isTest,
+      if (environment != null) 'environment': environment,
+      if (maxSeconds != null) 'max_seconds': maxSeconds,
+      if (stopReason != null) 'stop_reason': stopReason,
+      if (recorderError != null) 'recorder_error': recorderError,
+      if (frames != null) 'frames': frames,
+      if (fileSizeBytes != null) 'file_size_bytes': fileSizeBytes,
+      if (sha256 != null) 'sha256': sha256,
+      if (formatOk != null) 'format_ok': formatOk,
+      if (headerError != null) 'header_error': headerError,
+      if (audioFormat != null) 'audio_format': audioFormat,
+      if (sampleRate != null) 'sample_rate': sampleRate,
+      if (bitsPerSample != null) 'bits_per_sample': bitsPerSample,
+      if (channels != null) 'channels': channels,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
+      if (audioSource != null) 'audio_source': audioSource,
+      if (unprocessedSupported != null)
+        'unprocessed_supported': unprocessedSupported,
+      if (autoGain != null) 'auto_gain': autoGain,
+      if (noiseSuppression != null) 'noise_suppression': noiseSuppression,
+      if (echoCancellation != null) 'echo_cancellation': echoCancellation,
+      if (peakDbfs != null) 'peak_dbfs': peakDbfs,
+      if (rmsDbfs != null) 'rms_dbfs': rmsDbfs,
+      if (clippingPercent != null) 'clipping_percent': clippingPercent,
+      if (noiseDbfs != null) 'noise_dbfs': noiseDbfs,
+      if (coughCount != null) 'cough_count': coughCount,
+      if (quality != null) 'quality': quality,
+      if (qualityFlags != null) 'quality_flags': qualityFlags,
+      if (ambientAttemptId != null) 'ambient_attempt_id': ambientAttemptId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AudioAttemptsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? visitId,
+    Value<String>? studyId,
+    Value<String>? type,
+    Value<int>? attempt,
+    Value<String>? fileName,
+    Value<String>? status,
+    Value<String?>? statusReason,
+    Value<DateTime?>? statusChangedAt,
+    Value<DateTime>? recordedAt,
+    Value<String>? formVersion,
+    Value<String>? operatorId,
+    Value<String>? deviceId,
+    Value<String>? deviceModel,
+    Value<String>? androidVersion,
+    Value<String>? appVersion,
+    Value<bool>? isTest,
+    Value<String?>? environment,
+    Value<double>? maxSeconds,
+    Value<String>? stopReason,
+    Value<String?>? recorderError,
+    Value<int>? frames,
+    Value<int>? fileSizeBytes,
+    Value<String>? sha256,
+    Value<bool>? formatOk,
+    Value<String?>? headerError,
+    Value<String?>? audioFormat,
+    Value<int?>? sampleRate,
+    Value<int?>? bitsPerSample,
+    Value<int?>? channels,
+    Value<double?>? durationSeconds,
+    Value<String?>? audioSource,
+    Value<bool?>? unprocessedSupported,
+    Value<String?>? autoGain,
+    Value<String?>? noiseSuppression,
+    Value<String?>? echoCancellation,
+    Value<double?>? peakDbfs,
+    Value<double?>? rmsDbfs,
+    Value<double?>? clippingPercent,
+    Value<double?>? noiseDbfs,
+    Value<int?>? coughCount,
+    Value<String?>? quality,
+    Value<String?>? qualityFlags,
+    Value<String?>? ambientAttemptId,
+    Value<int>? rowid,
+  }) {
+    return AudioAttemptsCompanion(
+      id: id ?? this.id,
+      visitId: visitId ?? this.visitId,
+      studyId: studyId ?? this.studyId,
+      type: type ?? this.type,
+      attempt: attempt ?? this.attempt,
+      fileName: fileName ?? this.fileName,
+      status: status ?? this.status,
+      statusReason: statusReason ?? this.statusReason,
+      statusChangedAt: statusChangedAt ?? this.statusChangedAt,
+      recordedAt: recordedAt ?? this.recordedAt,
+      formVersion: formVersion ?? this.formVersion,
+      operatorId: operatorId ?? this.operatorId,
+      deviceId: deviceId ?? this.deviceId,
+      deviceModel: deviceModel ?? this.deviceModel,
+      androidVersion: androidVersion ?? this.androidVersion,
+      appVersion: appVersion ?? this.appVersion,
+      isTest: isTest ?? this.isTest,
+      environment: environment ?? this.environment,
+      maxSeconds: maxSeconds ?? this.maxSeconds,
+      stopReason: stopReason ?? this.stopReason,
+      recorderError: recorderError ?? this.recorderError,
+      frames: frames ?? this.frames,
+      fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      sha256: sha256 ?? this.sha256,
+      formatOk: formatOk ?? this.formatOk,
+      headerError: headerError ?? this.headerError,
+      audioFormat: audioFormat ?? this.audioFormat,
+      sampleRate: sampleRate ?? this.sampleRate,
+      bitsPerSample: bitsPerSample ?? this.bitsPerSample,
+      channels: channels ?? this.channels,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+      audioSource: audioSource ?? this.audioSource,
+      unprocessedSupported: unprocessedSupported ?? this.unprocessedSupported,
+      autoGain: autoGain ?? this.autoGain,
+      noiseSuppression: noiseSuppression ?? this.noiseSuppression,
+      echoCancellation: echoCancellation ?? this.echoCancellation,
+      peakDbfs: peakDbfs ?? this.peakDbfs,
+      rmsDbfs: rmsDbfs ?? this.rmsDbfs,
+      clippingPercent: clippingPercent ?? this.clippingPercent,
+      noiseDbfs: noiseDbfs ?? this.noiseDbfs,
+      coughCount: coughCount ?? this.coughCount,
+      quality: quality ?? this.quality,
+      qualityFlags: qualityFlags ?? this.qualityFlags,
+      ambientAttemptId: ambientAttemptId ?? this.ambientAttemptId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (visitId.present) {
+      map['visit_id'] = Variable<String>(visitId.value);
+    }
+    if (studyId.present) {
+      map['study_id'] = Variable<String>(studyId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (attempt.present) {
+      map['attempt'] = Variable<int>(attempt.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (statusReason.present) {
+      map['status_reason'] = Variable<String>(statusReason.value);
+    }
+    if (statusChangedAt.present) {
+      map['status_changed_at'] = Variable<DateTime>(statusChangedAt.value);
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+    }
+    if (formVersion.present) {
+      map['form_version'] = Variable<String>(formVersion.value);
+    }
+    if (operatorId.present) {
+      map['operator_id'] = Variable<String>(operatorId.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (deviceModel.present) {
+      map['device_model'] = Variable<String>(deviceModel.value);
+    }
+    if (androidVersion.present) {
+      map['android_version'] = Variable<String>(androidVersion.value);
+    }
+    if (appVersion.present) {
+      map['app_version'] = Variable<String>(appVersion.value);
+    }
+    if (isTest.present) {
+      map['is_test'] = Variable<bool>(isTest.value);
+    }
+    if (environment.present) {
+      map['environment'] = Variable<String>(environment.value);
+    }
+    if (maxSeconds.present) {
+      map['max_seconds'] = Variable<double>(maxSeconds.value);
+    }
+    if (stopReason.present) {
+      map['stop_reason'] = Variable<String>(stopReason.value);
+    }
+    if (recorderError.present) {
+      map['recorder_error'] = Variable<String>(recorderError.value);
+    }
+    if (frames.present) {
+      map['frames'] = Variable<int>(frames.value);
+    }
+    if (fileSizeBytes.present) {
+      map['file_size_bytes'] = Variable<int>(fileSizeBytes.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (formatOk.present) {
+      map['format_ok'] = Variable<bool>(formatOk.value);
+    }
+    if (headerError.present) {
+      map['header_error'] = Variable<String>(headerError.value);
+    }
+    if (audioFormat.present) {
+      map['audio_format'] = Variable<String>(audioFormat.value);
+    }
+    if (sampleRate.present) {
+      map['sample_rate'] = Variable<int>(sampleRate.value);
+    }
+    if (bitsPerSample.present) {
+      map['bits_per_sample'] = Variable<int>(bitsPerSample.value);
+    }
+    if (channels.present) {
+      map['channels'] = Variable<int>(channels.value);
+    }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<double>(durationSeconds.value);
+    }
+    if (audioSource.present) {
+      map['audio_source'] = Variable<String>(audioSource.value);
+    }
+    if (unprocessedSupported.present) {
+      map['unprocessed_supported'] = Variable<bool>(unprocessedSupported.value);
+    }
+    if (autoGain.present) {
+      map['auto_gain'] = Variable<String>(autoGain.value);
+    }
+    if (noiseSuppression.present) {
+      map['noise_suppression'] = Variable<String>(noiseSuppression.value);
+    }
+    if (echoCancellation.present) {
+      map['echo_cancellation'] = Variable<String>(echoCancellation.value);
+    }
+    if (peakDbfs.present) {
+      map['peak_dbfs'] = Variable<double>(peakDbfs.value);
+    }
+    if (rmsDbfs.present) {
+      map['rms_dbfs'] = Variable<double>(rmsDbfs.value);
+    }
+    if (clippingPercent.present) {
+      map['clipping_percent'] = Variable<double>(clippingPercent.value);
+    }
+    if (noiseDbfs.present) {
+      map['noise_dbfs'] = Variable<double>(noiseDbfs.value);
+    }
+    if (coughCount.present) {
+      map['cough_count'] = Variable<int>(coughCount.value);
+    }
+    if (quality.present) {
+      map['quality'] = Variable<String>(quality.value);
+    }
+    if (qualityFlags.present) {
+      map['quality_flags'] = Variable<String>(qualityFlags.value);
+    }
+    if (ambientAttemptId.present) {
+      map['ambient_attempt_id'] = Variable<String>(ambientAttemptId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AudioAttemptsCompanion(')
+          ..write('id: $id, ')
+          ..write('visitId: $visitId, ')
+          ..write('studyId: $studyId, ')
+          ..write('type: $type, ')
+          ..write('attempt: $attempt, ')
+          ..write('fileName: $fileName, ')
+          ..write('status: $status, ')
+          ..write('statusReason: $statusReason, ')
+          ..write('statusChangedAt: $statusChangedAt, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('formVersion: $formVersion, ')
+          ..write('operatorId: $operatorId, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('deviceModel: $deviceModel, ')
+          ..write('androidVersion: $androidVersion, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('isTest: $isTest, ')
+          ..write('environment: $environment, ')
+          ..write('maxSeconds: $maxSeconds, ')
+          ..write('stopReason: $stopReason, ')
+          ..write('recorderError: $recorderError, ')
+          ..write('frames: $frames, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('sha256: $sha256, ')
+          ..write('formatOk: $formatOk, ')
+          ..write('headerError: $headerError, ')
+          ..write('audioFormat: $audioFormat, ')
+          ..write('sampleRate: $sampleRate, ')
+          ..write('bitsPerSample: $bitsPerSample, ')
+          ..write('channels: $channels, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('audioSource: $audioSource, ')
+          ..write('unprocessedSupported: $unprocessedSupported, ')
+          ..write('autoGain: $autoGain, ')
+          ..write('noiseSuppression: $noiseSuppression, ')
+          ..write('echoCancellation: $echoCancellation, ')
+          ..write('peakDbfs: $peakDbfs, ')
+          ..write('rmsDbfs: $rmsDbfs, ')
+          ..write('clippingPercent: $clippingPercent, ')
+          ..write('noiseDbfs: $noiseDbfs, ')
+          ..write('coughCount: $coughCount, ')
+          ..write('quality: $quality, ')
+          ..write('qualityFlags: $qualityFlags, ')
+          ..write('ambientAttemptId: $ambientAttemptId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $XrayFilesTable extends XrayFiles
+    with TableInfo<$XrayFilesTable, XrayFileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $XrayFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _visitIdMeta = const VerificationMeta(
+    'visitId',
+  );
+  @override
+  late final GeneratedColumn<String> visitId = GeneratedColumn<String>(
+    'visit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES visits (id)',
+    ),
+  );
+  static const VerificationMeta _studyIdMeta = const VerificationMeta(
+    'studyId',
+  );
+  @override
+  late final GeneratedColumn<String> studyId = GeneratedColumn<String>(
+    'study_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES participants (study_id)',
+    ),
+  );
+  static const VerificationMeta _fileNumberMeta = const VerificationMeta(
+    'fileNumber',
+  );
+  @override
+  late final GeneratedColumn<int> fileNumber = GeneratedColumn<int>(
+    'file_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _extensionMeta = const VerificationMeta(
+    'extension',
+  );
+  @override
+  late final GeneratedColumn<String> extension = GeneratedColumn<String>(
+    'extension',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceTypeMeta = const VerificationMeta(
+    'sourceType',
+  );
+  @override
+  late final GeneratedColumn<String> sourceType = GeneratedColumn<String>(
+    'source_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mayContainIdentifiersMeta =
+      const VerificationMeta('mayContainIdentifiers');
+  @override
+  late final GeneratedColumn<bool> mayContainIdentifiers =
+      GeneratedColumn<bool>(
+        'may_contain_identifiers',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: true,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("may_contain_identifiers" IN (0, 1))',
+        ),
+      );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusReasonMeta = const VerificationMeta(
+    'statusReason',
+  );
+  @override
+  late final GeneratedColumn<String> statusReason = GeneratedColumn<String>(
+    'status_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusChangedAtMeta = const VerificationMeta(
+    'statusChangedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> statusChangedAt =
+      GeneratedColumn<DateTime>(
+        'status_changed_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _formVersionMeta = const VerificationMeta(
+    'formVersion',
+  );
+  @override
+  late final GeneratedColumn<String> formVersion = GeneratedColumn<String>(
+    'form_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operatorIdMeta = const VerificationMeta(
+    'operatorId',
+  );
+  @override
+  late final GeneratedColumn<String> operatorId = GeneratedColumn<String>(
+    'operator_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isTestMeta = const VerificationMeta('isTest');
+  @override
+  late final GeneratedColumn<bool> isTest = GeneratedColumn<bool>(
+    'is_test',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_test" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    visitId,
+    studyId,
+    fileNumber,
+    fileName,
+    extension,
+    sourceType,
+    sizeBytes,
+    sha256,
+    mayContainIdentifiers,
+    status,
+    statusReason,
+    statusChangedAt,
+    addedAt,
+    formVersion,
+    operatorId,
+    isTest,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'xray_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<XrayFileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('visit_id')) {
+      context.handle(
+        _visitIdMeta,
+        visitId.isAcceptableOrUnknown(data['visit_id']!, _visitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_visitIdMeta);
+    }
+    if (data.containsKey('study_id')) {
+      context.handle(
+        _studyIdMeta,
+        studyId.isAcceptableOrUnknown(data['study_id']!, _studyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_studyIdMeta);
+    }
+    if (data.containsKey('file_number')) {
+      context.handle(
+        _fileNumberMeta,
+        fileNumber.isAcceptableOrUnknown(data['file_number']!, _fileNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNumberMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('extension')) {
+      context.handle(
+        _extensionMeta,
+        extension.isAcceptableOrUnknown(data['extension']!, _extensionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_extensionMeta);
+    }
+    if (data.containsKey('source_type')) {
+      context.handle(
+        _sourceTypeMeta,
+        sourceType.isAcceptableOrUnknown(data['source_type']!, _sourceTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceTypeMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('may_contain_identifiers')) {
+      context.handle(
+        _mayContainIdentifiersMeta,
+        mayContainIdentifiers.isAcceptableOrUnknown(
+          data['may_contain_identifiers']!,
+          _mayContainIdentifiersMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_mayContainIdentifiersMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('status_reason')) {
+      context.handle(
+        _statusReasonMeta,
+        statusReason.isAcceptableOrUnknown(
+          data['status_reason']!,
+          _statusReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status_changed_at')) {
+      context.handle(
+        _statusChangedAtMeta,
+        statusChangedAt.isAcceptableOrUnknown(
+          data['status_changed_at']!,
+          _statusChangedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addedAtMeta);
+    }
+    if (data.containsKey('form_version')) {
+      context.handle(
+        _formVersionMeta,
+        formVersion.isAcceptableOrUnknown(
+          data['form_version']!,
+          _formVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_formVersionMeta);
+    }
+    if (data.containsKey('operator_id')) {
+      context.handle(
+        _operatorIdMeta,
+        operatorId.isAcceptableOrUnknown(data['operator_id']!, _operatorIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operatorIdMeta);
+    }
+    if (data.containsKey('is_test')) {
+      context.handle(
+        _isTestMeta,
+        isTest.isAcceptableOrUnknown(data['is_test']!, _isTestMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isTestMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  XrayFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return XrayFileRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      visitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}visit_id'],
+      )!,
+      studyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}study_id'],
+      )!,
+      fileNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_number'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      extension: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extension'],
+      )!,
+      sourceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_type'],
+      )!,
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      mayContainIdentifiers: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}may_contain_identifiers'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      statusReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status_reason'],
+      ),
+      statusChangedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}status_changed_at'],
+      ),
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+      formVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}form_version'],
+      )!,
+      operatorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operator_id'],
+      )!,
+      isTest: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_test'],
+      )!,
+    );
+  }
+
+  @override
+  $XrayFilesTable createAlias(String alias) {
+    return $XrayFilesTable(attachedDatabase, alias);
+  }
+}
+
+class XrayFileRow extends DataClass implements Insertable<XrayFileRow> {
+  final String id;
+  final String visitId;
+  final String studyId;
+  final int fileNumber;
+  final String fileName;
+  final String extension;
+
+  /// `digital_file`, `film_photo` or `screen_photo`.
+  final String sourceType;
+  final int sizeBytes;
+  final String sha256;
+  final bool mayContainIdentifiers;
+
+  /// `kept` or `rejected`.
+  final String status;
+  final String? statusReason;
+  final DateTime? statusChangedAt;
+  final DateTime addedAt;
+  final String formVersion;
+  final String operatorId;
+  final bool isTest;
+  const XrayFileRow({
+    required this.id,
+    required this.visitId,
+    required this.studyId,
+    required this.fileNumber,
+    required this.fileName,
+    required this.extension,
+    required this.sourceType,
+    required this.sizeBytes,
+    required this.sha256,
+    required this.mayContainIdentifiers,
+    required this.status,
+    this.statusReason,
+    this.statusChangedAt,
+    required this.addedAt,
+    required this.formVersion,
+    required this.operatorId,
+    required this.isTest,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['visit_id'] = Variable<String>(visitId);
+    map['study_id'] = Variable<String>(studyId);
+    map['file_number'] = Variable<int>(fileNumber);
+    map['file_name'] = Variable<String>(fileName);
+    map['extension'] = Variable<String>(extension);
+    map['source_type'] = Variable<String>(sourceType);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['sha256'] = Variable<String>(sha256);
+    map['may_contain_identifiers'] = Variable<bool>(mayContainIdentifiers);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || statusReason != null) {
+      map['status_reason'] = Variable<String>(statusReason);
+    }
+    if (!nullToAbsent || statusChangedAt != null) {
+      map['status_changed_at'] = Variable<DateTime>(statusChangedAt);
+    }
+    map['added_at'] = Variable<DateTime>(addedAt);
+    map['form_version'] = Variable<String>(formVersion);
+    map['operator_id'] = Variable<String>(operatorId);
+    map['is_test'] = Variable<bool>(isTest);
+    return map;
+  }
+
+  XrayFilesCompanion toCompanion(bool nullToAbsent) {
+    return XrayFilesCompanion(
+      id: Value(id),
+      visitId: Value(visitId),
+      studyId: Value(studyId),
+      fileNumber: Value(fileNumber),
+      fileName: Value(fileName),
+      extension: Value(extension),
+      sourceType: Value(sourceType),
+      sizeBytes: Value(sizeBytes),
+      sha256: Value(sha256),
+      mayContainIdentifiers: Value(mayContainIdentifiers),
+      status: Value(status),
+      statusReason: statusReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(statusReason),
+      statusChangedAt: statusChangedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(statusChangedAt),
+      addedAt: Value(addedAt),
+      formVersion: Value(formVersion),
+      operatorId: Value(operatorId),
+      isTest: Value(isTest),
+    );
+  }
+
+  factory XrayFileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return XrayFileRow(
+      id: serializer.fromJson<String>(json['id']),
+      visitId: serializer.fromJson<String>(json['visitId']),
+      studyId: serializer.fromJson<String>(json['studyId']),
+      fileNumber: serializer.fromJson<int>(json['fileNumber']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      extension: serializer.fromJson<String>(json['extension']),
+      sourceType: serializer.fromJson<String>(json['sourceType']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      mayContainIdentifiers: serializer.fromJson<bool>(
+        json['mayContainIdentifiers'],
+      ),
+      status: serializer.fromJson<String>(json['status']),
+      statusReason: serializer.fromJson<String?>(json['statusReason']),
+      statusChangedAt: serializer.fromJson<DateTime?>(json['statusChangedAt']),
+      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+      formVersion: serializer.fromJson<String>(json['formVersion']),
+      operatorId: serializer.fromJson<String>(json['operatorId']),
+      isTest: serializer.fromJson<bool>(json['isTest']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'visitId': serializer.toJson<String>(visitId),
+      'studyId': serializer.toJson<String>(studyId),
+      'fileNumber': serializer.toJson<int>(fileNumber),
+      'fileName': serializer.toJson<String>(fileName),
+      'extension': serializer.toJson<String>(extension),
+      'sourceType': serializer.toJson<String>(sourceType),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'sha256': serializer.toJson<String>(sha256),
+      'mayContainIdentifiers': serializer.toJson<bool>(mayContainIdentifiers),
+      'status': serializer.toJson<String>(status),
+      'statusReason': serializer.toJson<String?>(statusReason),
+      'statusChangedAt': serializer.toJson<DateTime?>(statusChangedAt),
+      'addedAt': serializer.toJson<DateTime>(addedAt),
+      'formVersion': serializer.toJson<String>(formVersion),
+      'operatorId': serializer.toJson<String>(operatorId),
+      'isTest': serializer.toJson<bool>(isTest),
+    };
+  }
+
+  XrayFileRow copyWith({
+    String? id,
+    String? visitId,
+    String? studyId,
+    int? fileNumber,
+    String? fileName,
+    String? extension,
+    String? sourceType,
+    int? sizeBytes,
+    String? sha256,
+    bool? mayContainIdentifiers,
+    String? status,
+    Value<String?> statusReason = const Value.absent(),
+    Value<DateTime?> statusChangedAt = const Value.absent(),
+    DateTime? addedAt,
+    String? formVersion,
+    String? operatorId,
+    bool? isTest,
+  }) => XrayFileRow(
+    id: id ?? this.id,
+    visitId: visitId ?? this.visitId,
+    studyId: studyId ?? this.studyId,
+    fileNumber: fileNumber ?? this.fileNumber,
+    fileName: fileName ?? this.fileName,
+    extension: extension ?? this.extension,
+    sourceType: sourceType ?? this.sourceType,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    sha256: sha256 ?? this.sha256,
+    mayContainIdentifiers: mayContainIdentifiers ?? this.mayContainIdentifiers,
+    status: status ?? this.status,
+    statusReason: statusReason.present ? statusReason.value : this.statusReason,
+    statusChangedAt: statusChangedAt.present
+        ? statusChangedAt.value
+        : this.statusChangedAt,
+    addedAt: addedAt ?? this.addedAt,
+    formVersion: formVersion ?? this.formVersion,
+    operatorId: operatorId ?? this.operatorId,
+    isTest: isTest ?? this.isTest,
+  );
+  XrayFileRow copyWithCompanion(XrayFilesCompanion data) {
+    return XrayFileRow(
+      id: data.id.present ? data.id.value : this.id,
+      visitId: data.visitId.present ? data.visitId.value : this.visitId,
+      studyId: data.studyId.present ? data.studyId.value : this.studyId,
+      fileNumber: data.fileNumber.present
+          ? data.fileNumber.value
+          : this.fileNumber,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      extension: data.extension.present ? data.extension.value : this.extension,
+      sourceType: data.sourceType.present
+          ? data.sourceType.value
+          : this.sourceType,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      mayContainIdentifiers: data.mayContainIdentifiers.present
+          ? data.mayContainIdentifiers.value
+          : this.mayContainIdentifiers,
+      status: data.status.present ? data.status.value : this.status,
+      statusReason: data.statusReason.present
+          ? data.statusReason.value
+          : this.statusReason,
+      statusChangedAt: data.statusChangedAt.present
+          ? data.statusChangedAt.value
+          : this.statusChangedAt,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+      formVersion: data.formVersion.present
+          ? data.formVersion.value
+          : this.formVersion,
+      operatorId: data.operatorId.present
+          ? data.operatorId.value
+          : this.operatorId,
+      isTest: data.isTest.present ? data.isTest.value : this.isTest,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('XrayFileRow(')
+          ..write('id: $id, ')
+          ..write('visitId: $visitId, ')
+          ..write('studyId: $studyId, ')
+          ..write('fileNumber: $fileNumber, ')
+          ..write('fileName: $fileName, ')
+          ..write('extension: $extension, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('sha256: $sha256, ')
+          ..write('mayContainIdentifiers: $mayContainIdentifiers, ')
+          ..write('status: $status, ')
+          ..write('statusReason: $statusReason, ')
+          ..write('statusChangedAt: $statusChangedAt, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('formVersion: $formVersion, ')
+          ..write('operatorId: $operatorId, ')
+          ..write('isTest: $isTest')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    visitId,
+    studyId,
+    fileNumber,
+    fileName,
+    extension,
+    sourceType,
+    sizeBytes,
+    sha256,
+    mayContainIdentifiers,
+    status,
+    statusReason,
+    statusChangedAt,
+    addedAt,
+    formVersion,
+    operatorId,
+    isTest,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is XrayFileRow &&
+          other.id == this.id &&
+          other.visitId == this.visitId &&
+          other.studyId == this.studyId &&
+          other.fileNumber == this.fileNumber &&
+          other.fileName == this.fileName &&
+          other.extension == this.extension &&
+          other.sourceType == this.sourceType &&
+          other.sizeBytes == this.sizeBytes &&
+          other.sha256 == this.sha256 &&
+          other.mayContainIdentifiers == this.mayContainIdentifiers &&
+          other.status == this.status &&
+          other.statusReason == this.statusReason &&
+          other.statusChangedAt == this.statusChangedAt &&
+          other.addedAt == this.addedAt &&
+          other.formVersion == this.formVersion &&
+          other.operatorId == this.operatorId &&
+          other.isTest == this.isTest);
+}
+
+class XrayFilesCompanion extends UpdateCompanion<XrayFileRow> {
+  final Value<String> id;
+  final Value<String> visitId;
+  final Value<String> studyId;
+  final Value<int> fileNumber;
+  final Value<String> fileName;
+  final Value<String> extension;
+  final Value<String> sourceType;
+  final Value<int> sizeBytes;
+  final Value<String> sha256;
+  final Value<bool> mayContainIdentifiers;
+  final Value<String> status;
+  final Value<String?> statusReason;
+  final Value<DateTime?> statusChangedAt;
+  final Value<DateTime> addedAt;
+  final Value<String> formVersion;
+  final Value<String> operatorId;
+  final Value<bool> isTest;
+  final Value<int> rowid;
+  const XrayFilesCompanion({
+    this.id = const Value.absent(),
+    this.visitId = const Value.absent(),
+    this.studyId = const Value.absent(),
+    this.fileNumber = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.extension = const Value.absent(),
+    this.sourceType = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.mayContainIdentifiers = const Value.absent(),
+    this.status = const Value.absent(),
+    this.statusReason = const Value.absent(),
+    this.statusChangedAt = const Value.absent(),
+    this.addedAt = const Value.absent(),
+    this.formVersion = const Value.absent(),
+    this.operatorId = const Value.absent(),
+    this.isTest = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  XrayFilesCompanion.insert({
+    required String id,
+    required String visitId,
+    required String studyId,
+    required int fileNumber,
+    required String fileName,
+    required String extension,
+    required String sourceType,
+    required int sizeBytes,
+    required String sha256,
+    required bool mayContainIdentifiers,
+    required String status,
+    this.statusReason = const Value.absent(),
+    this.statusChangedAt = const Value.absent(),
+    required DateTime addedAt,
+    required String formVersion,
+    required String operatorId,
+    required bool isTest,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       visitId = Value(visitId),
+       studyId = Value(studyId),
+       fileNumber = Value(fileNumber),
+       fileName = Value(fileName),
+       extension = Value(extension),
+       sourceType = Value(sourceType),
+       sizeBytes = Value(sizeBytes),
+       sha256 = Value(sha256),
+       mayContainIdentifiers = Value(mayContainIdentifiers),
+       status = Value(status),
+       addedAt = Value(addedAt),
+       formVersion = Value(formVersion),
+       operatorId = Value(operatorId),
+       isTest = Value(isTest);
+  static Insertable<XrayFileRow> custom({
+    Expression<String>? id,
+    Expression<String>? visitId,
+    Expression<String>? studyId,
+    Expression<int>? fileNumber,
+    Expression<String>? fileName,
+    Expression<String>? extension,
+    Expression<String>? sourceType,
+    Expression<int>? sizeBytes,
+    Expression<String>? sha256,
+    Expression<bool>? mayContainIdentifiers,
+    Expression<String>? status,
+    Expression<String>? statusReason,
+    Expression<DateTime>? statusChangedAt,
+    Expression<DateTime>? addedAt,
+    Expression<String>? formVersion,
+    Expression<String>? operatorId,
+    Expression<bool>? isTest,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (visitId != null) 'visit_id': visitId,
+      if (studyId != null) 'study_id': studyId,
+      if (fileNumber != null) 'file_number': fileNumber,
+      if (fileName != null) 'file_name': fileName,
+      if (extension != null) 'extension': extension,
+      if (sourceType != null) 'source_type': sourceType,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (sha256 != null) 'sha256': sha256,
+      if (mayContainIdentifiers != null)
+        'may_contain_identifiers': mayContainIdentifiers,
+      if (status != null) 'status': status,
+      if (statusReason != null) 'status_reason': statusReason,
+      if (statusChangedAt != null) 'status_changed_at': statusChangedAt,
+      if (addedAt != null) 'added_at': addedAt,
+      if (formVersion != null) 'form_version': formVersion,
+      if (operatorId != null) 'operator_id': operatorId,
+      if (isTest != null) 'is_test': isTest,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  XrayFilesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? visitId,
+    Value<String>? studyId,
+    Value<int>? fileNumber,
+    Value<String>? fileName,
+    Value<String>? extension,
+    Value<String>? sourceType,
+    Value<int>? sizeBytes,
+    Value<String>? sha256,
+    Value<bool>? mayContainIdentifiers,
+    Value<String>? status,
+    Value<String?>? statusReason,
+    Value<DateTime?>? statusChangedAt,
+    Value<DateTime>? addedAt,
+    Value<String>? formVersion,
+    Value<String>? operatorId,
+    Value<bool>? isTest,
+    Value<int>? rowid,
+  }) {
+    return XrayFilesCompanion(
+      id: id ?? this.id,
+      visitId: visitId ?? this.visitId,
+      studyId: studyId ?? this.studyId,
+      fileNumber: fileNumber ?? this.fileNumber,
+      fileName: fileName ?? this.fileName,
+      extension: extension ?? this.extension,
+      sourceType: sourceType ?? this.sourceType,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      sha256: sha256 ?? this.sha256,
+      mayContainIdentifiers:
+          mayContainIdentifiers ?? this.mayContainIdentifiers,
+      status: status ?? this.status,
+      statusReason: statusReason ?? this.statusReason,
+      statusChangedAt: statusChangedAt ?? this.statusChangedAt,
+      addedAt: addedAt ?? this.addedAt,
+      formVersion: formVersion ?? this.formVersion,
+      operatorId: operatorId ?? this.operatorId,
+      isTest: isTest ?? this.isTest,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (visitId.present) {
+      map['visit_id'] = Variable<String>(visitId.value);
+    }
+    if (studyId.present) {
+      map['study_id'] = Variable<String>(studyId.value);
+    }
+    if (fileNumber.present) {
+      map['file_number'] = Variable<int>(fileNumber.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (extension.present) {
+      map['extension'] = Variable<String>(extension.value);
+    }
+    if (sourceType.present) {
+      map['source_type'] = Variable<String>(sourceType.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (mayContainIdentifiers.present) {
+      map['may_contain_identifiers'] = Variable<bool>(
+        mayContainIdentifiers.value,
+      );
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (statusReason.present) {
+      map['status_reason'] = Variable<String>(statusReason.value);
+    }
+    if (statusChangedAt.present) {
+      map['status_changed_at'] = Variable<DateTime>(statusChangedAt.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<DateTime>(addedAt.value);
+    }
+    if (formVersion.present) {
+      map['form_version'] = Variable<String>(formVersion.value);
+    }
+    if (operatorId.present) {
+      map['operator_id'] = Variable<String>(operatorId.value);
+    }
+    if (isTest.present) {
+      map['is_test'] = Variable<bool>(isTest.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('XrayFilesCompanion(')
+          ..write('id: $id, ')
+          ..write('visitId: $visitId, ')
+          ..write('studyId: $studyId, ')
+          ..write('fileNumber: $fileNumber, ')
+          ..write('fileName: $fileName, ')
+          ..write('extension: $extension, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('sha256: $sha256, ')
+          ..write('mayContainIdentifiers: $mayContainIdentifiers, ')
+          ..write('status: $status, ')
+          ..write('statusReason: $statusReason, ')
+          ..write('statusChangedAt: $statusChangedAt, ')
+          ..write('addedAt: $addedAt, ')
+          ..write('formVersion: $formVersion, ')
+          ..write('operatorId: $operatorId, ')
+          ..write('isTest: $isTest, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2673,6 +6140,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $VisitsTable visits = $VisitsTable(this);
   late final $ConsentRecordsTable consentRecords = $ConsentRecordsTable(this);
   late final $AnswersTable answers = $AnswersTable(this);
+  late final $AudioAttemptsTable audioAttempts = $AudioAttemptsTable(this);
+  late final $XrayFilesTable xrayFiles = $XrayFilesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2684,6 +6153,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     visits,
     consentRecords,
     answers,
+    audioAttempts,
+    xrayFiles,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -2889,6 +6360,41 @@ final class $$ParticipantsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$AudioAttemptsTable, List<AudioAttemptRow>>
+  _audioAttemptsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.audioAttempts,
+    aliasName: 'participants__study_id__audio_attempts__study_id',
+  );
+
+  $$AudioAttemptsTableProcessedTableManager get audioAttemptsRefs {
+    final manager = $$AudioAttemptsTableTableManager($_db, $_db.audioAttempts)
+        .filter(
+          (f) => f.studyId.studyId.sqlEquals($_itemColumn<String>('study_id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_audioAttemptsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$XrayFilesTable, List<XrayFileRow>>
+  _xrayFilesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.xrayFiles,
+    aliasName: 'participants__study_id__xray_files__study_id',
+  );
+
+  $$XrayFilesTableProcessedTableManager get xrayFilesRefs {
+    final manager = $$XrayFilesTableTableManager($_db, $_db.xrayFiles).filter(
+      (f) => f.studyId.studyId.sqlEquals($_itemColumn<String>('study_id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_xrayFilesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ParticipantsTableFilterComposer
@@ -2976,6 +6482,56 @@ class $$ParticipantsTableFilterComposer
           }) => $$VisitsTableFilterComposer(
             $db: $db,
             $table: $db.visits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> audioAttemptsRefs(
+    Expression<bool> Function($$AudioAttemptsTableFilterComposer f) f,
+  ) {
+    final $$AudioAttemptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.audioAttempts,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AudioAttemptsTableFilterComposer(
+            $db: $db,
+            $table: $db.audioAttempts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> xrayFilesRefs(
+    Expression<bool> Function($$XrayFilesTableFilterComposer f) f,
+  ) {
+    final $$XrayFilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.xrayFiles,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$XrayFilesTableFilterComposer(
+            $db: $db,
+            $table: $db.xrayFiles,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3110,6 +6666,56 @@ class $$ParticipantsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> audioAttemptsRefs<T extends Object>(
+    Expression<T> Function($$AudioAttemptsTableAnnotationComposer a) f,
+  ) {
+    final $$AudioAttemptsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.audioAttempts,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AudioAttemptsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.audioAttempts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> xrayFilesRefs<T extends Object>(
+    Expression<T> Function($$XrayFilesTableAnnotationComposer a) f,
+  ) {
+    final $$XrayFilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.xrayFiles,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$XrayFilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.xrayFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ParticipantsTableTableManager
@@ -3125,7 +6731,12 @@ class $$ParticipantsTableTableManager
           $$ParticipantsTableUpdateCompanionBuilder,
           (ParticipantRow, $$ParticipantsTableReferences),
           ParticipantRow,
-          PrefetchHooks Function({bool identifiersRefs, bool visitsRefs})
+          PrefetchHooks Function({
+            bool identifiersRefs,
+            bool visitsRefs,
+            bool audioAttemptsRefs,
+            bool xrayFilesRefs,
+          })
         > {
   $$ParticipantsTableTableManager(_$AppDatabase db, $ParticipantsTable table)
     : super(
@@ -3187,12 +6798,19 @@ class $$ParticipantsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({identifiersRefs = false, visitsRefs = false}) {
+              ({
+                identifiersRefs = false,
+                visitsRefs = false,
+                audioAttemptsRefs = false,
+                xrayFilesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (identifiersRefs) db.identifiers,
                     if (visitsRefs) db.visits,
+                    if (audioAttemptsRefs) db.audioAttempts,
+                    if (xrayFilesRefs) db.xrayFiles,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -3237,6 +6855,46 @@ class $$ParticipantsTableTableManager
                           referencedColumn: 'study_id',
                           typedResults: items,
                         ),
+                      if (audioAttemptsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ParticipantRow,
+                          $ParticipantsTable,
+                          AudioAttemptRow,
+                          $AudioAttemptsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ParticipantsTableReferences
+                              ._audioAttemptsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ParticipantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).audioAttemptsRefs,
+                          currentColumn: 'study_id',
+                          referencedColumn: 'study_id',
+                          typedResults: items,
+                        ),
+                      if (xrayFilesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ParticipantRow,
+                          $ParticipantsTable,
+                          XrayFileRow,
+                          $XrayFilesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ParticipantsTableReferences
+                              ._xrayFilesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ParticipantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).xrayFilesRefs,
+                          currentColumn: 'study_id',
+                          referencedColumn: 'study_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -3257,7 +6915,12 @@ typedef $$ParticipantsTableProcessedTableManager =
       $$ParticipantsTableUpdateCompanionBuilder,
       (ParticipantRow, $$ParticipantsTableReferences),
       ParticipantRow,
-      PrefetchHooks Function({bool identifiersRefs, bool visitsRefs})
+      PrefetchHooks Function({
+        bool identifiersRefs,
+        bool visitsRefs,
+        bool audioAttemptsRefs,
+        bool xrayFilesRefs,
+      })
     >;
 typedef $$IdentifiersTableCreateCompanionBuilder =
     IdentifiersCompanion Function({
@@ -3572,6 +7235,7 @@ typedef $$VisitsTableCreateCompanionBuilder = VisitsCompanion Function({
   required bool isTest,
   required DateTime createdAt,
   required DateTime updatedAt,
+  Value<DateTime?> completedAt,
   Value<int> rowid,
 });
 typedef $$VisitsTableUpdateCompanionBuilder = VisitsCompanion Function({
@@ -3591,6 +7255,7 @@ typedef $$VisitsTableUpdateCompanionBuilder = VisitsCompanion Function({
   Value<bool> isTest,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
+  Value<DateTime?> completedAt,
   Value<int> rowid,
 });
 
@@ -3647,6 +7312,42 @@ final class $$VisitsTableReferences
     ).filter((f) => f.visitId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_answersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AudioAttemptsTable, List<AudioAttemptRow>>
+  _audioAttemptsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.audioAttempts,
+    aliasName: 'visits__id__audio_attempts__visit_id',
+  );
+
+  $$AudioAttemptsTableProcessedTableManager get audioAttemptsRefs {
+    final manager = $$AudioAttemptsTableTableManager(
+      $_db,
+      $_db.audioAttempts,
+    ).filter((f) => f.visitId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_audioAttemptsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$XrayFilesTable, List<XrayFileRow>>
+  _xrayFilesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.xrayFiles,
+    aliasName: 'visits__id__xray_files__visit_id',
+  );
+
+  $$XrayFilesTableProcessedTableManager get xrayFilesRefs {
+    final manager = $$XrayFilesTableTableManager(
+      $_db,
+      $_db.xrayFiles,
+    ).filter((f) => f.visitId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_xrayFilesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3737,6 +7438,11 @@ class $$VisitsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ParticipantsTableFilterComposer get studyId {
     final $$ParticipantsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -3801,6 +7507,56 @@ class $$VisitsTableFilterComposer
           }) => $$AnswersTableFilterComposer(
             $db: $db,
             $table: $db.answers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> audioAttemptsRefs(
+    Expression<bool> Function($$AudioAttemptsTableFilterComposer f) f,
+  ) {
+    final $$AudioAttemptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.audioAttempts,
+      getReferencedColumn: (t) => t.visitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AudioAttemptsTableFilterComposer(
+            $db: $db,
+            $table: $db.audioAttempts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> xrayFilesRefs(
+    Expression<bool> Function($$XrayFilesTableFilterComposer f) f,
+  ) {
+    final $$XrayFilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.xrayFiles,
+      getReferencedColumn: (t) => t.visitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$XrayFilesTableFilterComposer(
+            $db: $db,
+            $table: $db.xrayFiles,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3895,6 +7651,11 @@ class $$VisitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ParticipantsTableOrderingComposer get studyId {
     final $$ParticipantsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3985,6 +7746,11 @@ class $$VisitsTableAnnotationComposer
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
   $$ParticipantsTableAnnotationComposer get studyId {
     final $$ParticipantsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -4057,6 +7823,56 @@ class $$VisitsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> audioAttemptsRefs<T extends Object>(
+    Expression<T> Function($$AudioAttemptsTableAnnotationComposer a) f,
+  ) {
+    final $$AudioAttemptsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.audioAttempts,
+      getReferencedColumn: (t) => t.visitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AudioAttemptsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.audioAttempts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> xrayFilesRefs<T extends Object>(
+    Expression<T> Function($$XrayFilesTableAnnotationComposer a) f,
+  ) {
+    final $$XrayFilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.xrayFiles,
+      getReferencedColumn: (t) => t.visitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$XrayFilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.xrayFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$VisitsTableTableManager
@@ -4076,6 +7892,8 @@ class $$VisitsTableTableManager
             bool studyId,
             bool consentRecordsRefs,
             bool answersRefs,
+            bool audioAttemptsRefs,
+            bool xrayFilesRefs,
           })
         > {
   $$VisitsTableTableManager(_$AppDatabase db, $VisitsTable table)
@@ -4107,6 +7925,7 @@ class $$VisitsTableTableManager
                 Value<bool> isTest = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VisitsCompanion(
                 id: id,
@@ -4125,6 +7944,7 @@ class $$VisitsTableTableManager
                 isTest: isTest,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                completedAt: completedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4145,6 +7965,7 @@ class $$VisitsTableTableManager
                 required bool isTest,
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VisitsCompanion.insert(
                 id: id,
@@ -4163,6 +7984,7 @@ class $$VisitsTableTableManager
                 isTest: isTest,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                completedAt: completedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4178,12 +8000,16 @@ class $$VisitsTableTableManager
                 studyId = false,
                 consentRecordsRefs = false,
                 answersRefs = false,
+                audioAttemptsRefs = false,
+                xrayFilesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (consentRecordsRefs) db.consentRecords,
                     if (answersRefs) db.answers,
+                    if (audioAttemptsRefs) db.audioAttempts,
+                    if (xrayFilesRefs) db.xrayFiles,
                   ],
                   addJoins:
                       <
@@ -4257,6 +8083,46 @@ class $$VisitsTableTableManager
                           referencedColumn: 'visit_id',
                           typedResults: items,
                         ),
+                      if (audioAttemptsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          VisitRow,
+                          $VisitsTable,
+                          AudioAttemptRow,
+                          $AudioAttemptsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VisitsTableReferences
+                              ._audioAttemptsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VisitsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).audioAttemptsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'visit_id',
+                          typedResults: items,
+                        ),
+                      if (xrayFilesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          VisitRow,
+                          $VisitsTable,
+                          XrayFileRow,
+                          $XrayFilesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VisitsTableReferences
+                              ._xrayFilesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VisitsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).xrayFilesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'visit_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4281,6 +8147,8 @@ typedef $$VisitsTableProcessedTableManager =
         bool studyId,
         bool consentRecordsRefs,
         bool answersRefs,
+        bool audioAttemptsRefs,
+        bool xrayFilesRefs,
       })
     >;
 typedef $$ConsentRecordsTableCreateCompanionBuilder =
@@ -4926,6 +8794,1842 @@ typedef $$AnswersTableProcessedTableManager =
       AnswerRow,
       PrefetchHooks Function({bool visitId})
     >;
+typedef $$AudioAttemptsTableCreateCompanionBuilder =
+    AudioAttemptsCompanion Function({
+      required String id,
+      required String visitId,
+      required String studyId,
+      required String type,
+      required int attempt,
+      required String fileName,
+      required String status,
+      Value<String?> statusReason,
+      Value<DateTime?> statusChangedAt,
+      required DateTime recordedAt,
+      required String formVersion,
+      required String operatorId,
+      required String deviceId,
+      required String deviceModel,
+      required String androidVersion,
+      required String appVersion,
+      required bool isTest,
+      Value<String?> environment,
+      required double maxSeconds,
+      required String stopReason,
+      Value<String?> recorderError,
+      required int frames,
+      required int fileSizeBytes,
+      required String sha256,
+      required bool formatOk,
+      Value<String?> headerError,
+      Value<String?> audioFormat,
+      Value<int?> sampleRate,
+      Value<int?> bitsPerSample,
+      Value<int?> channels,
+      Value<double?> durationSeconds,
+      Value<String?> audioSource,
+      Value<bool?> unprocessedSupported,
+      Value<String?> autoGain,
+      Value<String?> noiseSuppression,
+      Value<String?> echoCancellation,
+      Value<double?> peakDbfs,
+      Value<double?> rmsDbfs,
+      Value<double?> clippingPercent,
+      Value<double?> noiseDbfs,
+      Value<int?> coughCount,
+      Value<String?> quality,
+      Value<String?> qualityFlags,
+      Value<String?> ambientAttemptId,
+      Value<int> rowid,
+    });
+typedef $$AudioAttemptsTableUpdateCompanionBuilder =
+    AudioAttemptsCompanion Function({
+      Value<String> id,
+      Value<String> visitId,
+      Value<String> studyId,
+      Value<String> type,
+      Value<int> attempt,
+      Value<String> fileName,
+      Value<String> status,
+      Value<String?> statusReason,
+      Value<DateTime?> statusChangedAt,
+      Value<DateTime> recordedAt,
+      Value<String> formVersion,
+      Value<String> operatorId,
+      Value<String> deviceId,
+      Value<String> deviceModel,
+      Value<String> androidVersion,
+      Value<String> appVersion,
+      Value<bool> isTest,
+      Value<String?> environment,
+      Value<double> maxSeconds,
+      Value<String> stopReason,
+      Value<String?> recorderError,
+      Value<int> frames,
+      Value<int> fileSizeBytes,
+      Value<String> sha256,
+      Value<bool> formatOk,
+      Value<String?> headerError,
+      Value<String?> audioFormat,
+      Value<int?> sampleRate,
+      Value<int?> bitsPerSample,
+      Value<int?> channels,
+      Value<double?> durationSeconds,
+      Value<String?> audioSource,
+      Value<bool?> unprocessedSupported,
+      Value<String?> autoGain,
+      Value<String?> noiseSuppression,
+      Value<String?> echoCancellation,
+      Value<double?> peakDbfs,
+      Value<double?> rmsDbfs,
+      Value<double?> clippingPercent,
+      Value<double?> noiseDbfs,
+      Value<int?> coughCount,
+      Value<String?> quality,
+      Value<String?> qualityFlags,
+      Value<String?> ambientAttemptId,
+      Value<int> rowid,
+    });
+
+final class $$AudioAttemptsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $AudioAttemptsTable, AudioAttemptRow> {
+  $$AudioAttemptsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $VisitsTable _visitIdTable(_$AppDatabase db) =>
+      db.visits.createAlias('audio_attempts__visit_id__visits__id');
+
+  $$VisitsTableProcessedTableManager get visitId {
+    final $_column = $_itemColumn<String>('visit_id')!;
+
+    final manager = $$VisitsTableTableManager(
+      $_db,
+      $_db.visits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_visitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ParticipantsTable _studyIdTable(_$AppDatabase db) => db.participants
+      .createAlias('audio_attempts__study_id__participants__study_id');
+
+  $$ParticipantsTableProcessedTableManager get studyId {
+    final $_column = $_itemColumn<String>('study_id')!;
+
+    final manager = $$ParticipantsTableTableManager(
+      $_db,
+      $_db.participants,
+    ).filter((f) => f.studyId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_studyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AudioAttemptsTableFilterComposer
+    extends Composer<_$AppDatabase, $AudioAttemptsTable> {
+  $$AudioAttemptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempt => $composableBuilder(
+    column: $table.attempt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get statusReason => $composableBuilder(
+    column: $table.statusReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get statusChangedAt => $composableBuilder(
+    column: $table.statusChangedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceModel => $composableBuilder(
+    column: $table.deviceModel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get androidVersion => $composableBuilder(
+    column: $table.androidVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get environment => $composableBuilder(
+    column: $table.environment,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get maxSeconds => $composableBuilder(
+    column: $table.maxSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stopReason => $composableBuilder(
+    column: $table.stopReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recorderError => $composableBuilder(
+    column: $table.recorderError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get frames => $composableBuilder(
+    column: $table.frames,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get formatOk => $composableBuilder(
+    column: $table.formatOk,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get headerError => $composableBuilder(
+    column: $table.headerError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioFormat => $composableBuilder(
+    column: $table.audioFormat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sampleRate => $composableBuilder(
+    column: $table.sampleRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bitsPerSample => $composableBuilder(
+    column: $table.bitsPerSample,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get channels => $composableBuilder(
+    column: $table.channels,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioSource => $composableBuilder(
+    column: $table.audioSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get unprocessedSupported => $composableBuilder(
+    column: $table.unprocessedSupported,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get autoGain => $composableBuilder(
+    column: $table.autoGain,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get noiseSuppression => $composableBuilder(
+    column: $table.noiseSuppression,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get echoCancellation => $composableBuilder(
+    column: $table.echoCancellation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get peakDbfs => $composableBuilder(
+    column: $table.peakDbfs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get rmsDbfs => $composableBuilder(
+    column: $table.rmsDbfs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get clippingPercent => $composableBuilder(
+    column: $table.clippingPercent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get noiseDbfs => $composableBuilder(
+    column: $table.noiseDbfs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get coughCount => $composableBuilder(
+    column: $table.coughCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quality => $composableBuilder(
+    column: $table.quality,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get qualityFlags => $composableBuilder(
+    column: $table.qualityFlags,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ambientAttemptId => $composableBuilder(
+    column: $table.ambientAttemptId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$VisitsTableFilterComposer get visitId {
+    final $$VisitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.visitId,
+      referencedTable: $db.visits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VisitsTableFilterComposer(
+            $db: $db,
+            $table: $db.visits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ParticipantsTableFilterComposer get studyId {
+    final $$ParticipantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableFilterComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioAttemptsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AudioAttemptsTable> {
+  $$AudioAttemptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempt => $composableBuilder(
+    column: $table.attempt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get statusReason => $composableBuilder(
+    column: $table.statusReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get statusChangedAt => $composableBuilder(
+    column: $table.statusChangedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceModel => $composableBuilder(
+    column: $table.deviceModel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get androidVersion => $composableBuilder(
+    column: $table.androidVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get environment => $composableBuilder(
+    column: $table.environment,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get maxSeconds => $composableBuilder(
+    column: $table.maxSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stopReason => $composableBuilder(
+    column: $table.stopReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recorderError => $composableBuilder(
+    column: $table.recorderError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get frames => $composableBuilder(
+    column: $table.frames,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get formatOk => $composableBuilder(
+    column: $table.formatOk,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get headerError => $composableBuilder(
+    column: $table.headerError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioFormat => $composableBuilder(
+    column: $table.audioFormat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sampleRate => $composableBuilder(
+    column: $table.sampleRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bitsPerSample => $composableBuilder(
+    column: $table.bitsPerSample,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get channels => $composableBuilder(
+    column: $table.channels,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioSource => $composableBuilder(
+    column: $table.audioSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get unprocessedSupported => $composableBuilder(
+    column: $table.unprocessedSupported,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get autoGain => $composableBuilder(
+    column: $table.autoGain,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get noiseSuppression => $composableBuilder(
+    column: $table.noiseSuppression,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get echoCancellation => $composableBuilder(
+    column: $table.echoCancellation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get peakDbfs => $composableBuilder(
+    column: $table.peakDbfs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get rmsDbfs => $composableBuilder(
+    column: $table.rmsDbfs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get clippingPercent => $composableBuilder(
+    column: $table.clippingPercent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get noiseDbfs => $composableBuilder(
+    column: $table.noiseDbfs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get coughCount => $composableBuilder(
+    column: $table.coughCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quality => $composableBuilder(
+    column: $table.quality,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get qualityFlags => $composableBuilder(
+    column: $table.qualityFlags,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ambientAttemptId => $composableBuilder(
+    column: $table.ambientAttemptId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$VisitsTableOrderingComposer get visitId {
+    final $$VisitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.visitId,
+      referencedTable: $db.visits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VisitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.visits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ParticipantsTableOrderingComposer get studyId {
+    final $$ParticipantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioAttemptsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AudioAttemptsTable> {
+  $$AudioAttemptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<int> get attempt =>
+      $composableBuilder(column: $table.attempt, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get statusReason => $composableBuilder(
+    column: $table.statusReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get statusChangedAt => $composableBuilder(
+    column: $table.statusChangedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceModel => $composableBuilder(
+    column: $table.deviceModel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get androidVersion => $composableBuilder(
+    column: $table.androidVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isTest =>
+      $composableBuilder(column: $table.isTest, builder: (column) => column);
+
+  GeneratedColumn<String> get environment => $composableBuilder(
+    column: $table.environment,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get maxSeconds => $composableBuilder(
+    column: $table.maxSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stopReason => $composableBuilder(
+    column: $table.stopReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get recorderError => $composableBuilder(
+    column: $table.recorderError,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get frames =>
+      $composableBuilder(column: $table.frames, builder: (column) => column);
+
+  GeneratedColumn<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<bool> get formatOk =>
+      $composableBuilder(column: $table.formatOk, builder: (column) => column);
+
+  GeneratedColumn<String> get headerError => $composableBuilder(
+    column: $table.headerError,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get audioFormat => $composableBuilder(
+    column: $table.audioFormat,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sampleRate => $composableBuilder(
+    column: $table.sampleRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get bitsPerSample => $composableBuilder(
+    column: $table.bitsPerSample,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get channels =>
+      $composableBuilder(column: $table.channels, builder: (column) => column);
+
+  GeneratedColumn<double> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get audioSource => $composableBuilder(
+    column: $table.audioSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get unprocessedSupported => $composableBuilder(
+    column: $table.unprocessedSupported,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get autoGain =>
+      $composableBuilder(column: $table.autoGain, builder: (column) => column);
+
+  GeneratedColumn<String> get noiseSuppression => $composableBuilder(
+    column: $table.noiseSuppression,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get echoCancellation => $composableBuilder(
+    column: $table.echoCancellation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get peakDbfs =>
+      $composableBuilder(column: $table.peakDbfs, builder: (column) => column);
+
+  GeneratedColumn<double> get rmsDbfs =>
+      $composableBuilder(column: $table.rmsDbfs, builder: (column) => column);
+
+  GeneratedColumn<double> get clippingPercent => $composableBuilder(
+    column: $table.clippingPercent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get noiseDbfs =>
+      $composableBuilder(column: $table.noiseDbfs, builder: (column) => column);
+
+  GeneratedColumn<int> get coughCount => $composableBuilder(
+    column: $table.coughCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get quality =>
+      $composableBuilder(column: $table.quality, builder: (column) => column);
+
+  GeneratedColumn<String> get qualityFlags => $composableBuilder(
+    column: $table.qualityFlags,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ambientAttemptId => $composableBuilder(
+    column: $table.ambientAttemptId,
+    builder: (column) => column,
+  );
+
+  $$VisitsTableAnnotationComposer get visitId {
+    final $$VisitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.visitId,
+      referencedTable: $db.visits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VisitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.visits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ParticipantsTableAnnotationComposer get studyId {
+    final $$ParticipantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AudioAttemptsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AudioAttemptsTable,
+          AudioAttemptRow,
+          $$AudioAttemptsTableFilterComposer,
+          $$AudioAttemptsTableOrderingComposer,
+          $$AudioAttemptsTableAnnotationComposer,
+          $$AudioAttemptsTableCreateCompanionBuilder,
+          $$AudioAttemptsTableUpdateCompanionBuilder,
+          (AudioAttemptRow, $$AudioAttemptsTableReferences),
+          AudioAttemptRow,
+          PrefetchHooks Function({bool visitId, bool studyId})
+        > {
+  $$AudioAttemptsTableTableManager(_$AppDatabase db, $AudioAttemptsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AudioAttemptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AudioAttemptsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AudioAttemptsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> visitId = const Value.absent(),
+                Value<String> studyId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<int> attempt = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> statusReason = const Value.absent(),
+                Value<DateTime?> statusChangedAt = const Value.absent(),
+                Value<DateTime> recordedAt = const Value.absent(),
+                Value<String> formVersion = const Value.absent(),
+                Value<String> operatorId = const Value.absent(),
+                Value<String> deviceId = const Value.absent(),
+                Value<String> deviceModel = const Value.absent(),
+                Value<String> androidVersion = const Value.absent(),
+                Value<String> appVersion = const Value.absent(),
+                Value<bool> isTest = const Value.absent(),
+                Value<String?> environment = const Value.absent(),
+                Value<double> maxSeconds = const Value.absent(),
+                Value<String> stopReason = const Value.absent(),
+                Value<String?> recorderError = const Value.absent(),
+                Value<int> frames = const Value.absent(),
+                Value<int> fileSizeBytes = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<bool> formatOk = const Value.absent(),
+                Value<String?> headerError = const Value.absent(),
+                Value<String?> audioFormat = const Value.absent(),
+                Value<int?> sampleRate = const Value.absent(),
+                Value<int?> bitsPerSample = const Value.absent(),
+                Value<int?> channels = const Value.absent(),
+                Value<double?> durationSeconds = const Value.absent(),
+                Value<String?> audioSource = const Value.absent(),
+                Value<bool?> unprocessedSupported = const Value.absent(),
+                Value<String?> autoGain = const Value.absent(),
+                Value<String?> noiseSuppression = const Value.absent(),
+                Value<String?> echoCancellation = const Value.absent(),
+                Value<double?> peakDbfs = const Value.absent(),
+                Value<double?> rmsDbfs = const Value.absent(),
+                Value<double?> clippingPercent = const Value.absent(),
+                Value<double?> noiseDbfs = const Value.absent(),
+                Value<int?> coughCount = const Value.absent(),
+                Value<String?> quality = const Value.absent(),
+                Value<String?> qualityFlags = const Value.absent(),
+                Value<String?> ambientAttemptId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioAttemptsCompanion(
+                id: id,
+                visitId: visitId,
+                studyId: studyId,
+                type: type,
+                attempt: attempt,
+                fileName: fileName,
+                status: status,
+                statusReason: statusReason,
+                statusChangedAt: statusChangedAt,
+                recordedAt: recordedAt,
+                formVersion: formVersion,
+                operatorId: operatorId,
+                deviceId: deviceId,
+                deviceModel: deviceModel,
+                androidVersion: androidVersion,
+                appVersion: appVersion,
+                isTest: isTest,
+                environment: environment,
+                maxSeconds: maxSeconds,
+                stopReason: stopReason,
+                recorderError: recorderError,
+                frames: frames,
+                fileSizeBytes: fileSizeBytes,
+                sha256: sha256,
+                formatOk: formatOk,
+                headerError: headerError,
+                audioFormat: audioFormat,
+                sampleRate: sampleRate,
+                bitsPerSample: bitsPerSample,
+                channels: channels,
+                durationSeconds: durationSeconds,
+                audioSource: audioSource,
+                unprocessedSupported: unprocessedSupported,
+                autoGain: autoGain,
+                noiseSuppression: noiseSuppression,
+                echoCancellation: echoCancellation,
+                peakDbfs: peakDbfs,
+                rmsDbfs: rmsDbfs,
+                clippingPercent: clippingPercent,
+                noiseDbfs: noiseDbfs,
+                coughCount: coughCount,
+                quality: quality,
+                qualityFlags: qualityFlags,
+                ambientAttemptId: ambientAttemptId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String visitId,
+                required String studyId,
+                required String type,
+                required int attempt,
+                required String fileName,
+                required String status,
+                Value<String?> statusReason = const Value.absent(),
+                Value<DateTime?> statusChangedAt = const Value.absent(),
+                required DateTime recordedAt,
+                required String formVersion,
+                required String operatorId,
+                required String deviceId,
+                required String deviceModel,
+                required String androidVersion,
+                required String appVersion,
+                required bool isTest,
+                Value<String?> environment = const Value.absent(),
+                required double maxSeconds,
+                required String stopReason,
+                Value<String?> recorderError = const Value.absent(),
+                required int frames,
+                required int fileSizeBytes,
+                required String sha256,
+                required bool formatOk,
+                Value<String?> headerError = const Value.absent(),
+                Value<String?> audioFormat = const Value.absent(),
+                Value<int?> sampleRate = const Value.absent(),
+                Value<int?> bitsPerSample = const Value.absent(),
+                Value<int?> channels = const Value.absent(),
+                Value<double?> durationSeconds = const Value.absent(),
+                Value<String?> audioSource = const Value.absent(),
+                Value<bool?> unprocessedSupported = const Value.absent(),
+                Value<String?> autoGain = const Value.absent(),
+                Value<String?> noiseSuppression = const Value.absent(),
+                Value<String?> echoCancellation = const Value.absent(),
+                Value<double?> peakDbfs = const Value.absent(),
+                Value<double?> rmsDbfs = const Value.absent(),
+                Value<double?> clippingPercent = const Value.absent(),
+                Value<double?> noiseDbfs = const Value.absent(),
+                Value<int?> coughCount = const Value.absent(),
+                Value<String?> quality = const Value.absent(),
+                Value<String?> qualityFlags = const Value.absent(),
+                Value<String?> ambientAttemptId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AudioAttemptsCompanion.insert(
+                id: id,
+                visitId: visitId,
+                studyId: studyId,
+                type: type,
+                attempt: attempt,
+                fileName: fileName,
+                status: status,
+                statusReason: statusReason,
+                statusChangedAt: statusChangedAt,
+                recordedAt: recordedAt,
+                formVersion: formVersion,
+                operatorId: operatorId,
+                deviceId: deviceId,
+                deviceModel: deviceModel,
+                androidVersion: androidVersion,
+                appVersion: appVersion,
+                isTest: isTest,
+                environment: environment,
+                maxSeconds: maxSeconds,
+                stopReason: stopReason,
+                recorderError: recorderError,
+                frames: frames,
+                fileSizeBytes: fileSizeBytes,
+                sha256: sha256,
+                formatOk: formatOk,
+                headerError: headerError,
+                audioFormat: audioFormat,
+                sampleRate: sampleRate,
+                bitsPerSample: bitsPerSample,
+                channels: channels,
+                durationSeconds: durationSeconds,
+                audioSource: audioSource,
+                unprocessedSupported: unprocessedSupported,
+                autoGain: autoGain,
+                noiseSuppression: noiseSuppression,
+                echoCancellation: echoCancellation,
+                peakDbfs: peakDbfs,
+                rmsDbfs: rmsDbfs,
+                clippingPercent: clippingPercent,
+                noiseDbfs: noiseDbfs,
+                coughCount: coughCount,
+                quality: quality,
+                qualityFlags: qualityFlags,
+                ambientAttemptId: ambientAttemptId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AudioAttemptsTable, AudioAttemptRow>(table),
+                  $$AudioAttemptsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({visitId = false, studyId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (visitId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.visitId,
+                        referencedTable: $$AudioAttemptsTableReferences
+                            ._visitIdTable(db),
+                        referencedColumn: $$AudioAttemptsTableReferences
+                            ._visitIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (studyId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studyId,
+                        referencedTable: $$AudioAttemptsTableReferences
+                            ._studyIdTable(db),
+                        referencedColumn: $$AudioAttemptsTableReferences
+                            ._studyIdTable(db)
+                            .studyId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AudioAttemptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AudioAttemptsTable,
+      AudioAttemptRow,
+      $$AudioAttemptsTableFilterComposer,
+      $$AudioAttemptsTableOrderingComposer,
+      $$AudioAttemptsTableAnnotationComposer,
+      $$AudioAttemptsTableCreateCompanionBuilder,
+      $$AudioAttemptsTableUpdateCompanionBuilder,
+      (AudioAttemptRow, $$AudioAttemptsTableReferences),
+      AudioAttemptRow,
+      PrefetchHooks Function({bool visitId, bool studyId})
+    >;
+typedef $$XrayFilesTableCreateCompanionBuilder = XrayFilesCompanion Function({
+  required String id,
+  required String visitId,
+  required String studyId,
+  required int fileNumber,
+  required String fileName,
+  required String extension,
+  required String sourceType,
+  required int sizeBytes,
+  required String sha256,
+  required bool mayContainIdentifiers,
+  required String status,
+  Value<String?> statusReason,
+  Value<DateTime?> statusChangedAt,
+  required DateTime addedAt,
+  required String formVersion,
+  required String operatorId,
+  required bool isTest,
+  Value<int> rowid,
+});
+typedef $$XrayFilesTableUpdateCompanionBuilder = XrayFilesCompanion Function({
+  Value<String> id,
+  Value<String> visitId,
+  Value<String> studyId,
+  Value<int> fileNumber,
+  Value<String> fileName,
+  Value<String> extension,
+  Value<String> sourceType,
+  Value<int> sizeBytes,
+  Value<String> sha256,
+  Value<bool> mayContainIdentifiers,
+  Value<String> status,
+  Value<String?> statusReason,
+  Value<DateTime?> statusChangedAt,
+  Value<DateTime> addedAt,
+  Value<String> formVersion,
+  Value<String> operatorId,
+  Value<bool> isTest,
+  Value<int> rowid,
+});
+
+final class $$XrayFilesTableReferences
+    extends BaseReferences<_$AppDatabase, $XrayFilesTable, XrayFileRow> {
+  $$XrayFilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $VisitsTable _visitIdTable(_$AppDatabase db) =>
+      db.visits.createAlias('xray_files__visit_id__visits__id');
+
+  $$VisitsTableProcessedTableManager get visitId {
+    final $_column = $_itemColumn<String>('visit_id')!;
+
+    final manager = $$VisitsTableTableManager(
+      $_db,
+      $_db.visits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_visitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ParticipantsTable _studyIdTable(_$AppDatabase db) => db.participants
+      .createAlias('xray_files__study_id__participants__study_id');
+
+  $$ParticipantsTableProcessedTableManager get studyId {
+    final $_column = $_itemColumn<String>('study_id')!;
+
+    final manager = $$ParticipantsTableTableManager(
+      $_db,
+      $_db.participants,
+    ).filter((f) => f.studyId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_studyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$XrayFilesTableFilterComposer
+    extends Composer<_$AppDatabase, $XrayFilesTable> {
+  $$XrayFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileNumber => $composableBuilder(
+    column: $table.fileNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extension => $composableBuilder(
+    column: $table.extension,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get mayContainIdentifiers => $composableBuilder(
+    column: $table.mayContainIdentifiers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get statusReason => $composableBuilder(
+    column: $table.statusReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get statusChangedAt => $composableBuilder(
+    column: $table.statusChangedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$VisitsTableFilterComposer get visitId {
+    final $$VisitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.visitId,
+      referencedTable: $db.visits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VisitsTableFilterComposer(
+            $db: $db,
+            $table: $db.visits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ParticipantsTableFilterComposer get studyId {
+    final $$ParticipantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableFilterComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$XrayFilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $XrayFilesTable> {
+  $$XrayFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileNumber => $composableBuilder(
+    column: $table.fileNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extension => $composableBuilder(
+    column: $table.extension,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get mayContainIdentifiers => $composableBuilder(
+    column: $table.mayContainIdentifiers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get statusReason => $composableBuilder(
+    column: $table.statusReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get statusChangedAt => $composableBuilder(
+    column: $table.statusChangedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$VisitsTableOrderingComposer get visitId {
+    final $$VisitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.visitId,
+      referencedTable: $db.visits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VisitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.visits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ParticipantsTableOrderingComposer get studyId {
+    final $$ParticipantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$XrayFilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $XrayFilesTable> {
+  $$XrayFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get fileNumber => $composableBuilder(
+    column: $table.fileNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get extension =>
+      $composableBuilder(column: $table.extension, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<bool> get mayContainIdentifiers => $composableBuilder(
+    column: $table.mayContainIdentifiers,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get statusReason => $composableBuilder(
+    column: $table.statusReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get statusChangedAt => $composableBuilder(
+    column: $table.statusChangedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operatorId => $composableBuilder(
+    column: $table.operatorId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isTest =>
+      $composableBuilder(column: $table.isTest, builder: (column) => column);
+
+  $$VisitsTableAnnotationComposer get visitId {
+    final $$VisitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.visitId,
+      referencedTable: $db.visits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VisitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.visits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ParticipantsTableAnnotationComposer get studyId {
+    final $$ParticipantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$XrayFilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $XrayFilesTable,
+          XrayFileRow,
+          $$XrayFilesTableFilterComposer,
+          $$XrayFilesTableOrderingComposer,
+          $$XrayFilesTableAnnotationComposer,
+          $$XrayFilesTableCreateCompanionBuilder,
+          $$XrayFilesTableUpdateCompanionBuilder,
+          (XrayFileRow, $$XrayFilesTableReferences),
+          XrayFileRow,
+          PrefetchHooks Function({bool visitId, bool studyId})
+        > {
+  $$XrayFilesTableTableManager(_$AppDatabase db, $XrayFilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$XrayFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$XrayFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$XrayFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> visitId = const Value.absent(),
+                Value<String> studyId = const Value.absent(),
+                Value<int> fileNumber = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<String> extension = const Value.absent(),
+                Value<String> sourceType = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<bool> mayContainIdentifiers = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> statusReason = const Value.absent(),
+                Value<DateTime?> statusChangedAt = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+                Value<String> formVersion = const Value.absent(),
+                Value<String> operatorId = const Value.absent(),
+                Value<bool> isTest = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => XrayFilesCompanion(
+                id: id,
+                visitId: visitId,
+                studyId: studyId,
+                fileNumber: fileNumber,
+                fileName: fileName,
+                extension: extension,
+                sourceType: sourceType,
+                sizeBytes: sizeBytes,
+                sha256: sha256,
+                mayContainIdentifiers: mayContainIdentifiers,
+                status: status,
+                statusReason: statusReason,
+                statusChangedAt: statusChangedAt,
+                addedAt: addedAt,
+                formVersion: formVersion,
+                operatorId: operatorId,
+                isTest: isTest,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String visitId,
+                required String studyId,
+                required int fileNumber,
+                required String fileName,
+                required String extension,
+                required String sourceType,
+                required int sizeBytes,
+                required String sha256,
+                required bool mayContainIdentifiers,
+                required String status,
+                Value<String?> statusReason = const Value.absent(),
+                Value<DateTime?> statusChangedAt = const Value.absent(),
+                required DateTime addedAt,
+                required String formVersion,
+                required String operatorId,
+                required bool isTest,
+                Value<int> rowid = const Value.absent(),
+              }) => XrayFilesCompanion.insert(
+                id: id,
+                visitId: visitId,
+                studyId: studyId,
+                fileNumber: fileNumber,
+                fileName: fileName,
+                extension: extension,
+                sourceType: sourceType,
+                sizeBytes: sizeBytes,
+                sha256: sha256,
+                mayContainIdentifiers: mayContainIdentifiers,
+                status: status,
+                statusReason: statusReason,
+                statusChangedAt: statusChangedAt,
+                addedAt: addedAt,
+                formVersion: formVersion,
+                operatorId: operatorId,
+                isTest: isTest,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$XrayFilesTable, XrayFileRow>(table),
+                  $$XrayFilesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({visitId = false, studyId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (visitId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.visitId,
+                        referencedTable: $$XrayFilesTableReferences
+                            ._visitIdTable(db),
+                        referencedColumn: $$XrayFilesTableReferences
+                            ._visitIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (studyId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studyId,
+                        referencedTable: $$XrayFilesTableReferences
+                            ._studyIdTable(db),
+                        referencedColumn: $$XrayFilesTableReferences
+                            ._studyIdTable(db)
+                            .studyId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$XrayFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $XrayFilesTable,
+      XrayFileRow,
+      $$XrayFilesTableFilterComposer,
+      $$XrayFilesTableOrderingComposer,
+      $$XrayFilesTableAnnotationComposer,
+      $$XrayFilesTableCreateCompanionBuilder,
+      $$XrayFilesTableUpdateCompanionBuilder,
+      (XrayFileRow, $$XrayFilesTableReferences),
+      XrayFileRow,
+      PrefetchHooks Function({bool visitId, bool studyId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4942,4 +10646,8 @@ class $AppDatabaseManager {
       $$ConsentRecordsTableTableManager(_db, _db.consentRecords);
   $$AnswersTableTableManager get answers =>
       $$AnswersTableTableManager(_db, _db.answers);
+  $$AudioAttemptsTableTableManager get audioAttempts =>
+      $$AudioAttemptsTableTableManager(_db, _db.audioAttempts);
+  $$XrayFilesTableTableManager get xrayFiles =>
+      $$XrayFilesTableTableManager(_db, _db.xrayFiles);
 }

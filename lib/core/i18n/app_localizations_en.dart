@@ -381,15 +381,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The visit will be closed and kept as \"ended\". Nothing is deleted. It will no longer be in the unfinished list.';
 
   @override
-  String stepsDoneTitle(int count) {
-    return 'Steps 1 to $count are complete';
-  }
-
-  @override
-  String get stepsDoneBody =>
-      'The cough recording, X-ray and review steps come in the next app update. This visit is saved and stays in the unfinished list.';
-
-  @override
   String get backToHome => 'Back to home';
 
   @override
@@ -425,4 +416,377 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get visitNotFound => 'This visit could not be found.';
+
+  @override
+  String get coughPrepTitle => 'Before you record';
+
+  @override
+  String get coughPrepDistance =>
+      'Hold the phone 15–20 cm from the mouth, microphone facing the participant.';
+
+  @override
+  String get coughPrepSeated => 'The participant sits upright.';
+
+  @override
+  String get coughPrepMask => 'Mask removed.';
+
+  @override
+  String get coughPrepQuiet =>
+      'Quiet room: fan or AC off if possible, no one talking.';
+
+  @override
+  String get coughAnswerFirst =>
+      'Answer the questions above first, then record.';
+
+  @override
+  String ambientSection(String seconds) {
+    return '1 · Quiet-room sample ($seconds s)';
+  }
+
+  @override
+  String get ambientSectionHint =>
+      'Ask everyone to stay quiet. No talking or coughing.';
+
+  @override
+  String recordAmbientSeconds(String seconds) {
+    return 'Record quiet sample ($seconds s)';
+  }
+
+  @override
+  String get ambientRecorded => '✓ Quiet-room sample recorded';
+
+  @override
+  String get ambientNoisy =>
+      '⚠ The room is noisy. Make it quieter if you can, then record the sample again.';
+
+  @override
+  String get recordAmbientAgain => 'Record quiet sample again';
+
+  @override
+  String coughSection(String seconds) {
+    return '2 · Cough recording ($seconds s)';
+  }
+
+  @override
+  String get coughSectionHint =>
+      'Ask the participant to cough 5 times, strongly.';
+
+  @override
+  String recordCoughSeconds(String seconds) {
+    return 'Record cough ($seconds s)';
+  }
+
+  @override
+  String attemptNumber(String number) {
+    return 'Attempt $number';
+  }
+
+  @override
+  String get qualityGood => '✓ Good';
+
+  @override
+  String get qualityCheck => '⚠ Check';
+
+  @override
+  String get qualityRetry => '✕ Retry';
+
+  @override
+  String coughsDetected(String count) {
+    return '$count coughs detected';
+  }
+
+  @override
+  String get flagClipping => 'Too loud. Hold the phone a little further away.';
+
+  @override
+  String get flagTooQuiet =>
+      'Too quiet. Move closer or ask for stronger coughs.';
+
+  @override
+  String get flagFewCoughs =>
+      'Fewer than 3 coughs found. Ask for 5 strong coughs.';
+
+  @override
+  String get flagNoisy => 'Background is noisy.';
+
+  @override
+  String get flagFormat => 'The recording format is wrong. Tell the developer.';
+
+  @override
+  String get acceptRecording => 'Accept this recording';
+
+  @override
+  String get recordAgain => 'Record again';
+
+  @override
+  String get useFlagged => 'Use this recording anyway';
+
+  @override
+  String useFlaggedHint(String max) {
+    return '$max attempts done. You may use a recording that failed the check, if you give a reason.';
+  }
+
+  @override
+  String get flaggedTitle => 'Why use this recording?';
+
+  @override
+  String get flagReasonCannotCough => 'The participant cannot cough any more';
+
+  @override
+  String get flagReasonWeakCough => 'The cough is weak because of illness';
+
+  @override
+  String get flagReasonNoQuietPlace => 'No quieter place is available';
+
+  @override
+  String get flagReasonOther => 'Other reason';
+
+  @override
+  String get coughAccepted => '✓ Cough recording accepted';
+
+  @override
+  String coughAcceptedFlagged(String reason) {
+    return '⚠ Accepted with a flag: $reason';
+  }
+
+  @override
+  String get allRecordings => 'All recordings for this participant';
+
+  @override
+  String get statusPending => 'Waiting for your decision';
+
+  @override
+  String get statusAccepted => 'In use';
+
+  @override
+  String get statusFlagged => 'In use (flagged)';
+
+  @override
+  String statusRejected(String reason) {
+    return 'Not used: $reason';
+  }
+
+  @override
+  String get reasonReRecorded => 'quiet sample recorded again';
+
+  @override
+  String get reasonReplaced => 'another recording was accepted';
+
+  @override
+  String get reasonWorkerRetry => 'recorded again';
+
+  @override
+  String get showDetails => 'Show all details';
+
+  @override
+  String get hideDetails => 'Hide details';
+
+  @override
+  String get labelQuality => 'Check result';
+
+  @override
+  String get labelCoughs => 'Coughs detected';
+
+  @override
+  String get labelBackground => 'Background level';
+
+  @override
+  String get labelRecordedAt => 'Recorded at';
+
+  @override
+  String get labelSourceType => 'Source';
+
+  @override
+  String get deleteTestItem => 'Delete (test data)';
+
+  @override
+  String get deleteRecordingTitle => 'Delete this test recording?';
+
+  @override
+  String get deleteRecordingBody =>
+      'The file is removed from the phone for good. This is only possible for test data.';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get errorSaveFailed =>
+      'The recording could not be saved. The file was kept. Please try again.';
+
+  @override
+  String get needCough => 'Record and accept a cough recording.';
+
+  @override
+  String get needXray => 'Attach the X-ray file.';
+
+  @override
+  String needEarlierSteps(String steps) {
+    return 'Still to complete: $steps';
+  }
+
+  @override
+  String get xrayFiles => 'X-ray files';
+
+  @override
+  String get xrayChooseSourceFirst => 'First choose what you will attach.';
+
+  @override
+  String get xrayTipsTitle => 'For a good photo';
+
+  @override
+  String get xrayTipFill => 'Fill the frame with the X-ray.';
+
+  @override
+  String get xrayTipGlare => 'Avoid glare and reflections.';
+
+  @override
+  String get xrayTipSteady =>
+      'Hold the phone steady and straight in front of it.';
+
+  @override
+  String get xrayTipNoFilter => 'No filters, no zoom, no editing.';
+
+  @override
+  String get xrayChooseFile => 'Choose file';
+
+  @override
+  String get xrayTakePhoto => 'Take photo';
+
+  @override
+  String get xrayChoosePhoto => 'Choose photo';
+
+  @override
+  String get xrayCopying => 'Copying the file…';
+
+  @override
+  String get xrayCopiedOk => '✓ Copied exactly (checksum matches)';
+
+  @override
+  String get xrayMayContainName =>
+      '⚠ May show the patient\'s name. Do not share this file.';
+
+  @override
+  String xrayCopyFailed(String error) {
+    return '✕ The file could not be copied: $error';
+  }
+
+  @override
+  String get xraySetAside => 'Set aside';
+
+  @override
+  String get xraySetAsideTitle => 'Why set this file aside?';
+
+  @override
+  String get xrayReasonWrongFile => 'Wrong file';
+
+  @override
+  String get xrayReasonDuplicate => 'Duplicate';
+
+  @override
+  String get xrayReasonUnreadable => 'Unclear or unreadable';
+
+  @override
+  String get xrayReasonOther => 'Other reason';
+
+  @override
+  String xraySetAsideLabel(String reason) {
+    return 'Set aside: $reason';
+  }
+
+  @override
+  String get deleteXrayTitle => 'Delete this test X-ray?';
+
+  @override
+  String get reviewIntro => 'Check the answers. Tap Edit to change a section.';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get missingTag => '✕ Missing';
+
+  @override
+  String get notAnsweredValue => 'Not answered';
+
+  @override
+  String get reviewNoCough => '✕ No accepted cough recording yet';
+
+  @override
+  String reviewCough(String file, String count) {
+    return '$file · $count coughs';
+  }
+
+  @override
+  String reviewRecordingsTotal(String count) {
+    return '$count recordings in total, all kept';
+  }
+
+  @override
+  String reviewXrayFiles(String count) {
+    return '$count X-ray file(s) attached';
+  }
+
+  @override
+  String get reviewNoXray => '✕ No X-ray file attached yet';
+
+  @override
+  String get finishVisit => 'Finish visit';
+
+  @override
+  String get finishConfirmTitle => 'Finish and lock this visit?';
+
+  @override
+  String get finishConfirmBody =>
+      'After this, the answers cannot be changed here. Later changes will need an amendment with a reason.';
+
+  @override
+  String get backToReview => 'Back to review';
+
+  @override
+  String get finishedTitle => 'Visit finished';
+
+  @override
+  String get finishedBody => 'Everything is saved and the visit is locked.';
+
+  @override
+  String finishedAt(String time) {
+    return 'Finished: $time';
+  }
+
+  @override
+  String get deleteTestData => 'Delete all test data';
+
+  @override
+  String get deleteTestDataTitle => 'Delete all test data?';
+
+  @override
+  String get deleteTestDataBody =>
+      'This permanently deletes every test participant with their answers, cough recordings and X-rays, and the recorder-test files. It cannot be undone.';
+
+  @override
+  String deleteTestDataDone(String visits, String files) {
+    return 'Deleted $visits test visits and $files files.';
+  }
+
+  @override
+  String get deleteTestVisitTitle => 'Delete this test visit?';
+
+  @override
+  String get deleteTestVisitBody =>
+      'Its answers, recordings and X-rays are deleted from the phone for good.';
+
+  @override
+  String appVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get devToolsTitle => 'Developer tools';
+
+  @override
+  String get devToolsHint =>
+      'For checking the phone\'s microphone. Recordings made here are not linked to any participant.';
+
+  @override
+  String get pickDate => 'Choose date';
 }

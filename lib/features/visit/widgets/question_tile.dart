@@ -46,6 +46,7 @@ class QuestionTile extends StatelessWidget {
         logic: logic,
         onChanged: (v, bad) => onAnswer(q, v, invalid: bad),
       ),
+      QuestionType.date => _DateField(question: q, value: value, logic: logic, onSelect: (v) => onAnswer(q, v)),
       QuestionType.computed => _ComputedValue(question: q, value: value),
     };
 
@@ -326,6 +327,55 @@ class _EntryFieldState extends State<EntryField> {
       InputProblem.badFormat => l10n.problemBadFormat,
       InputProblem.tooLong => l10n.problemTooLong(q.maxLength ?? 0),
     };
+  }
+}
+
+/// Shows a stored `YYYY-MM-DD` date as DD-MM-YYYY.
+String displayDate(String value) {
+  final date = DateTime.tryParse(value);
+  if (date == null) return value;
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(date.day)}-${two(date.month)}-${date.year}';
+}
+
+/// A date chosen from a calendar, between the form's earliest date and today.
+class _DateField extends StatelessWidget {
+  const _DateField({required this.question, required this.value, required this.logic, required this.onSelect});
+
+  final Question question;
+  final String? value;
+  final FormLogic logic;
+  final ValueChanged<String> onSelect;
+
+  Future<void> _pick(BuildContext context) async {
+    final today = logic.today();
+    final first = question.minDate ?? DateTime(today.year - 10);
+    final current = isAnswered(value) ? DateTime.tryParse(value!) : null;
+    final picked = await showDatePicker(
+      context: context,
+      firstDate: first,
+      lastDate: today,
+      initialDate: current ?? today,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+    );
+    if (picked == null) return;
+    String two(int n) => n.toString().padLeft(2, '0');
+    onSelect('${picked.year}-${two(picked.month)}-${two(picked.day)}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final answered = isAnswered(value);
+    return OutlinedButton.icon(
+      onPressed: () => _pick(context),
+      icon: const Icon(Icons.calendar_month),
+      label: Text(
+        answered ? displayDate(value!) : l10n.pickDate,
+        style: TextStyle(fontSize: 20, fontWeight: answered ? FontWeight.w700 : FontWeight.w600),
+      ),
+      style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft),
+    );
   }
 }
 

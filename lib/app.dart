@@ -6,6 +6,7 @@ import 'core/i18n/app_localizations.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/cough/cough_prototype_screen.dart';
+import 'features/dev/dev_tools_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/visit/unfinished_screen.dart';
 import 'features/visit/visit_screen.dart';
@@ -22,7 +23,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => VisitScreen(visitId: state.pathParameters['id']!),
           ),
           GoRoute(path: 'unfinished', builder: (context, state) => const UnfinishedScreen()),
-          GoRoute(path: 'cough-test', builder: (context, state) => const CoughPrototypeScreen()),
+          GoRoute(
+            path: 'dev',
+            builder: (context, state) => const DevToolsScreen(),
+            routes: [GoRoute(path: 'cough-test', builder: (context, state) => const CoughPrototypeScreen())],
+          ),
         ],
       ),
     ],

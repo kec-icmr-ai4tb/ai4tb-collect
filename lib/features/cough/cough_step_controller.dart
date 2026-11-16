@@ -1,0 +1,255 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
+import 'package:path/path.dart' as p;
+import 'package:uuid/uuid.dart';
+
+import '../../core/audio/audio_providers.dart';
+import '../../core/audio/native_recorder.dart';
+import '../../core/context/app_context.dart';
+import '../../core/db/app_database.dart';
+import '../../core/db/audio_repository.dart';
+import '../../core/db/db_providers.dart';
+import '../../core/db/test_data_cleaner.dart';
+import '../../core/storage/media_dirs.dart';
+import '../../core/storage/recording_files.dart';
+import 'attempt_builder.dart';
+
+enum CoughPhase { idle, starting, recording, analyzing }
+
+final coughStepProvider = NotifierProvider.autoDispose.family<CoughStepController, CoughStepState, String>(
+  CoughStepController.new,
+);
+
+const _keep = Object();
+
+class CoughStepState {
+  const CoughStepState({
+    this.permission = MicPermission.unknown,
+    this.phase = CoughPhase.idle,
+    this.activeType,
+    this.maxSeconds = 10,
+    this.elapsedSeconds = 0,
+    this.level = 0,
+    this.errorCode,
+  });
+
+  final MicPermission permission;
+  final CoughPhase phase;
+
+  /// [AttemptType] of the recording in progress.
+  final String? activeType;
+  final double maxSeconds;
+  final double elapsedSeconds;
+  final double level;
+  final String? errorCode;
+
+  bool get busy => phase != CoughPhase.idle;
+
+  CoughStepState copyWith({
+    MicPermission? permission,
+    CoughPhase? phase,
+    Object? activeType = _keep,
+    double? maxSeconds,
+    double? elapsedSeconds,
+    double? level,
+    Object? errorCode = _keep,
+  }) => CoughStepState(
+    permission: permission ?? this.permission,
+    phase: phase ?? this.phase,
+    activeType: identical(activeType, _keep) ? this.activeType : activeType as String?,
+    maxSeconds: maxSeconds ?? this.maxSeconds,
+    elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
+    level: level ?? this.level,
+    errorCode: identical(errorCode, _keep) ? this.errorCode : errorCode as String?,
+  );
+}
+
+/// A recording that has been started and is waiting for its file.
+class _Active {
+  _Active({
+    required this.type,
+    required this.attempt,
+    required this.file,
+    required this.recordedAt,
+    required this.maxSeconds,
+    required this.environment,
+    required this.formVersion,
+    required this.keepAlive,
+    this.ambient,
+  });
+
+  final String type;
+  final int attempt;
+  final File file;
+  final DateTime recordedAt;
+  final double maxSeconds;
+  final Map<String, String?> environment;
+  final String formVersion;
+  final KeepAliveLink keepAlive;
+  final AudioAttemptRow? ambient;
+  final start = Completer<RecordingStart?>();
+}
+
+class CoughStepController extends Notifier<CoughStepState> {
+  CoughStepController(this.visitId);
+
+  final String visitId;
+  _Active? _active;
+
+  NativeRecorder get _recorder => ref.read(nativeRecorderProvider);
+  AudioRepository get _repo => ref.read(audioRepositoryProvider);
+
+  @override
+  CoughStepState build() {
+    final sub = _recorder.events.listen(_onEvent);
+    ref.onDispose(sub.cancel);
+    Future.microtask(_init);
+    return const CoughStepState();
+  }
+
+  Future<void> _init() async {
+    final status = await ref.read(micAccessProvider).status();
+    if (ref.mounted) state = state.copyWith(permission: status);
+  }
+
+  Future<bool> requestPermission() async {
+    final status = await ref.read(micAccessProvider).request();
+    if (ref.mounted) state = state.copyWith(permission: status);
+    return status == MicPermission.granted;
+  }
+
+  Future<void> openSettings() => ref.read(micAccessProvider).openSettings();
+
+  void dismissError() => state = state.copyWith(errorCode: null);
+
+  /// Starts a quiet-room ([AttemptType.ambient]) or cough ([AttemptType.solicited]) recording.
+  /// [environment] is the checklist as answered, stored with the recording.
+  Future<void> record({
+    required String type,
+    required double maxSeconds,
+    required Map<String, String?> environment,
+    required String formVersion,
+  }) async {
+    if (state.busy) return;
+    if (state.permission != MicPermission.granted && !await requestPermission()) return;
+    state = state.copyWith(phase: CoughPhase.starting, activeType: type, errorCode: null, elapsedSeconds: 0, level: 0);
+
+    final keepAlive = ref.keepAlive();
+    try {
+      if (ref.read(playbackProvider) != null) await ref.read(playbackProvider.notifier).stop();
+      final visit = await ref.read(visitRepositoryProvider).visit(visitId);
+      final studyId = visit?.studyId;
+      if (studyId == null) throw StateError('no study ID');
+
+      final ambient = type == AttemptType.solicited ? _inUse(await _repo.forVisit(visitId), AttemptType.ambient) : null;
+      final dirs = await ref.read(mediaDirsProvider.future);
+      final slot = await RecordingFiles(dirs.recordings).next(
+        studyId: studyId,
+        type: type == AttemptType.ambient ? RecordingType.ambient : RecordingType.solicited,
+      );
+      final active = _Active(
+        type: type,
+        attempt: slot.attempt,
+        file: slot.file,
+        recordedAt: DateTime.now().toUtc(),
+        maxSeconds: maxSeconds,
+        environment: environment,
+        formVersion: formVersion,
+        keepAlive: keepAlive,
+        ambient: ambient,
+      );
+      _active = active;
+      state = state.copyWith(maxSeconds: maxSeconds);
+
+      try {
+        final start = await _recorder.start(path: slot.file.path, maxSeconds: maxSeconds);
+        active.start.complete(start);
+        if (state.phase == CoughPhase.starting) state = state.copyWith(phase: CoughPhase.recording);
+      } on RecorderException catch (e) {
+        active.start.complete(null);
+        _active = null;
+        keepAlive.close();
+        state = state.copyWith(phase: CoughPhase.idle, activeType: null, errorCode: e.code);
+      }
+    } catch (e) {
+      _active = null;
+      keepAlive.close();
+      if (ref.mounted) state = state.copyWith(phase: CoughPhase.idle, activeType: null, errorCode: 'record_failed');
+    }
+  }
+
+  Future<void> stop() => _recorder.stop();
+
+  void _onEvent(RecorderEvent event) {
+    switch (event) {
+      case LevelEvent(:final peak, :final seconds):
+        if (state.phase == CoughPhase.starting || state.phase == CoughPhase.recording) {
+          state = state.copyWith(level: peak, elapsedSeconds: seconds);
+        }
+      case FinishedEvent():
+        final active = _active;
+        if (active != null && p.equals(active.file.path, event.path)) unawaited(_finish(active, event));
+    }
+  }
+
+  Future<void> _finish(_Active active, FinishedEvent event) async {
+    state = state.copyWith(phase: CoughPhase.analyzing, level: 0);
+    String? error = event.reason == 'error' ? 'record_failed' : null;
+    try {
+      final start = await active.start.future;
+      if (await active.file.exists()) {
+        final visit = (await ref.read(visitRepositoryProvider).visit(visitId))!;
+        final row = buildAttemptRow(
+          id: const Uuid().v4(),
+          visit: visit,
+          type: active.type,
+          attempt: active.attempt,
+          fileName: p.basename(active.file.path),
+          recordedAt: active.recordedAt,
+          formVersion: active.formVersion,
+          context: await ref.read(appContextProvider.future),
+          environment: active.environment,
+          maxSeconds: active.maxSeconds,
+          finished: event,
+          start: start,
+          bytes: await active.file.readAsBytes(),
+          ambient: active.ambient,
+        );
+        active.type == AttemptType.ambient ? await _repo.addAmbient(row) : await _repo.addCough(row);
+      } else {
+        error ??= 'record_failed';
+      }
+    } catch (e) {
+      error = 'save_failed';
+    } finally {
+      _active = null;
+      active.keepAlive.close();
+      if (ref.mounted) state = state.copyWith(phase: CoughPhase.idle, activeType: null, errorCode: error);
+    }
+  }
+
+  Future<void> accept(String attemptId) => _repo.accept(attemptId);
+
+  Future<void> acceptFlagged(String attemptId, String reason) => _repo.accept(attemptId, flaggedReason: reason);
+
+  Future<void> recordAgain(String attemptId) => _repo.reject(attemptId);
+
+  /// Test data only: removes the recording's row and its file.
+  Future<void> deleteTestAttempt(AudioAttemptRow row) async {
+    if (!row.isTest || !isTestFileName(row.fileName)) return;
+    final dirs = await ref.read(mediaDirsProvider.future);
+    final file = File(p.join(dirs.recordings.path, row.fileName));
+    if (ref.read(playbackProvider) == file.path) await ref.read(playbackProvider.notifier).stop();
+    await _repo.deleteTestAttempt(row.id);
+    if (await file.exists()) await file.delete();
+  }
+}
+
+/// The recording of [type] currently in use (accepted), if any.
+AudioAttemptRow? _inUse(List<AudioAttemptRow> attempts, String type) =>
+    attempts.where((a) => a.type == type && AttemptStatus.used.contains(a.status)).lastOrNull;
+
+AudioAttemptRow? attemptInUse(List<AudioAttemptRow> attempts, String type) => _inUse(attempts, type);

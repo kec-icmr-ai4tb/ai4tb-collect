@@ -139,4 +139,36 @@ void main() {
       expect(logic.unansweredOptional(step('vitals'), {'spo2': '97'}), isEmpty);
     });
   });
+
+  group('skipped steps and dates', () {
+    test('no audio consent skips the cough step and hides its questions', () {
+      final cough = step('cough_recording');
+      final withConsent = {'consent_written': 'yes', 'consent_audio_storage': 'yes'};
+      final without = {'consent_written': 'yes', 'consent_audio_storage': 'no'};
+      expect(logic.stepVisibility(withConsent)[cough], isTrue);
+      expect(logic.stepVisibility(without)[cough], isFalse);
+      expect(logic.visibility(without)['env_room_quiet'], isFalse);
+      expect(logic.nextShownStep(cough - 1, without), step('xray'));
+      expect(logic.previousShownStep(step('xray'), without), cough - 1);
+      expect(logic.nextShownStep(cough - 1, withConsent), cough);
+    });
+
+    test('a skipped step asks for nothing', () {
+      final without = {'consent_written': 'yes', 'consent_audio_storage': 'no'};
+      expect(logic.stepStatus(step('cough_recording'), without).missing, isEmpty);
+    });
+
+    test('X-ray details are asked only when it is available', () {
+      expect(logic.visibility({'xray_available': 'no'})['xray_date'], isFalse);
+      expect(logic.visibility({'xray_available': 'pending'})['xray_date'], isTrue);
+      expect(logic.visibility({'xray_available': 'pending'})['xray_source'], isFalse);
+      expect(logic.visibility({'xray_available': 'yes'})['xray_view'], isTrue);
+    });
+
+    test('an X-ray older than 30 days needs a check', () {
+      expect(logic.isUnusual(q('xray_date'), '2026-11-01'), isFalse);
+      expect(logic.isUnusual(q('xray_date'), '2026-09-01'), isTrue);
+      expect(logic.isUnusual(q('xray_date'), 'not_answered'), isFalse);
+    });
+  });
 }

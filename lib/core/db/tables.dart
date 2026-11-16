@@ -54,6 +54,9 @@ class Visits extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
+  /// Set when the visit is finished and locked.
+  DateTimeColumn get completedAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -83,4 +86,118 @@ class Answers extends Table {
 
   @override
   Set<Column> get primaryKey => {visitId, key};
+}
+
+/// One cough or quiet-room recording. Rows are never deleted for real participants;
+/// a recording that is not used is marked `rejected` with a reason.
+@DataClassName('AudioAttemptRow')
+class AudioAttempts extends Table {
+  @override
+  String get tableName => 'audio_attempts';
+
+  TextColumn get id => text()();
+  TextColumn get visitId => text().references(Visits, #id)();
+  TextColumn get studyId => text().references(Participants, #studyId)();
+
+  /// `ambient` or `solicited`.
+  TextColumn get type => text()();
+  IntColumn get attempt => integer()();
+  TextColumn get fileName => text()();
+
+  /// `pending`, `accepted`, `accepted_flagged` or `rejected`.
+  TextColumn get status => text()();
+  TextColumn get statusReason => text().nullable()();
+  DateTimeColumn get statusChangedAt => dateTime().nullable()();
+
+  DateTimeColumn get recordedAt => dateTime()();
+  TextColumn get formVersion => text()();
+  TextColumn get operatorId => text()();
+  TextColumn get deviceId => text()();
+  TextColumn get deviceModel => text()();
+  TextColumn get androidVersion => text()();
+  TextColumn get appVersion => text()();
+  BoolColumn get isTest => boolean()();
+
+  /// What the worker ticked before recording (JSON copy of the checklist answers).
+  TextColumn get environment => text().nullable()();
+
+  RealColumn get maxSeconds => real()();
+
+  /// `max_duration`, `stopped` or `error`.
+  TextColumn get stopReason => text()();
+  TextColumn get recorderError => text().nullable()();
+  IntColumn get frames => integer()();
+
+  IntColumn get fileSizeBytes => integer()();
+  TextColumn get sha256 => text()();
+
+  /// True when the header reads back as PCM, 44,100 Hz, 16-bit, mono.
+  BoolColumn get formatOk => boolean()();
+  TextColumn get headerError => text().nullable()();
+  TextColumn get audioFormat => text().nullable()();
+  IntColumn get sampleRate => integer().nullable()();
+  IntColumn get bitsPerSample => integer().nullable()();
+  IntColumn get channels => integer().nullable()();
+  RealColumn get durationSeconds => real().nullable()();
+
+  /// `UNPROCESSED` or `VOICE_RECOGNITION`.
+  TextColumn get audioSource => text().nullable()();
+  BoolColumn get unprocessedSupported => boolean().nullable()();
+
+  /// `off`, `not_present`, `still_on` or `unknown`.
+  TextColumn get autoGain => text().nullable()();
+  TextColumn get noiseSuppression => text().nullable()();
+  TextColumn get echoCancellation => text().nullable()();
+
+  /// Null when the file is digital silence (or could not be measured).
+  RealColumn get peakDbfs => real().nullable()();
+  RealColumn get rmsDbfs => real().nullable()();
+  RealColumn get clippingPercent => real().nullable()();
+
+  /// Background level the cough was compared with (from the quiet-room sample).
+  RealColumn get noiseDbfs => real().nullable()();
+  IntColumn get coughCount => integer().nullable()();
+
+  /// `good`, `check` or `retry` (the traffic light).
+  TextColumn get quality => text().nullable()();
+
+  /// Comma-separated problems found, e.g. `too_quiet,few_coughs`.
+  TextColumn get qualityFlags => text().nullable()();
+  TextColumn get ambientAttemptId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A chest X-ray file, copied byte for byte. May contain the patient's name.
+@DataClassName('XrayFileRow')
+class XrayFiles extends Table {
+  @override
+  String get tableName => 'xray_files';
+
+  TextColumn get id => text()();
+  TextColumn get visitId => text().references(Visits, #id)();
+  TextColumn get studyId => text().references(Participants, #studyId)();
+  IntColumn get fileNumber => integer()();
+  TextColumn get fileName => text()();
+  TextColumn get extension => text()();
+
+  /// `digital_file`, `film_photo` or `screen_photo`.
+  TextColumn get sourceType => text()();
+  IntColumn get sizeBytes => integer()();
+  TextColumn get sha256 => text()();
+  BoolColumn get mayContainIdentifiers => boolean()();
+
+  /// `kept` or `rejected`.
+  TextColumn get status => text()();
+  TextColumn get statusReason => text().nullable()();
+  DateTimeColumn get statusChangedAt => dateTime().nullable()();
+
+  DateTimeColumn get addedAt => dateTime()();
+  TextColumn get formVersion => text()();
+  TextColumn get operatorId => text()();
+  BoolColumn get isTest => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }

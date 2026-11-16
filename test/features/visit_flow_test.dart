@@ -1,30 +1,45 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:ai4tb_collect/app.dart';
+import 'package:ai4tb_collect/core/audio/audio_providers.dart';
 import 'package:ai4tb_collect/core/context/app_context.dart';
 import 'package:ai4tb_collect/core/db/app_database.dart';
+import 'package:ai4tb_collect/core/db/audio_repository.dart';
 import 'package:ai4tb_collect/core/db/db_providers.dart';
 import 'package:ai4tb_collect/core/db/settings_store.dart';
 import 'package:ai4tb_collect/core/db/visit_repository.dart';
 import 'package:ai4tb_collect/core/forms/form_definition.dart';
 import 'package:ai4tb_collect/core/forms/form_providers.dart';
 import 'package:ai4tb_collect/core/i18n/locale_controller.dart';
+import 'package:ai4tb_collect/core/storage/media_dirs.dart';
+import 'package:ai4tb_collect/features/xray/xray_section.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
+import '../helpers/fake_devices.dart';
 import '../helpers/test_db.dart';
 
 final _form = FormDefinition.parse(File(visitFormAsset).readAsStringSync());
 
-Widget _app(AppDatabase db, {String language = 'en'}) => ProviderScope(
+late Directory _media;
+late File _xraySource;
+
+Widget _app(AppDatabase db, {List<int> Function(double)? samples}) => ProviderScope(
   key: UniqueKey(),
   retry: (retryCount, error) => null,
   overrides: [
     appDatabaseProvider.overrideWithValue(db),
-    initialLanguageProvider.overrideWithValue(language),
+    initialLanguageProvider.overrideWithValue('en'),
     appContextProvider.overrideWith((ref) async => testAppContext),
     visitFormProvider.overrideWith((ref) async => _form),
+    mediaDirsProvider.overrideWith((ref) async => MediaDirs.under(_media.path)),
+    nativeRecorderProvider.overrideWithValue(FakeRecorder(samples ?? goodCoughs)),
+    micAccessProvider.overrideWithValue(const FakeMic()),
+    xrayPickerProvider.overrideWithValue(FakeXrayPicker(_xraySource)),
   ],
   child: const Ai4tbApp(),
 );
@@ -47,18 +62,36 @@ Future<void> _tap(WidgetTester t, String text) async {
   await t.pumpAndSettle();
 }
 
-bool _nextEnabled(WidgetTester t) {
+/// Lets real file reads and writes finish (they do not run on the test's fake clock).
+Future<void> _settleFiles(WidgetTester t) async {
+  for (var i = 0; i < 40; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
+  await t.pumpAndSettle();
+}
+
+Future<void> _tapAndWaitForFiles(WidgetTester t, Finder finder) async {
+  await t.tap(finder);
+  await t.pump();
+  await _settleFiles(t);
+}
+
+bool _enabled(WidgetTester t, String label) {
   final button = t.widget<ButtonStyleButton>(
-    find.ancestor(of: find.text('Next'), matching: find.byWidgetPredicate((w) => w is FilledButton)),
+    find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).first,
   );
   return button.onPressed != null;
 }
 
-Future<void> _start(WidgetTester t, AppDatabase db) async {
-  t.view.physicalSize = const Size(1000, 5000);
+bool _nextEnabled(WidgetTester t) => _enabled(t, 'Next');
+
+Future<void> _start(WidgetTester t, AppDatabase db, {List<int> Function(double)? samples}) async {
+  t.view.physicalSize = const Size(1000, 6000);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(_app(db));
+  addTearDown(() => _close(t));
+  await t.pumpWidget(_app(db, samples: samples));
   await t.pumpAndSettle();
   await _tap(t, 'Start new participant');
 }
@@ -69,11 +102,11 @@ Future<void> _eligibility(WidgetTester t) async {
   await _tap(t, 'Next');
 }
 
-Future<void> _consent(WidgetTester t) async {
+Future<void> _consent(WidgetTester t, {String audio = 'Yes'}) async {
   await _choose(t, 'consent_written', 'Yes');
   await _type(t, 'consent_serial', 'CF-001');
   await _choose(t, 'consent_given_by', 'The participant');
-  await _choose(t, 'consent_audio_storage', 'Yes');
+  await _choose(t, 'consent_audio_storage', audio);
   await _choose(t, 'consent_future_research', 'Yes');
   await _tap(t, 'Next');
 }
@@ -94,6 +127,59 @@ Future<void> _demographics(WidgetTester t) async {
   await _tap(t, 'Next');
 }
 
+Future<void> _vitals(WidgetTester t) async {
+  await _type(t, 'height_cm', '165');
+  await _type(t, 'weight_kg', '58');
+  await _type(t, 'temperature_f', '98.6');
+  await _type(t, 'heart_rate', '80');
+  await _type(t, 'respiratory_rate', '18');
+  await _tap(t, 'Next');
+}
+
+Future<void> _symptoms(WidgetTester t) async {
+  await _choose(t, 'cough', 'Yes');
+  await _type(t, 'cough_days', '21');
+  await _choose(t, 'cough_productive', 'Yes');
+  for (final key in ['haemoptysis', 'night_sweats', 'chest_pain', 'breathlessness', 'appetite_loss']) {
+    await _choose(t, key, 'No');
+  }
+  await _choose(t, 'fever', "Don't know");
+  await _choose(t, 'weight_loss', 'Yes');
+  await _choose(t, 'fatigue', 'Yes');
+  await _tap(t, 'Next');
+}
+
+Future<void> _riskFactors(WidgetTester t) async {
+  await _choose(t, 'smoking', 'Never smoked');
+  await _choose(t, 'alcohol', 'Never');
+  await _choose(t, 'diabetes', 'No');
+  await _choose(t, 'hiv_status', 'Negative');
+  await _choose(t, 'prev_tb_treatment', 'No');
+  await _choose(t, 'tb_contact', 'No');
+  await _choose(t, 'known_copd', 'No');
+  await _choose(t, 'known_asthma', 'No');
+  await _choose(t, 'on_tb_treatment', 'No');
+  await _tap(t, 'Next');
+}
+
+Future<void> _toCoughStep(WidgetTester t, AppDatabase db, {List<int> Function(double)? samples}) async {
+  await _start(t, db, samples: samples);
+  await _eligibility(t);
+  await _consent(t);
+  await _registration(t);
+  await _demographics(t);
+  await _vitals(t);
+  await _symptoms(t);
+  await _riskFactors(t);
+}
+
+Future<void> _checklist(WidgetTester t) async {
+  for (final key in ['env_room_quiet', 'env_fan_off', 'env_mask_removed', 'env_no_talking']) {
+    await _choose(t, key, 'Yes');
+  }
+  await _choose(t, 'env_location', 'OPD room');
+}
+
 /// Closes the app and lets the database finish closing its live queries.
 Future<void> _close(WidgetTester t) async {
   await t.pumpWidget(const SizedBox());
@@ -105,22 +191,30 @@ Future<VisitRow> _onlyVisit(AppDatabase db) async => (await db.select(db.visits)
 void main() {
   late AppDatabase db;
 
-  setUp(() => db = memoryDatabase());
+  setUp(() {
+    db = memoryDatabase();
+    _media = Directory.systemTemp.createTempSync('ai4tb_media');
+    _xraySource = File(p.join(_media.path, 'picked_scan.dcm'))
+      ..writeAsBytesSync(List<int>.generate(5000, (i) => (i * 7) % 256));
+  });
 
-  tearDown(() => db.close());
+  tearDown(() async {
+    await db.close();
+    _media.deleteSync(recursive: true);
+  });
 
-  testWidgets('a full participant can be entered through steps 1 to 7', (t) async {
+  testWidgets('steps 1 to 7 save every answer in the right place', (t) async {
     await _start(t, db);
-    expect(find.text('Step 1 of 7'), findsOneWidget);
+    expect(find.text('Step 1 of 11'), findsOneWidget);
     expect(find.text('TEST DATA · this phone is not registered yet'), findsOneWidget);
     expect(_nextEnabled(t), isFalse);
     expect(find.textContaining('Still to answer: Study group'), findsOneWidget);
 
     await _eligibility(t);
-    expect(find.text('Step 2 of 7'), findsOneWidget);
+    expect(find.text('Step 2 of 11'), findsOneWidget);
     await _consent(t);
 
-    expect(find.text('Step 3 of 7'), findsOneWidget);
+    expect(find.text('Step 3 of 11'), findsOneWidget);
     expect(find.text('TEST-HUB-0001'), findsNWidgets(2));
     await _registration(t);
     await _demographics(t);
@@ -133,33 +227,14 @@ void main() {
     await _type(t, 'respiratory_rate', '18');
     await _tap(t, 'Next');
 
-    expect(find.text('Step 6 of 7'), findsOneWidget);
+    expect(find.text('Step 6 of 11'), findsOneWidget);
     expect(find.byKey(const ValueKey('cough_days')), findsNothing);
-    await _choose(t, 'cough', 'Yes');
-    await _type(t, 'cough_days', '21');
-    await _choose(t, 'cough_productive', 'Yes');
-    for (final key in ['haemoptysis', 'night_sweats', 'chest_pain', 'breathlessness', 'appetite_loss']) {
-      await _choose(t, key, 'No');
-    }
-    await _choose(t, 'fever', "Don't know");
-    expect(find.byKey(const ValueKey('fever_days')), findsNothing);
-    await _choose(t, 'weight_loss', 'Yes');
-    await _choose(t, 'fatigue', 'Yes');
-    await _tap(t, 'Next');
-
-    await _choose(t, 'smoking', 'Never smoked');
+    await _symptoms(t);
     expect(find.byKey(const ValueKey('smoking_type')), findsNothing);
-    await _choose(t, 'alcohol', 'Never');
-    await _choose(t, 'diabetes', 'No');
-    await _choose(t, 'hiv_status', 'Negative');
-    await _choose(t, 'prev_tb_treatment', 'No');
-    await _choose(t, 'tb_contact', 'No');
-    await _choose(t, 'known_copd', 'No');
-    await _choose(t, 'known_asthma', 'No');
-    await _choose(t, 'on_tb_treatment', 'No');
-    await _tap(t, 'Next');
+    await _riskFactors(t);
 
-    expect(find.text('Steps 1 to 7 are complete'), findsOneWidget);
+    expect(find.text('Step 8 of 11'), findsOneWidget);
+    expect(find.text('Cough recording'), findsOneWidget);
 
     final visit = await _onlyVisit(db);
     expect(visit.currentStep, 7);
@@ -184,6 +259,171 @@ void main() {
     await _close(t);
   });
 
+  testWidgets('a full visit: cough recording, X-ray, review, finish and lock', (t) async {
+    await _toCoughStep(t, db);
+    expect(find.text('Answer the questions above first, then record.'), findsOneWidget);
+    await _checklist(t);
+
+    await _tapAndWaitForFiles(t, find.text('Record quiet sample (3 s)'));
+    expect(find.text('✓ Quiet-room sample recorded'), findsOneWidget);
+    expect(_nextEnabled(t), isFalse);
+    expect(find.text('Record and accept a cough recording.'), findsOneWidget);
+
+    await _tapAndWaitForFiles(t, find.text('Record cough (10 s)'));
+    expect(find.text('✓ Good'), findsWidgets);
+    expect(find.text('5 coughs detected'), findsWidgets);
+    await _tapAndWaitForFiles(t, find.text('Accept this recording'));
+    expect(find.text('✓ Cough recording accepted'), findsOneWidget);
+    expect(_nextEnabled(t), isTrue);
+    await _tap(t, 'Next');
+
+    expect(find.text('Step 9 of 11'), findsOneWidget);
+    await _choose(t, 'xray_available', 'No');
+    await _tap(t, 'Next');
+
+    expect(find.text('Step 10 of 11'), findsOneWidget);
+    expect(find.textContaining('TEST-HUB-0001_solicited_a1.wav · 5 coughs'), findsOneWidget);
+    expect(_enabled(t, 'Finish visit'), isTrue);
+
+    await t.tap(find.text('Edit').at(4));
+    await t.pumpAndSettle();
+    expect(find.text('Step 5 of 11'), findsOneWidget);
+    await _tap(t, 'Back to review');
+    expect(find.text('Step 10 of 11'), findsOneWidget);
+
+    await _tap(t, 'Finish visit');
+    expect(find.text('Finish and lock this visit?'), findsOneWidget);
+    await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Finish visit')));
+    await t.pumpAndSettle();
+    expect(find.text('✓ Visit finished'), findsOneWidget);
+    expect(find.text('Step 11 of 11'), findsOneWidget);
+
+    final visit = await _onlyVisit(db);
+    expect(visit.status, VisitStatus.completed);
+    expect(visit.completedAt, isNotNull);
+
+    final attempts = await db.select(db.audioAttempts).get();
+    expect(attempts, hasLength(2));
+    final ambient = attempts.singleWhere((a) => a.type == AttemptType.ambient);
+    final cough = attempts.singleWhere((a) => a.type == AttemptType.solicited);
+    expect(ambient.status, AttemptStatus.accepted);
+    expect(cough.status, AttemptStatus.accepted);
+    expect(cough.studyId, 'TEST-HUB-0001');
+    expect(cough.fileName, 'TEST-HUB-0001_solicited_a1.wav');
+    expect(cough.ambientAttemptId, ambient.id);
+    expect(cough.isTest, isTrue);
+    expect(cough.formVersion, _form.version);
+    expect(cough.operatorId, 'DEV');
+    expect(cough.deviceModel, 'Test Phone');
+
+    // Every detail shown on the recording card is stored.
+    expect(cough.formatOk, isTrue);
+    expect(cough.audioFormat, 'PCM');
+    expect(cough.sampleRate, 44100);
+    expect(cough.bitsPerSample, 16);
+    expect(cough.channels, 1);
+    expect(cough.durationSeconds, 10.0);
+    expect(cough.audioSource, 'UNPROCESSED');
+    expect(cough.autoGain, 'not_present');
+    expect(cough.noiseSuppression, 'off');
+    expect(cough.echoCancellation, 'off');
+    expect(cough.peakDbfs, isNotNull);
+    expect(cough.rmsDbfs, isNotNull);
+    expect(cough.clippingPercent, 0);
+    expect(cough.stopReason, 'max_duration');
+    expect(cough.coughCount, 5);
+    expect(cough.quality, 'good');
+    expect(jsonDecode(cough.environment!), containsPair('env_room_quiet', 'yes'));
+
+    final wav = File(p.join(_media.path, 'recordings', cough.fileName));
+    final bytes = await t.runAsync(wav.readAsBytes);
+    expect(cough.fileSizeBytes, bytes!.length);
+    expect(cough.sha256, sha256.convert(bytes).toString());
+
+    await _tap(t, 'Back to home');
+    expect(find.text('Start new participant'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(1));
+    await _close(t);
+  });
+
+  testWidgets('failed recordings are kept, and after 3 tries one can be used with a reason', (t) async {
+    await _toCoughStep(t, db, samples: softCoughs);
+    await _checklist(t);
+    await _tapAndWaitForFiles(t, find.text('Record quiet sample (3 s)'));
+
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      await _tapAndWaitForFiles(t, find.text('Record cough (10 s)'));
+      expect(find.text('✕ Retry'), findsWidgets);
+      expect(find.text('Accept this recording'), findsNothing);
+      expect(find.text('Use this recording anyway'), attempt < 3 ? findsNothing : findsOneWidget);
+      if (attempt < 3) await _tapAndWaitForFiles(t, find.text('Record again'));
+    }
+
+    await _tap(t, 'Use this recording anyway');
+    await _tapAndWaitForFiles(t, find.text('The participant cannot cough any more'));
+    expect(find.text('⚠ Accepted with a flag: The participant cannot cough any more'), findsOneWidget);
+    expect(_nextEnabled(t), isTrue);
+
+    final coughs = (await db.select(db.audioAttempts).get()).where((a) => a.type == AttemptType.solicited).toList();
+    expect(coughs.map((a) => a.status), [AttemptStatus.rejected, AttemptStatus.rejected, AttemptStatus.acceptedFlagged]);
+    expect(coughs.first.statusReason, 'too_quiet,few_coughs');
+    expect(coughs.last.statusReason, 'cannot_cough_more');
+
+    // Test recordings can be deleted for good.
+    await t.tap(find.byTooltip('Delete (test data)').at(2));
+    await t.pumpAndSettle();
+    await _tapAndWaitForFiles(t, find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+    final left = await db.select(db.audioAttempts).get();
+    expect(left, hasLength(3));
+    expect(left.any((a) => a.fileName == 'TEST-HUB-0001_solicited_a1.wav'), isFalse);
+    expect(File(p.join(_media.path, 'recordings', 'TEST-HUB-0001_solicited_a1.wav')).existsSync(), isFalse);
+    await _close(t);
+  });
+
+  testWidgets('no audio consent skips the cough step; an X-ray file is copied exactly', (t) async {
+    await _start(t, db);
+    await _eligibility(t);
+    await _consent(t, audio: 'No');
+    await _registration(t);
+    await _demographics(t);
+    await _vitals(t);
+    await _symptoms(t);
+    await _riskFactors(t);
+
+    expect(find.text('Step 9 of 11'), findsOneWidget);
+    await _tap(t, 'Back');
+    expect(find.text('Step 7 of 11'), findsOneWidget);
+    await _tap(t, 'Next');
+
+    await _choose(t, 'xray_available', 'Yes');
+    expect(find.text('First choose what you will attach.'), findsOneWidget);
+    await _choose(t, 'xray_source', 'Original digital file (DICOM, PNG or JPEG)');
+    await t.tap(_in('xray_date', find.text('Choose date')));
+    await t.pumpAndSettle();
+    await _tap(t, 'OK');
+    await _choose(t, 'xray_view', 'PA (back to front)');
+    await _choose(t, 'xray_place', 'This hospital');
+    expect(find.text('Attach the X-ray file.'), findsOneWidget);
+
+    await _tapAndWaitForFiles(t, find.text('Choose file'));
+    expect(find.text('✓ Copied exactly (checksum matches)'), findsOneWidget);
+    expect(find.text('TEST-HUB-0001_xray_1.dcm'), findsOneWidget);
+    await _tap(t, 'Next');
+
+    expect(find.text('Step 10 of 11'), findsOneWidget);
+    expect(find.text('Skipped: the participant did not agree to storing the cough recording.'), findsOneWidget);
+    expect(_enabled(t, 'Finish visit'), isTrue);
+
+    final row = (await db.select(db.xrayFiles).get()).single;
+    final original = _xraySource.readAsBytesSync();
+    final copy = File(p.join(_media.path, 'xray', row.fileName)).readAsBytesSync();
+    expect(copy, original);
+    expect(row.sha256, sha256.convert(original).toString());
+    expect(row.sourceType, 'digital_file');
+    expect(row.mayContainIdentifiers, isTrue);
+    await _close(t);
+  });
+
   testWidgets('a visit closed mid-way resumes at the same step with its answers', (t) async {
     await _start(t, db);
     await _eligibility(t);
@@ -198,20 +438,20 @@ void main() {
     expect(find.text('1'), findsWidgets);
     await _tap(t, 'Continue unfinished visit');
     expect(find.text('TEST-HUB-0001'), findsOneWidget);
-    expect(find.text('Step 3 of 7: Registration'), findsOneWidget);
+    expect(find.text('Step 3 of 11: Registration'), findsOneWidget);
     await _tap(t, 'TEST-HUB-0001');
 
-    expect(find.text('Step 3 of 7'), findsOneWidget);
+    expect(find.text('Step 3 of 11'), findsOneWidget);
     expect(_in('hospital_reg_no', find.text('OPD-9')), findsOneWidget);
 
     await _tap(t, 'Back');
-    expect(find.text('Step 2 of 7'), findsOneWidget);
+    expect(find.text('Step 2 of 11'), findsOneWidget);
     expect(_in('consent_serial', find.text('CF-001')), findsOneWidget);
     expect(_nextEnabled(t), isTrue);
     await _close(t);
   });
 
-  testWidgets('Save & exit keeps the visit in the unfinished list', (t) async {
+  testWidgets('Save & exit keeps the visit; test data can then be deleted', (t) async {
     await _start(t, db);
     await _choose(t, 'cohort', 'D · Healthy control');
     await _tap(t, 'Save & exit');
@@ -219,13 +459,21 @@ void main() {
     await _tap(t, 'Continue unfinished visit');
     expect(find.text('No study ID yet'), findsOneWidget);
     expect(await VisitRepository(db).answers((await _onlyVisit(db)).id), {'cohort': 'D'});
+
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await _tap(t, 'Delete all test data');
+    expect(find.text('Delete all test data?'), findsOneWidget);
+    await _tapAndWaitForFiles(t, find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+    expect(find.text('Deleted 1 test visits and 0 files.'), findsOneWidget);
+    expect(await db.select(db.visits).get(), isEmpty);
     await _close(t);
   });
 
   testWidgets('the language switch works on every screen and is remembered', (t) async {
     await _start(t, db);
     await _tap(t, 'தமிழ்');
-    expect(find.text('படி 1 / 7'), findsOneWidget);
+    expect(find.text('படி 1 / 11'), findsOneWidget);
     expect(find.text('ஆய்வுக் குழு'), findsOneWidget);
     expect(find.text('சேமித்து வெளியேறு'), findsOneWidget);
     expect(find.text('அடுத்து'), findsOneWidget);
@@ -267,11 +515,11 @@ void main() {
     await _tap(t, 'Next');
     expect(find.text('⚠ Are you sure?'), findsOneWidget);
     await _tap(t, 'Go back and change');
-    expect(find.text('Step 5 of 7'), findsOneWidget);
+    expect(find.text('Step 5 of 11'), findsOneWidget);
 
     await _tap(t, 'Next');
     await _tap(t, 'Yes, they are correct');
-    expect(find.text('Step 6 of 7'), findsOneWidget);
+    expect(find.text('Step 6 of 11'), findsOneWidget);
     await _close(t);
   });
 

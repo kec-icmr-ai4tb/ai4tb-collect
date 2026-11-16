@@ -1,8 +1,8 @@
 {
   "formId": "visit",
-  "version": "1.0.0-draft",
+  "version": "1.1.0-draft",
   "draft": true,
-  "notes": "Draft built from APP_BRIEF section 5. Needs clinician review of questions and choices, and native-speaker review of the Tamil, before it is frozen as v1. Temperature unit (°F) and the single socioeconomic question are placeholders to confirm.",
+  "notes": "Draft built from APP_BRIEF sections 5-7. Needs clinician review of questions and choices, and native-speaker review of the Tamil, before it is frozen as v1. Temperature unit (°F) and the single socioeconomic question are placeholders to confirm.",
   "steps": [
     {
       "key": "eligibility",
@@ -492,6 +492,127 @@
           "label": {"en": "How many days since TB treatment started?", "ta": "காசநோய் சிகிச்சை தொடங்கி எத்தனை நாட்கள்?"}
         }
       ]
+       },
+    {
+      "key": "cough_recording",
+      "kind": "cough",
+      "title": {"en": "Cough recording", "ta": "இருமல் பதிவு"},
+      "showIf": {"field": "consent_audio_storage", "equals": "yes"},
+      "skipMessage": {
+        "en": "Skipped: the participant did not agree to storing the cough recording.",
+        "ta": "தவிர்க்கப்பட்டது: இருமல் ஒலிப்பதிவைச் சேமிக்க பங்கேற்பாளர் ஒப்புக்கொள்ளவில்லை."
+      },
+      "settings": {"ambientSeconds": 3, "coughSeconds": 10, "maxAttempts": 3},
+      "questions": [
+        {"key": "env_room_quiet", "type": "yes_no", "required": true, "label": {"en": "Is the room quiet?", "ta": "அறை அமைதியாக உள்ளதா?"}},
+        {
+          "key": "env_fan_off",
+          "type": "yes_no",
+          "required": true,
+          "label": {"en": "Fan / AC switched off (or none in the room)?", "ta": "மின்விசிறி / AC அணைக்கப்பட்டுள்ளதா (அல்லது அறையில் இல்லையா)?"}
+        },
+        {"key": "env_mask_removed", "type": "yes_no", "required": true, "label": {"en": "Mask removed?", "ta": "முகக்கவசம் அகற்றப்பட்டதா?"}},
+        {"key": "env_no_talking", "type": "yes_no", "required": true, "label": {"en": "No one talking nearby?", "ta": "அருகில் யாரும் பேசவில்லையா?"}},
+        {
+          "key": "env_location",
+          "type": "single_choice",
+          "required": true,
+          "label": {"en": "Where is the recording being made?", "ta": "பதிவு எங்கே செய்யப்படுகிறது?"},
+          "choices": [
+            {"value": "opd_room", "label": {"en": "OPD room", "ta": "OPD அறை"}},
+            {"value": "ward", "label": {"en": "Ward", "ta": "வார்டு"}},
+            {"value": "lab", "label": {"en": "Laboratory", "ta": "ஆய்வகம்"}},
+            {"value": "home", "label": {"en": "Participant's home", "ta": "பங்கேற்பாளரின் வீடு"}},
+            {"value": "outdoor", "label": {"en": "Outdoors", "ta": "வெளிப்புறம்"}},
+            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+          ]
+        },
+        {
+          "key": "env_location_other",
+          "type": "text",
+          "required": true,
+          "maxLength": 100,
+          "showIf": {"field": "env_location", "equals": "other"},
+          "label": {"en": "Please describe the place", "ta": "இடத்தை விவரிக்கவும்"}
+        }
+      ]
+    },
+    {
+      "key": "xray",
+      "kind": "xray",
+      "title": {"en": "Chest X-ray", "ta": "நெஞ்சு எக்ஸ்-ரே"},
+      "questions": [
+        {
+          "key": "xray_available",
+          "type": "single_choice",
+          "role": "xray_available",
+          "required": true,
+          "label": {"en": "Is a chest X-ray available?", "ta": "நெஞ்சு எக்ஸ்-ரே கிடைக்கிறதா?"},
+          "choices": [
+            {"value": "yes", "label": {"en": "Yes", "ta": "ஆம்"}},
+            {"value": "no", "label": {"en": "No", "ta": "இல்லை"}},
+            {"value": "pending", "label": {"en": "Taken, but not received yet", "ta": "எடுக்கப்பட்டது, ஆனால் இன்னும் கிடைக்கவில்லை"}}
+          ]
+        },
+        {
+          "key": "xray_source",
+          "type": "single_choice",
+          "role": "xray_source",
+          "required": true,
+          "showIf": {"field": "xray_available", "equals": "yes"},
+          "label": {"en": "What will you attach?", "ta": "எதை இணைக்கப் போகிறீர்கள்?"},
+          "hint": {"en": "Best first: the original file from the hospital system.", "ta": "சிறந்தது: மருத்துவமனை அமைப்பிலிருந்து வரும் அசல் கோப்பு."},
+          "choices": [
+            {"value": "digital_file", "label": {"en": "Original digital file (DICOM, PNG or JPEG)", "ta": "அசல் டிஜிட்டல் கோப்பு (DICOM, PNG அல்லது JPEG)"}},
+            {"value": "film_photo", "label": {"en": "Photo of the X-ray film on a light box", "ta": "ஒளிப்பெட்டியில் வைத்த எக்ஸ்-ரே படத்தின் புகைப்படம்"}},
+            {"value": "screen_photo", "label": {"en": "Photo of a computer screen", "ta": "கணினித் திரையின் புகைப்படம்"}}
+          ]
+        },
+        {
+          "key": "xray_date",
+          "type": "date",
+          "required": true,
+          "minDate": "2020-01-01",
+          "softMaxDaysAgo": 30,
+          "showIf": {"field": "xray_available", "in": ["yes", "pending"]},
+          "label": {"en": "Date the X-ray was taken", "ta": "எக்ஸ்-ரே எடுக்கப்பட்ட தேதி"}
+        },
+        {
+          "key": "xray_view",
+          "type": "single_choice",
+          "required": true,
+          "showIf": {"field": "xray_available", "equals": "yes"},
+          "label": {"en": "X-ray view", "ta": "எக்ஸ்-ரே கோணம்"},
+          "choices": [
+            {"value": "pa", "label": {"en": "PA (back to front)", "ta": "PA (பின்புறத்திலிருந்து முன்புறம்)"}},
+            {"value": "ap", "label": {"en": "AP (front to back)", "ta": "AP (முன்புறத்திலிருந்து பின்புறம்)"}},
+            {"value": "lateral", "label": {"en": "Lateral (side)", "ta": "பக்கவாட்டு"}}
+          ]
+        },
+        {
+          "key": "xray_place",
+          "type": "single_choice",
+          "required": true,
+          "showIf": {"field": "xray_available", "in": ["yes", "pending"]},
+          "label": {"en": "Where was the X-ray taken?", "ta": "எக்ஸ்-ரே எங்கே எடுக்கப்பட்டது?"},
+          "choices": [
+            {"value": "this_hospital", "label": {"en": "This hospital", "ta": "இந்த மருத்துவமனை"}},
+            {"value": "other_government", "label": {"en": "Another government hospital", "ta": "மற்றொரு அரசு மருத்துவமனை"}},
+            {"value": "private", "label": {"en": "Private hospital or scan centre", "ta": "தனியார் மருத்துவமனை அல்லது ஸ்கேன் மையம்"}},
+            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+          ]
+        }
+      ]
+    },
+    {
+      "key": "review",
+      "kind": "review",
+      "title": {"en": "Review", "ta": "சரிபார்ப்பு"}
+    },
+    {
+      "key": "finish",
+      "kind": "finish",
+      "title": {"en": "Finish", "ta": "நிறைவு"}
     }
   ]
 }

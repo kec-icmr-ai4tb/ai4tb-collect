@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio/audio_providers.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/i18n/language_switch.dart';
 import '../../core/theme/app_theme.dart';
