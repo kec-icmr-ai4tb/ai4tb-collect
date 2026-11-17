@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-16 (Stage 3 built and tested on the PC; phone check pending)
+Last updated: 2026-11-17 (Stage 3 built, tested on the PC and installed on the phone; waiting for Thiyagu's phone checklist results)
 
 ## Status
 
@@ -10,7 +10,7 @@ Last updated: 2026-11-16 (Stage 3 built and tested on the PC; phone check pendin
 |---|---|---|
 | 1 | Project setup + cough recorder prototype | **Done**, tested on the phone 2026-11-14 |
 | 2 | Database, form engine, EN/TA switch, visit steps 1–7, auto-save, resume | **Done**, checked on the phone by Thiyagu 2026-11-16 |
-| 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Built**, all PC tests pass 2026-11-16. Waiting for the phone check |
+| 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Built**, all PC tests pass, installed on the phone 2026-11-16. Waiting for Thiyagu's phone check |
 | 4 | Records list, lab results, final classification, export ZIP | Not started |
 | 5 | Workers + PIN, settings, device registration, test mode, auto-lock, encryption, audit log | Not started |
 | 6 | Cloud upload, natural-cough mode | Not started |
@@ -64,7 +64,7 @@ Agreed with Thiyagu before building (2026-11-16): every recording must be linked
 - 101 tests in total: quality check on synthetic coughs, recording statuses, X-ray copy/checksum/numbering, test-data delete (real data untouched), database upgrade, form kinds/skip/date, and 9 end-to-end screen tests (full visit to Finish with a stand-in microphone, 3 failed attempts → flagged, no audio consent + X-ray copy, delete test data).
 
 ## In progress
-Stage 3 phone check (install on the phone after Thiyagu's OK, then his checklist).
+Stage 3 phone check: installed on the phone; Thiyagu is going through the checklist.
 
 ## Known issues
 - **Recording levels are low** with the raw microphone (cough peaks around −30 to −38 dBFS; quiet room around −65 to −71 dBFS by the frame measure). The quality-check limits in `QualityLimits` are a draft from three test files and must be tuned on real participant coughs. Soft coughs currently fail as "fewer than 3 coughs"; after 3 attempts the worker can use a flagged recording.
@@ -72,6 +72,8 @@ Stage 3 phone check (install on the phone after Thiyagu's OK, then his checklist
 - If the app is closed during a recording, the WAV file may be left without a database row. It is kept on disk, never deleted.
 - The X-ray photo guidance is a tip card shown before the camera opens, not an overlay on the camera view (that would need a custom camera screen).
 - Amending a finished (locked) visit is not possible yet; it comes with the audit log.
+- When the app is opened from the PC (`adb shell monkey`), Flutter logs "Intent verification failed … will be IGNORED in release builds". Harmless for debug builds; check the launch behaviour before making the first release build (see Flutter's "stricter Android entrypoint intent verification" note).
+- Stage 3 was installed on the phone on 2026-11-16 over the Stage 2 app; the database upgraded to v2 with all data and the `PROTO_` recordings kept. A copy of the phone's database from before the update was saved on the PC (scratchpad, temporary).
 - **Tamil text is an unreviewed draft.** It needs a native Tamil-speaking clinician or staff member (APP_BRIEF §12).
 - **The visit form is a draft.** Questions, choices and limits came from APP_BRIEF §5 and need clinician review. Temperature is in °F and socioeconomic status is one placeholder question (lower / middle / upper / don't know), both chosen by Thiyagu for now.
 - **Everything entered now is test data.** Until Settings/device registration (Stage 5) exists, the site is `HUB`, the operator is `DEV`, and all participants are flagged test with IDs `TEST-HUB-0001`, …
@@ -107,4 +109,4 @@ Stage 3 phone check (install on the phone after Thiyagu's OK, then his checklist
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-Connect the phone, install Stage 3 over the existing app (after Thiyagu's OK), and go through the Stage 3 checklist. Pull a few real cough recordings to the PC and tune `QualityLimits` with `tool/check_quality.dart`. Then, after the go-ahead, Stage 4: records table, lab results, final classification, export ZIP (plus the agreed amend/exclude/add-recording items).
+Thiyagu goes through the Stage 3 checklist on the phone (already installed) and reports what passes. Fix anything that fails. Pull a few real cough recordings to the PC and tune `QualityLimits` with `tool/check_quality.dart`. Then, after the go-ahead, Stage 4: records table, lab results, final classification, export ZIP (plus the agreed amend/exclude/add-recording items).
