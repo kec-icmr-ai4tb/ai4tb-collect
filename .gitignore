@@ -50,6 +50,10 @@ app.*.map.json
 # Recordings copied from the phone (may contain participant audio)
 /recordings_from_phone/
 
+# Export files copied from the phone (participant data; X-rays may show names)
+/exports_from_phone/
+*.zip
+
 # Participant and clinical data
 data/
 dataset/

@@ -11,6 +11,8 @@ import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/message_banner.dart';
+import '../export/export_providers.dart';
+import '../labs/labs_providers.dart';
 import '../visit/visit_lists.dart';
 import '../visit/widgets/visit_parts.dart';
 
@@ -90,6 +92,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final unfinished = ref.watch(unfinishedVisitsProvider).value?.length;
     final today = ref.watch(participantsTodayProvider).value;
     final appContext = ref.watch(appContextProvider).value;
+    final labPending = ref.watch(labPendingCountProvider).value;
+    final notExported = appContext == null ? null : ref.watch(notExportedProvider(appContext.isTest)).value;
 
     return AppScaffold(
       title: Text(l10n.appTitle),
@@ -101,6 +105,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Expanded(child: _CountTile(label: l10n.homeParticipantsToday, count: today)),
               const SizedBox(width: 12),
               Expanded(child: _CountTile(label: l10n.homeUnfinished, count: unfinished)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _CountTile(label: l10n.labPendingBadge, count: labPending)),
+              const SizedBox(width: 12),
+              Expanded(child: _CountTile(label: l10n.homeNotExported, count: notExported)),
             ],
           ),
           const SizedBox(height: 24),
@@ -136,6 +148,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onPressed: () => context.push('/records'),
               icon: const Icon(Icons.folder_open, size: 28),
               label: Text(l10n.homeRecords),
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 64,
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/labs'),
+              icon: const Icon(Icons.biotech, size: 28),
+              label: Text(l10n.homeLabs),
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 64,
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/export'),
+              icon: const Icon(Icons.archive_outlined, size: 28),
+              label: Text(l10n.homeExport),
             ),
           ),
           if (appContext?.isTest ?? false) ...[

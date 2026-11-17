@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/db/app_database.dart';
 import '../../core/db/audio_repository.dart';
 import '../../core/db/audit_repository.dart';
+import '../../core/db/lab_repository.dart';
 import '../../core/db/visit_repository.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
@@ -26,6 +27,9 @@ String changeReasonText(AppLocalizations l10n, String? code) => switch (code) {
   ExcludeReasons.duplicate => l10n.excludeReasonDuplicate,
   ExcludeReasons.dataProblem => l10n.excludeReasonDataProblem,
   IncludeReasons.excludedByMistake => l10n.includeReasonMistake,
+  LabSetAsideReasons.wrongParticipant => l10n.labReasonWrongParticipant,
+  LabSetAsideReasons.enteredTwice => l10n.labReasonEnteredTwice,
+  EntryReasons.firstEntry => l10n.reasonFirstEntry,
   _ => l10n.reasonOther,
 };
 
@@ -63,6 +67,12 @@ class RecordBadge extends StatelessWidget {
 
   factory RecordBadge.test(AppLocalizations l10n) =>
       RecordBadge(icon: Icons.science_outlined, text: l10n.badgeTest, color: AppColors.testBanner);
+
+  factory RecordBadge.labPending(AppLocalizations l10n) =>
+      RecordBadge(icon: Icons.hourglass_top, text: l10n.labPendingBadge, color: AppColors.warning);
+
+  factory RecordBadge.classified(String text) =>
+      RecordBadge(icon: Icons.verified_outlined, text: text, color: AppColors.good);
 
   final IconData icon;
   final String text;

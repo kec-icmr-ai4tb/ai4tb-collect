@@ -5,6 +5,7 @@ import 'amend_repository.dart';
 import 'app_database.dart';
 import 'audio_repository.dart';
 import 'audit_repository.dart';
+import 'lab_repository.dart';
 import 'records_repository.dart';
 import 'settings_store.dart';
 import 'test_data_cleaner.dart';
@@ -33,6 +34,8 @@ final amendRepositoryProvider = Provider<AmendRepository>((ref) => AmendReposito
 final recordsRepositoryProvider = Provider<RecordsRepository>(
   (ref) => RecordsRepository(ref.watch(appDatabaseProvider)),
 );
+
+final labRepositoryProvider = Provider<LabRepository>((ref) => LabRepository(ref.watch(appDatabaseProvider)));
 
 final testDataCleanerProvider = FutureProvider<TestDataCleaner>(
   (ref) async => TestDataCleaner(ref.watch(appDatabaseProvider), await ref.watch(mediaDirsProvider.future)),

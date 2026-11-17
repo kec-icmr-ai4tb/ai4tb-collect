@@ -3,6 +3,8 @@ import 'package:drift/drift.dart';
 import 'app_database.dart';
 import 'audio_repository.dart';
 import 'audit_repository.dart';
+import 'lab_repository.dart';
+import 'visit_repository.dart';
 import 'xray_repository.dart';
 
 /// One line in the records list.
@@ -13,6 +15,8 @@ class RecordSummary {
     required this.cough,
     required this.xrayCount,
     required this.amendments,
+    this.labTests = 0,
+    this.classified = false,
   });
 
   final VisitRow visit;
@@ -25,7 +29,16 @@ class RecordSummary {
   /// Answers changed after the visit was finished.
   final int amendments;
 
+  /// Lab tests in use for this participant.
+  final int labTests;
+
+  /// A final classification has been entered.
+  final bool classified;
+
   bool get excluded => participant?.excluded ?? false;
+
+  /// Finished, still in the dataset, and waiting for the final classification.
+  bool get labPending => visit.status == VisitStatus.completed && !excluded && !classified;
 }
 
 class RecordsRepository {
@@ -36,7 +49,15 @@ class RecordsRepository {
   /// Every visit, newest first, updated whenever anything in it changes.
   Stream<List<RecordSummary>> watchAll() async* {
     yield await all();
-    final tables = <ResultSetImplementation>[_db.visits, _db.participants, _db.audioAttempts, _db.xrayFiles, _db.auditLog];
+    final tables = <ResultSetImplementation>[
+      _db.visits,
+      _db.participants,
+      _db.audioAttempts,
+      _db.xrayFiles,
+      _db.auditLog,
+      _db.labResults,
+      _db.finalClassifications,
+    ];
     await for (final _ in _db.tableUpdates(TableUpdateQuery.onAllTables(tables))) {
       yield await all();
     }
@@ -81,6 +102,19 @@ class RecordsRepository {
         r.read(_db.auditLog.visitId)!: r.read(auditCount) ?? 0,
     };
 
+    final labCount = _db.labResults.id.count();
+    final labs = {
+      for (final r in await (_db.selectOnly(_db.labResults)
+            ..addColumns([_db.labResults.studyId, labCount])
+            ..where(_db.labResults.status.equals(LabStatus.kept))
+            ..groupBy([_db.labResults.studyId]))
+          .get())
+        r.read(_db.labResults.studyId)!: r.read(labCount) ?? 0,
+    };
+    final classified = {
+      for (final c in await _db.select(_db.finalClassifications).get()) c.studyId,
+    };
+
     return [
       for (final row in rows)
         () {
@@ -91,6 +125,8 @@ class RecordsRepository {
             cough: coughs[visit.id],
             xrayCount: xrays[visit.id] ?? 0,
             amendments: amendments[visit.id] ?? 0,
+            labTests: labs[visit.studyId] ?? 0,
+            classified: classified.contains(visit.studyId),
           );
         }(),
     ];

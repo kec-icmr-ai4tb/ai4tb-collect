@@ -13,7 +13,7 @@ import '../visit/widgets/question_tile.dart';
 import 'record_parts.dart';
 import 'records_providers.dart';
 
-enum RecordFilter { all, inProgress, finished, ended, excluded }
+enum RecordFilter { all, inProgress, finished, labPending, ended, excluded }
 
 bool _matches(RecordSummary r, RecordFilter filter, String search) {
   final state = recordState(r.visit);
@@ -21,6 +21,7 @@ bool _matches(RecordSummary r, RecordFilter filter, String search) {
     RecordFilter.all => true,
     RecordFilter.inProgress => state == RecordState.inProgress,
     RecordFilter.finished => state == RecordState.finished && !r.excluded,
+    RecordFilter.labPending => r.labPending,
     RecordFilter.ended => state == RecordState.ended,
     RecordFilter.excluded => r.excluded,
   };
@@ -55,6 +56,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     RecordFilter.all => l10n.recordsFilterAll,
     RecordFilter.inProgress => l10n.recordStatusInProgress,
     RecordFilter.finished => l10n.recordStatusFinished,
+    RecordFilter.labPending => l10n.labPendingBadge,
     RecordFilter.ended => l10n.recordStatusEnded,
     RecordFilter.excluded => l10n.recordStatusExcluded,
   };
@@ -119,20 +121,18 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
               ),
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSizes.gutter),
-            child: Row(
+            child: Wrap(
+              spacing: 8,
               children: [
-                for (final f in RecordFilter.values) ...[
+                for (final f in RecordFilter.values)
                   ChoiceChip(
                     label: Text(_filterText(l10n, f), style: const TextStyle(fontSize: 17)),
                     selected: _filter == f,
                     onSelected: (_) => setState(() => _filter = f),
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                   ),
-                  const SizedBox(width: 8),
-                ],
               ],
             ),
           ),
@@ -172,6 +172,7 @@ class _RecordCard extends StatelessWidget {
     final media = [
       if (state != RecordState.ended) cough,
       if (r.xrayCount > 0) l10n.recordXrayCount('${r.xrayCount}'),
+      if (r.labTests > 0) l10n.labTestCount(r.labTests),
       if (r.amendments > 0) l10n.recordAmendedCount('${r.amendments}'),
     ];
 
@@ -199,6 +200,7 @@ class _RecordCard extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         RecordBadge.state(l10n, state),
+                        if (r.labPending) RecordBadge.labPending(l10n),
                         if (r.excluded) RecordBadge.excluded(l10n),
                         if (r.visit.isTest) RecordBadge.test(l10n),
                       ],

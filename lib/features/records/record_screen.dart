@@ -3,18 +3,20 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/context/app_context.dart';
-import '../../core/db/app_database.dart';
 import '../../core/db/audit_repository.dart';
 import '../../core/db/db_providers.dart';
-import '../../core/forms/form_definition.dart';
+import '../../core/db/lab_repository.dart';
+import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/message_banner.dart';
+import '../labs/labs_providers.dart';
 import '../visit/visit_controller.dart';
 import '../visit/widgets/review_view.dart';
 import '../visit/widgets/visit_parts.dart';
 import 'amend_session.dart';
+import 'history_tile.dart';
 import 'record_parts.dart';
 import 'records_providers.dart';
 
@@ -155,6 +157,7 @@ class _RecordView extends ConsumerWidget {
             const SizedBox(height: 16),
           ],
           if (status == RecordState.finished) ...[
+            if (studyId != null) ...[_LabBox(studyId: studyId), const SizedBox(height: 12)],
             InfoBox(children: [Text(l10n.recordAmendHint, style: theme.textTheme.bodyMedium)]),
             const SizedBox(height: 16),
           ],
@@ -173,7 +176,8 @@ class _RecordView extends ConsumerWidget {
           else if (history.isEmpty)
             Text(l10n.historyEmpty, style: theme.textTheme.bodyMedium)
           else
-            for (final a in history) _HistoryTile(key: ValueKey(a.id), entry: a, form: state.form),
+            for (final a in history)
+              HistoryTile(key: ValueKey(a.id), entry: a, visitForm: state.form, labForm: ref.watch(labFormProvider).value),
           if (participant != null) ...[
             const SizedBox(height: 32),
             if (excluded)
@@ -200,58 +204,45 @@ class _RecordView extends ConsumerWidget {
   }
 }
 
-/// What one change-history entry says, in plain words.
-String historyText(AppLocalizations l10n, String lang, FormDefinition form, AuditRow a) {
-  final q = form.questions[a.target];
-  final label = q?.label.of(lang) ?? a.target ?? '';
-  String value(String? v) => (q == null ? v : displayAnswer(l10n, lang, q, v)) ?? l10n.historyEmptyValue;
-  final file = a.target ?? '';
-  return switch (a.action) {
-    AuditActions.answerAmended => l10n.historyAnswer(label, value(a.oldValue), value(a.newValue)),
-    AuditActions.identifierAmended => l10n.historyIdentifier(label),
-    AuditActions.participantExcluded => l10n.historyExcluded,
-    AuditActions.participantIncluded => l10n.historyIncluded,
-    AuditActions.recordingAdded => l10n.historyRecordingAdded(file),
-    AuditActions.recordingStatus => l10n.historyRecordingStatus(
-      file,
-      attemptStatusText(l10n, a.oldValue),
-      attemptStatusText(l10n, a.newValue),
-    ),
-    AuditActions.xrayAdded => l10n.historyXrayAdded(file),
-    AuditActions.xraySetAside => l10n.historyXraySetAside(file),
-    _ => a.action,
-  };
-}
+/// Lab results for a finished visit: pending, or the final classification, with a button to the lab screen.
+class _LabBox extends ConsumerWidget {
+  const _LabBox({required this.studyId});
 
-class _HistoryTile extends StatelessWidget {
-  const _HistoryTile({super.key, required this.entry, required this.form});
-
-  final AuditRow entry;
-  final FormDefinition form;
+  final String studyId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: AppColors.primary.withValues(alpha: 0.6), width: 4)),
-        color: const Color(0xFFF1F4F8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(historyText(l10n, lang, form, entry), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-          Text(
-            l10n.historyMeta(formatTime(entry.at), entry.operatorId, changeReasonText(l10n, entry.reason)),
-            style: theme.textTheme.bodySmall,
+    final labForm = ref.watch(labFormProvider).value;
+    final classification = ref.watch(classificationProvider(studyId));
+    final tests = ref.watch(labTestsProvider(studyId)).value?.where((t) => t.status == LabStatus.kept).length;
+    if (labForm == null || !classification.hasValue) return const SizedBox.shrink();
+
+    final row = classification.value;
+    final text = row == null
+        ? '⚠ ${l10n.labPendingBadge}'
+        : '✓ ${l10n.labClassifiedLine(classificationText(l10n, lang, labForm, row) ?? '–')}';
+    return InfoBox(
+      color: row == null ? const Color(0xFFFFF4E0) : const Color(0xFFE8F5E9),
+      border: row == null ? AppColors.warning : AppColors.good,
+      children: [
+        Text(
+          text,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: row == null ? AppColors.warning : AppColors.good,
           ),
-        ],
-      ),
+        ),
+        if (tests != null) Text(l10n.labTestCount(tests), style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/labs/$studyId'),
+          icon: const Icon(Icons.biotech),
+          label: Text(l10n.labOpen),
+        ),
+      ],
     );
   }
 }

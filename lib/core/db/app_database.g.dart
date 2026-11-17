@@ -339,6 +339,17 @@ class $ParticipantsTable extends Participants
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _exportedAtMeta = const VerificationMeta(
+    'exportedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> exportedAt = GeneratedColumn<DateTime>(
+    'exported_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     studyId,
@@ -352,6 +363,7 @@ class $ParticipantsTable extends Participants
     excludedReason,
     excludedAt,
     excludedBy,
+    exportedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -446,6 +458,12 @@ class $ParticipantsTable extends Participants
         excludedBy.isAcceptableOrUnknown(data['excluded_by']!, _excludedByMeta),
       );
     }
+    if (data.containsKey('exported_at')) {
+      context.handle(
+        _exportedAtMeta,
+        exportedAt.isAcceptableOrUnknown(data['exported_at']!, _exportedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -499,6 +517,10 @@ class $ParticipantsTable extends Participants
         DriftSqlType.string,
         data['${effectivePrefix}excluded_by'],
       ),
+      exportedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}exported_at'],
+      ),
     );
   }
 
@@ -522,6 +544,9 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
   final String? excludedReason;
   final DateTime? excludedAt;
   final String? excludedBy;
+
+  /// When the participant was last included in an export file.
+  final DateTime? exportedAt;
   const ParticipantRow({
     required this.studyId,
     required this.siteCode,
@@ -534,6 +559,7 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
     this.excludedReason,
     this.excludedAt,
     this.excludedBy,
+    this.exportedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -556,6 +582,9 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
     }
     if (!nullToAbsent || excludedBy != null) {
       map['excluded_by'] = Variable<String>(excludedBy);
+    }
+    if (!nullToAbsent || exportedAt != null) {
+      map['exported_at'] = Variable<DateTime>(exportedAt);
     }
     return map;
   }
@@ -581,6 +610,9 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
       excludedBy: excludedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(excludedBy),
+      exportedAt: exportedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exportedAt),
     );
   }
 
@@ -601,6 +633,7 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
       excludedReason: serializer.fromJson<String?>(json['excludedReason']),
       excludedAt: serializer.fromJson<DateTime?>(json['excludedAt']),
       excludedBy: serializer.fromJson<String?>(json['excludedBy']),
+      exportedAt: serializer.fromJson<DateTime?>(json['exportedAt']),
     );
   }
   @override
@@ -618,6 +651,7 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
       'excludedReason': serializer.toJson<String?>(excludedReason),
       'excludedAt': serializer.toJson<DateTime?>(excludedAt),
       'excludedBy': serializer.toJson<String?>(excludedBy),
+      'exportedAt': serializer.toJson<DateTime?>(exportedAt),
     };
   }
 
@@ -633,6 +667,7 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
     Value<String?> excludedReason = const Value.absent(),
     Value<DateTime?> excludedAt = const Value.absent(),
     Value<String?> excludedBy = const Value.absent(),
+    Value<DateTime?> exportedAt = const Value.absent(),
   }) => ParticipantRow(
     studyId: studyId ?? this.studyId,
     siteCode: siteCode ?? this.siteCode,
@@ -647,6 +682,7 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
         : this.excludedReason,
     excludedAt: excludedAt.present ? excludedAt.value : this.excludedAt,
     excludedBy: excludedBy.present ? excludedBy.value : this.excludedBy,
+    exportedAt: exportedAt.present ? exportedAt.value : this.exportedAt,
   );
   ParticipantRow copyWithCompanion(ParticipantsCompanion data) {
     return ParticipantRow(
@@ -667,6 +703,9 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
       excludedBy: data.excludedBy.present
           ? data.excludedBy.value
           : this.excludedBy,
+      exportedAt: data.exportedAt.present
+          ? data.exportedAt.value
+          : this.exportedAt,
     );
   }
 
@@ -683,7 +722,8 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
           ..write('excluded: $excluded, ')
           ..write('excludedReason: $excludedReason, ')
           ..write('excludedAt: $excludedAt, ')
-          ..write('excludedBy: $excludedBy')
+          ..write('excludedBy: $excludedBy, ')
+          ..write('exportedAt: $exportedAt')
           ..write(')'))
         .toString();
   }
@@ -701,6 +741,7 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
     excludedReason,
     excludedAt,
     excludedBy,
+    exportedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -716,7 +757,8 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
           other.excluded == this.excluded &&
           other.excludedReason == this.excludedReason &&
           other.excludedAt == this.excludedAt &&
-          other.excludedBy == this.excludedBy);
+          other.excludedBy == this.excludedBy &&
+          other.exportedAt == this.exportedAt);
 }
 
 class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
@@ -731,6 +773,7 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
   final Value<String?> excludedReason;
   final Value<DateTime?> excludedAt;
   final Value<String?> excludedBy;
+  final Value<DateTime?> exportedAt;
   final Value<int> rowid;
   const ParticipantsCompanion({
     this.studyId = const Value.absent(),
@@ -744,6 +787,7 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     this.excludedReason = const Value.absent(),
     this.excludedAt = const Value.absent(),
     this.excludedBy = const Value.absent(),
+    this.exportedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ParticipantsCompanion.insert({
@@ -758,6 +802,7 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     this.excludedReason = const Value.absent(),
     this.excludedAt = const Value.absent(),
     this.excludedBy = const Value.absent(),
+    this.exportedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : studyId = Value(studyId),
        siteCode = Value(siteCode),
@@ -777,6 +822,7 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     Expression<String>? excludedReason,
     Expression<DateTime>? excludedAt,
     Expression<String>? excludedBy,
+    Expression<DateTime>? exportedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -791,6 +837,7 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
       if (excludedReason != null) 'excluded_reason': excludedReason,
       if (excludedAt != null) 'excluded_at': excludedAt,
       if (excludedBy != null) 'excluded_by': excludedBy,
+      if (exportedAt != null) 'exported_at': exportedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -807,6 +854,7 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     Value<String?>? excludedReason,
     Value<DateTime?>? excludedAt,
     Value<String?>? excludedBy,
+    Value<DateTime?>? exportedAt,
     Value<int>? rowid,
   }) {
     return ParticipantsCompanion(
@@ -821,6 +869,7 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
       excludedReason: excludedReason ?? this.excludedReason,
       excludedAt: excludedAt ?? this.excludedAt,
       excludedBy: excludedBy ?? this.excludedBy,
+      exportedAt: exportedAt ?? this.exportedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -861,6 +910,9 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     if (excludedBy.present) {
       map['excluded_by'] = Variable<String>(excludedBy.value);
     }
+    if (exportedAt.present) {
+      map['exported_at'] = Variable<DateTime>(exportedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -881,6 +933,7 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
           ..write('excludedReason: $excludedReason, ')
           ..write('excludedAt: $excludedAt, ')
           ..write('excludedBy: $excludedBy, ')
+          ..write('exportedAt: $exportedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7198,6 +7251,2271 @@ class AuditLogCompanion extends UpdateCompanion<AuditRow> {
   }
 }
 
+class $LabResultsTable extends LabResults
+    with TableInfo<$LabResultsTable, LabResultRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LabResultsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _studyIdMeta = const VerificationMeta(
+    'studyId',
+  );
+  @override
+  late final GeneratedColumn<String> studyId = GeneratedColumn<String>(
+    'study_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES participants (study_id)',
+    ),
+  );
+  static const VerificationMeta _testNumberMeta = const VerificationMeta(
+    'testNumber',
+  );
+  @override
+  late final GeneratedColumn<int> testNumber = GeneratedColumn<int>(
+    'test_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _formIdMeta = const VerificationMeta('formId');
+  @override
+  late final GeneratedColumn<String> formId = GeneratedColumn<String>(
+    'form_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _formVersionMeta = const VerificationMeta(
+    'formVersion',
+  );
+  @override
+  late final GeneratedColumn<String> formVersion = GeneratedColumn<String>(
+    'form_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _answersMeta = const VerificationMeta(
+    'answers',
+  );
+  @override
+  late final GeneratedColumn<String> answers = GeneratedColumn<String>(
+    'answers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusReasonMeta = const VerificationMeta(
+    'statusReason',
+  );
+  @override
+  late final GeneratedColumn<String> statusReason = GeneratedColumn<String>(
+    'status_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusChangedAtMeta = const VerificationMeta(
+    'statusChangedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> statusChangedAt =
+      GeneratedColumn<DateTime>(
+        'status_changed_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<String> createdBy = GeneratedColumn<String>(
+    'created_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appVersionMeta = const VerificationMeta(
+    'appVersion',
+  );
+  @override
+  late final GeneratedColumn<String> appVersion = GeneratedColumn<String>(
+    'app_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isTestMeta = const VerificationMeta('isTest');
+  @override
+  late final GeneratedColumn<bool> isTest = GeneratedColumn<bool>(
+    'is_test',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_test" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    studyId,
+    testNumber,
+    formId,
+    formVersion,
+    answers,
+    status,
+    statusReason,
+    statusChangedAt,
+    createdAt,
+    createdBy,
+    updatedAt,
+    deviceId,
+    appVersion,
+    isTest,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lab_results';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LabResultRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('study_id')) {
+      context.handle(
+        _studyIdMeta,
+        studyId.isAcceptableOrUnknown(data['study_id']!, _studyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_studyIdMeta);
+    }
+    if (data.containsKey('test_number')) {
+      context.handle(
+        _testNumberMeta,
+        testNumber.isAcceptableOrUnknown(data['test_number']!, _testNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_testNumberMeta);
+    }
+    if (data.containsKey('form_id')) {
+      context.handle(
+        _formIdMeta,
+        formId.isAcceptableOrUnknown(data['form_id']!, _formIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_formIdMeta);
+    }
+    if (data.containsKey('form_version')) {
+      context.handle(
+        _formVersionMeta,
+        formVersion.isAcceptableOrUnknown(
+          data['form_version']!,
+          _formVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_formVersionMeta);
+    }
+    if (data.containsKey('answers')) {
+      context.handle(
+        _answersMeta,
+        answers.isAcceptableOrUnknown(data['answers']!, _answersMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_answersMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('status_reason')) {
+      context.handle(
+        _statusReasonMeta,
+        statusReason.isAcceptableOrUnknown(
+          data['status_reason']!,
+          _statusReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status_changed_at')) {
+      context.handle(
+        _statusChangedAtMeta,
+        statusChangedAt.isAcceptableOrUnknown(
+          data['status_changed_at']!,
+          _statusChangedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdByMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
+    }
+    if (data.containsKey('app_version')) {
+      context.handle(
+        _appVersionMeta,
+        appVersion.isAcceptableOrUnknown(data['app_version']!, _appVersionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_appVersionMeta);
+    }
+    if (data.containsKey('is_test')) {
+      context.handle(
+        _isTestMeta,
+        isTest.isAcceptableOrUnknown(data['is_test']!, _isTestMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isTestMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LabResultRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LabResultRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      studyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}study_id'],
+      )!,
+      testNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}test_number'],
+      )!,
+      formId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}form_id'],
+      )!,
+      formVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}form_version'],
+      )!,
+      answers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}answers'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      statusReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status_reason'],
+      ),
+      statusChangedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}status_changed_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      )!,
+      appVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}app_version'],
+      )!,
+      isTest: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_test'],
+      )!,
+    );
+  }
+
+  @override
+  $LabResultsTable createAlias(String alias) {
+    return $LabResultsTable(attachedDatabase, alias);
+  }
+}
+
+class LabResultRow extends DataClass implements Insertable<LabResultRow> {
+  final String id;
+  final String studyId;
+  final int testNumber;
+  final String formId;
+  final String formVersion;
+  final String answers;
+
+  /// `kept` or `rejected`.
+  final String status;
+  final String? statusReason;
+  final DateTime? statusChangedAt;
+  final DateTime createdAt;
+  final String createdBy;
+  final DateTime updatedAt;
+  final String deviceId;
+  final String appVersion;
+  final bool isTest;
+  const LabResultRow({
+    required this.id,
+    required this.studyId,
+    required this.testNumber,
+    required this.formId,
+    required this.formVersion,
+    required this.answers,
+    required this.status,
+    this.statusReason,
+    this.statusChangedAt,
+    required this.createdAt,
+    required this.createdBy,
+    required this.updatedAt,
+    required this.deviceId,
+    required this.appVersion,
+    required this.isTest,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['study_id'] = Variable<String>(studyId);
+    map['test_number'] = Variable<int>(testNumber);
+    map['form_id'] = Variable<String>(formId);
+    map['form_version'] = Variable<String>(formVersion);
+    map['answers'] = Variable<String>(answers);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || statusReason != null) {
+      map['status_reason'] = Variable<String>(statusReason);
+    }
+    if (!nullToAbsent || statusChangedAt != null) {
+      map['status_changed_at'] = Variable<DateTime>(statusChangedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['created_by'] = Variable<String>(createdBy);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['device_id'] = Variable<String>(deviceId);
+    map['app_version'] = Variable<String>(appVersion);
+    map['is_test'] = Variable<bool>(isTest);
+    return map;
+  }
+
+  LabResultsCompanion toCompanion(bool nullToAbsent) {
+    return LabResultsCompanion(
+      id: Value(id),
+      studyId: Value(studyId),
+      testNumber: Value(testNumber),
+      formId: Value(formId),
+      formVersion: Value(formVersion),
+      answers: Value(answers),
+      status: Value(status),
+      statusReason: statusReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(statusReason),
+      statusChangedAt: statusChangedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(statusChangedAt),
+      createdAt: Value(createdAt),
+      createdBy: Value(createdBy),
+      updatedAt: Value(updatedAt),
+      deviceId: Value(deviceId),
+      appVersion: Value(appVersion),
+      isTest: Value(isTest),
+    );
+  }
+
+  factory LabResultRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LabResultRow(
+      id: serializer.fromJson<String>(json['id']),
+      studyId: serializer.fromJson<String>(json['studyId']),
+      testNumber: serializer.fromJson<int>(json['testNumber']),
+      formId: serializer.fromJson<String>(json['formId']),
+      formVersion: serializer.fromJson<String>(json['formVersion']),
+      answers: serializer.fromJson<String>(json['answers']),
+      status: serializer.fromJson<String>(json['status']),
+      statusReason: serializer.fromJson<String?>(json['statusReason']),
+      statusChangedAt: serializer.fromJson<DateTime?>(json['statusChangedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      createdBy: serializer.fromJson<String>(json['createdBy']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deviceId: serializer.fromJson<String>(json['deviceId']),
+      appVersion: serializer.fromJson<String>(json['appVersion']),
+      isTest: serializer.fromJson<bool>(json['isTest']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'studyId': serializer.toJson<String>(studyId),
+      'testNumber': serializer.toJson<int>(testNumber),
+      'formId': serializer.toJson<String>(formId),
+      'formVersion': serializer.toJson<String>(formVersion),
+      'answers': serializer.toJson<String>(answers),
+      'status': serializer.toJson<String>(status),
+      'statusReason': serializer.toJson<String?>(statusReason),
+      'statusChangedAt': serializer.toJson<DateTime?>(statusChangedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'createdBy': serializer.toJson<String>(createdBy),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deviceId': serializer.toJson<String>(deviceId),
+      'appVersion': serializer.toJson<String>(appVersion),
+      'isTest': serializer.toJson<bool>(isTest),
+    };
+  }
+
+  LabResultRow copyWith({
+    String? id,
+    String? studyId,
+    int? testNumber,
+    String? formId,
+    String? formVersion,
+    String? answers,
+    String? status,
+    Value<String?> statusReason = const Value.absent(),
+    Value<DateTime?> statusChangedAt = const Value.absent(),
+    DateTime? createdAt,
+    String? createdBy,
+    DateTime? updatedAt,
+    String? deviceId,
+    String? appVersion,
+    bool? isTest,
+  }) => LabResultRow(
+    id: id ?? this.id,
+    studyId: studyId ?? this.studyId,
+    testNumber: testNumber ?? this.testNumber,
+    formId: formId ?? this.formId,
+    formVersion: formVersion ?? this.formVersion,
+    answers: answers ?? this.answers,
+    status: status ?? this.status,
+    statusReason: statusReason.present ? statusReason.value : this.statusReason,
+    statusChangedAt: statusChangedAt.present
+        ? statusChangedAt.value
+        : this.statusChangedAt,
+    createdAt: createdAt ?? this.createdAt,
+    createdBy: createdBy ?? this.createdBy,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deviceId: deviceId ?? this.deviceId,
+    appVersion: appVersion ?? this.appVersion,
+    isTest: isTest ?? this.isTest,
+  );
+  LabResultRow copyWithCompanion(LabResultsCompanion data) {
+    return LabResultRow(
+      id: data.id.present ? data.id.value : this.id,
+      studyId: data.studyId.present ? data.studyId.value : this.studyId,
+      testNumber: data.testNumber.present
+          ? data.testNumber.value
+          : this.testNumber,
+      formId: data.formId.present ? data.formId.value : this.formId,
+      formVersion: data.formVersion.present
+          ? data.formVersion.value
+          : this.formVersion,
+      answers: data.answers.present ? data.answers.value : this.answers,
+      status: data.status.present ? data.status.value : this.status,
+      statusReason: data.statusReason.present
+          ? data.statusReason.value
+          : this.statusReason,
+      statusChangedAt: data.statusChangedAt.present
+          ? data.statusChangedAt.value
+          : this.statusChangedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      appVersion: data.appVersion.present
+          ? data.appVersion.value
+          : this.appVersion,
+      isTest: data.isTest.present ? data.isTest.value : this.isTest,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LabResultRow(')
+          ..write('id: $id, ')
+          ..write('studyId: $studyId, ')
+          ..write('testNumber: $testNumber, ')
+          ..write('formId: $formId, ')
+          ..write('formVersion: $formVersion, ')
+          ..write('answers: $answers, ')
+          ..write('status: $status, ')
+          ..write('statusReason: $statusReason, ')
+          ..write('statusChangedAt: $statusChangedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('isTest: $isTest')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    studyId,
+    testNumber,
+    formId,
+    formVersion,
+    answers,
+    status,
+    statusReason,
+    statusChangedAt,
+    createdAt,
+    createdBy,
+    updatedAt,
+    deviceId,
+    appVersion,
+    isTest,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LabResultRow &&
+          other.id == this.id &&
+          other.studyId == this.studyId &&
+          other.testNumber == this.testNumber &&
+          other.formId == this.formId &&
+          other.formVersion == this.formVersion &&
+          other.answers == this.answers &&
+          other.status == this.status &&
+          other.statusReason == this.statusReason &&
+          other.statusChangedAt == this.statusChangedAt &&
+          other.createdAt == this.createdAt &&
+          other.createdBy == this.createdBy &&
+          other.updatedAt == this.updatedAt &&
+          other.deviceId == this.deviceId &&
+          other.appVersion == this.appVersion &&
+          other.isTest == this.isTest);
+}
+
+class LabResultsCompanion extends UpdateCompanion<LabResultRow> {
+  final Value<String> id;
+  final Value<String> studyId;
+  final Value<int> testNumber;
+  final Value<String> formId;
+  final Value<String> formVersion;
+  final Value<String> answers;
+  final Value<String> status;
+  final Value<String?> statusReason;
+  final Value<DateTime?> statusChangedAt;
+  final Value<DateTime> createdAt;
+  final Value<String> createdBy;
+  final Value<DateTime> updatedAt;
+  final Value<String> deviceId;
+  final Value<String> appVersion;
+  final Value<bool> isTest;
+  final Value<int> rowid;
+  const LabResultsCompanion({
+    this.id = const Value.absent(),
+    this.studyId = const Value.absent(),
+    this.testNumber = const Value.absent(),
+    this.formId = const Value.absent(),
+    this.formVersion = const Value.absent(),
+    this.answers = const Value.absent(),
+    this.status = const Value.absent(),
+    this.statusReason = const Value.absent(),
+    this.statusChangedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.createdBy = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.appVersion = const Value.absent(),
+    this.isTest = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LabResultsCompanion.insert({
+    required String id,
+    required String studyId,
+    required int testNumber,
+    required String formId,
+    required String formVersion,
+    required String answers,
+    required String status,
+    this.statusReason = const Value.absent(),
+    this.statusChangedAt = const Value.absent(),
+    required DateTime createdAt,
+    required String createdBy,
+    required DateTime updatedAt,
+    required String deviceId,
+    required String appVersion,
+    required bool isTest,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       studyId = Value(studyId),
+       testNumber = Value(testNumber),
+       formId = Value(formId),
+       formVersion = Value(formVersion),
+       answers = Value(answers),
+       status = Value(status),
+       createdAt = Value(createdAt),
+       createdBy = Value(createdBy),
+       updatedAt = Value(updatedAt),
+       deviceId = Value(deviceId),
+       appVersion = Value(appVersion),
+       isTest = Value(isTest);
+  static Insertable<LabResultRow> custom({
+    Expression<String>? id,
+    Expression<String>? studyId,
+    Expression<int>? testNumber,
+    Expression<String>? formId,
+    Expression<String>? formVersion,
+    Expression<String>? answers,
+    Expression<String>? status,
+    Expression<String>? statusReason,
+    Expression<DateTime>? statusChangedAt,
+    Expression<DateTime>? createdAt,
+    Expression<String>? createdBy,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? deviceId,
+    Expression<String>? appVersion,
+    Expression<bool>? isTest,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (studyId != null) 'study_id': studyId,
+      if (testNumber != null) 'test_number': testNumber,
+      if (formId != null) 'form_id': formId,
+      if (formVersion != null) 'form_version': formVersion,
+      if (answers != null) 'answers': answers,
+      if (status != null) 'status': status,
+      if (statusReason != null) 'status_reason': statusReason,
+      if (statusChangedAt != null) 'status_changed_at': statusChangedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (createdBy != null) 'created_by': createdBy,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deviceId != null) 'device_id': deviceId,
+      if (appVersion != null) 'app_version': appVersion,
+      if (isTest != null) 'is_test': isTest,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LabResultsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? studyId,
+    Value<int>? testNumber,
+    Value<String>? formId,
+    Value<String>? formVersion,
+    Value<String>? answers,
+    Value<String>? status,
+    Value<String?>? statusReason,
+    Value<DateTime?>? statusChangedAt,
+    Value<DateTime>? createdAt,
+    Value<String>? createdBy,
+    Value<DateTime>? updatedAt,
+    Value<String>? deviceId,
+    Value<String>? appVersion,
+    Value<bool>? isTest,
+    Value<int>? rowid,
+  }) {
+    return LabResultsCompanion(
+      id: id ?? this.id,
+      studyId: studyId ?? this.studyId,
+      testNumber: testNumber ?? this.testNumber,
+      formId: formId ?? this.formId,
+      formVersion: formVersion ?? this.formVersion,
+      answers: answers ?? this.answers,
+      status: status ?? this.status,
+      statusReason: statusReason ?? this.statusReason,
+      statusChangedAt: statusChangedAt ?? this.statusChangedAt,
+      createdAt: createdAt ?? this.createdAt,
+      createdBy: createdBy ?? this.createdBy,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deviceId: deviceId ?? this.deviceId,
+      appVersion: appVersion ?? this.appVersion,
+      isTest: isTest ?? this.isTest,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (studyId.present) {
+      map['study_id'] = Variable<String>(studyId.value);
+    }
+    if (testNumber.present) {
+      map['test_number'] = Variable<int>(testNumber.value);
+    }
+    if (formId.present) {
+      map['form_id'] = Variable<String>(formId.value);
+    }
+    if (formVersion.present) {
+      map['form_version'] = Variable<String>(formVersion.value);
+    }
+    if (answers.present) {
+      map['answers'] = Variable<String>(answers.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (statusReason.present) {
+      map['status_reason'] = Variable<String>(statusReason.value);
+    }
+    if (statusChangedAt.present) {
+      map['status_changed_at'] = Variable<DateTime>(statusChangedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (createdBy.present) {
+      map['created_by'] = Variable<String>(createdBy.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (appVersion.present) {
+      map['app_version'] = Variable<String>(appVersion.value);
+    }
+    if (isTest.present) {
+      map['is_test'] = Variable<bool>(isTest.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LabResultsCompanion(')
+          ..write('id: $id, ')
+          ..write('studyId: $studyId, ')
+          ..write('testNumber: $testNumber, ')
+          ..write('formId: $formId, ')
+          ..write('formVersion: $formVersion, ')
+          ..write('answers: $answers, ')
+          ..write('status: $status, ')
+          ..write('statusReason: $statusReason, ')
+          ..write('statusChangedAt: $statusChangedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('isTest: $isTest, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FinalClassificationsTable extends FinalClassifications
+    with TableInfo<$FinalClassificationsTable, ClassificationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinalClassificationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _studyIdMeta = const VerificationMeta(
+    'studyId',
+  );
+  @override
+  late final GeneratedColumn<String> studyId = GeneratedColumn<String>(
+    'study_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES participants (study_id)',
+    ),
+  );
+  static const VerificationMeta _formIdMeta = const VerificationMeta('formId');
+  @override
+  late final GeneratedColumn<String> formId = GeneratedColumn<String>(
+    'form_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _formVersionMeta = const VerificationMeta(
+    'formVersion',
+  );
+  @override
+  late final GeneratedColumn<String> formVersion = GeneratedColumn<String>(
+    'form_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _answersMeta = const VerificationMeta(
+    'answers',
+  );
+  @override
+  late final GeneratedColumn<String> answers = GeneratedColumn<String>(
+    'answers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<String> createdBy = GeneratedColumn<String>(
+    'created_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedByMeta = const VerificationMeta(
+    'updatedBy',
+  );
+  @override
+  late final GeneratedColumn<String> updatedBy = GeneratedColumn<String>(
+    'updated_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appVersionMeta = const VerificationMeta(
+    'appVersion',
+  );
+  @override
+  late final GeneratedColumn<String> appVersion = GeneratedColumn<String>(
+    'app_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isTestMeta = const VerificationMeta('isTest');
+  @override
+  late final GeneratedColumn<bool> isTest = GeneratedColumn<bool>(
+    'is_test',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_test" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    studyId,
+    formId,
+    formVersion,
+    answers,
+    createdAt,
+    createdBy,
+    updatedAt,
+    updatedBy,
+    deviceId,
+    appVersion,
+    isTest,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'final_classification';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ClassificationRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('study_id')) {
+      context.handle(
+        _studyIdMeta,
+        studyId.isAcceptableOrUnknown(data['study_id']!, _studyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_studyIdMeta);
+    }
+    if (data.containsKey('form_id')) {
+      context.handle(
+        _formIdMeta,
+        formId.isAcceptableOrUnknown(data['form_id']!, _formIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_formIdMeta);
+    }
+    if (data.containsKey('form_version')) {
+      context.handle(
+        _formVersionMeta,
+        formVersion.isAcceptableOrUnknown(
+          data['form_version']!,
+          _formVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_formVersionMeta);
+    }
+    if (data.containsKey('answers')) {
+      context.handle(
+        _answersMeta,
+        answers.isAcceptableOrUnknown(data['answers']!, _answersMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_answersMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdByMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('updated_by')) {
+      context.handle(
+        _updatedByMeta,
+        updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedByMeta);
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
+    }
+    if (data.containsKey('app_version')) {
+      context.handle(
+        _appVersionMeta,
+        appVersion.isAcceptableOrUnknown(data['app_version']!, _appVersionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_appVersionMeta);
+    }
+    if (data.containsKey('is_test')) {
+      context.handle(
+        _isTestMeta,
+        isTest.isAcceptableOrUnknown(data['is_test']!, _isTestMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isTestMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {studyId};
+  @override
+  ClassificationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ClassificationRow(
+      studyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}study_id'],
+      )!,
+      formId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}form_id'],
+      )!,
+      formVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}form_version'],
+      )!,
+      answers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}answers'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      updatedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_by'],
+      )!,
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      )!,
+      appVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}app_version'],
+      )!,
+      isTest: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_test'],
+      )!,
+    );
+  }
+
+  @override
+  $FinalClassificationsTable createAlias(String alias) {
+    return $FinalClassificationsTable(attachedDatabase, alias);
+  }
+}
+
+class ClassificationRow extends DataClass
+    implements Insertable<ClassificationRow> {
+  final String studyId;
+  final String formId;
+  final String formVersion;
+  final String answers;
+  final DateTime createdAt;
+  final String createdBy;
+  final DateTime updatedAt;
+  final String updatedBy;
+  final String deviceId;
+  final String appVersion;
+  final bool isTest;
+  const ClassificationRow({
+    required this.studyId,
+    required this.formId,
+    required this.formVersion,
+    required this.answers,
+    required this.createdAt,
+    required this.createdBy,
+    required this.updatedAt,
+    required this.updatedBy,
+    required this.deviceId,
+    required this.appVersion,
+    required this.isTest,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['study_id'] = Variable<String>(studyId);
+    map['form_id'] = Variable<String>(formId);
+    map['form_version'] = Variable<String>(formVersion);
+    map['answers'] = Variable<String>(answers);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['created_by'] = Variable<String>(createdBy);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['updated_by'] = Variable<String>(updatedBy);
+    map['device_id'] = Variable<String>(deviceId);
+    map['app_version'] = Variable<String>(appVersion);
+    map['is_test'] = Variable<bool>(isTest);
+    return map;
+  }
+
+  FinalClassificationsCompanion toCompanion(bool nullToAbsent) {
+    return FinalClassificationsCompanion(
+      studyId: Value(studyId),
+      formId: Value(formId),
+      formVersion: Value(formVersion),
+      answers: Value(answers),
+      createdAt: Value(createdAt),
+      createdBy: Value(createdBy),
+      updatedAt: Value(updatedAt),
+      updatedBy: Value(updatedBy),
+      deviceId: Value(deviceId),
+      appVersion: Value(appVersion),
+      isTest: Value(isTest),
+    );
+  }
+
+  factory ClassificationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ClassificationRow(
+      studyId: serializer.fromJson<String>(json['studyId']),
+      formId: serializer.fromJson<String>(json['formId']),
+      formVersion: serializer.fromJson<String>(json['formVersion']),
+      answers: serializer.fromJson<String>(json['answers']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      createdBy: serializer.fromJson<String>(json['createdBy']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      updatedBy: serializer.fromJson<String>(json['updatedBy']),
+      deviceId: serializer.fromJson<String>(json['deviceId']),
+      appVersion: serializer.fromJson<String>(json['appVersion']),
+      isTest: serializer.fromJson<bool>(json['isTest']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'studyId': serializer.toJson<String>(studyId),
+      'formId': serializer.toJson<String>(formId),
+      'formVersion': serializer.toJson<String>(formVersion),
+      'answers': serializer.toJson<String>(answers),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'createdBy': serializer.toJson<String>(createdBy),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'updatedBy': serializer.toJson<String>(updatedBy),
+      'deviceId': serializer.toJson<String>(deviceId),
+      'appVersion': serializer.toJson<String>(appVersion),
+      'isTest': serializer.toJson<bool>(isTest),
+    };
+  }
+
+  ClassificationRow copyWith({
+    String? studyId,
+    String? formId,
+    String? formVersion,
+    String? answers,
+    DateTime? createdAt,
+    String? createdBy,
+    DateTime? updatedAt,
+    String? updatedBy,
+    String? deviceId,
+    String? appVersion,
+    bool? isTest,
+  }) => ClassificationRow(
+    studyId: studyId ?? this.studyId,
+    formId: formId ?? this.formId,
+    formVersion: formVersion ?? this.formVersion,
+    answers: answers ?? this.answers,
+    createdAt: createdAt ?? this.createdAt,
+    createdBy: createdBy ?? this.createdBy,
+    updatedAt: updatedAt ?? this.updatedAt,
+    updatedBy: updatedBy ?? this.updatedBy,
+    deviceId: deviceId ?? this.deviceId,
+    appVersion: appVersion ?? this.appVersion,
+    isTest: isTest ?? this.isTest,
+  );
+  ClassificationRow copyWithCompanion(FinalClassificationsCompanion data) {
+    return ClassificationRow(
+      studyId: data.studyId.present ? data.studyId.value : this.studyId,
+      formId: data.formId.present ? data.formId.value : this.formId,
+      formVersion: data.formVersion.present
+          ? data.formVersion.value
+          : this.formVersion,
+      answers: data.answers.present ? data.answers.value : this.answers,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      appVersion: data.appVersion.present
+          ? data.appVersion.value
+          : this.appVersion,
+      isTest: data.isTest.present ? data.isTest.value : this.isTest,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClassificationRow(')
+          ..write('studyId: $studyId, ')
+          ..write('formId: $formId, ')
+          ..write('formVersion: $formVersion, ')
+          ..write('answers: $answers, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('isTest: $isTest')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    studyId,
+    formId,
+    formVersion,
+    answers,
+    createdAt,
+    createdBy,
+    updatedAt,
+    updatedBy,
+    deviceId,
+    appVersion,
+    isTest,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ClassificationRow &&
+          other.studyId == this.studyId &&
+          other.formId == this.formId &&
+          other.formVersion == this.formVersion &&
+          other.answers == this.answers &&
+          other.createdAt == this.createdAt &&
+          other.createdBy == this.createdBy &&
+          other.updatedAt == this.updatedAt &&
+          other.updatedBy == this.updatedBy &&
+          other.deviceId == this.deviceId &&
+          other.appVersion == this.appVersion &&
+          other.isTest == this.isTest);
+}
+
+class FinalClassificationsCompanion extends UpdateCompanion<ClassificationRow> {
+  final Value<String> studyId;
+  final Value<String> formId;
+  final Value<String> formVersion;
+  final Value<String> answers;
+  final Value<DateTime> createdAt;
+  final Value<String> createdBy;
+  final Value<DateTime> updatedAt;
+  final Value<String> updatedBy;
+  final Value<String> deviceId;
+  final Value<String> appVersion;
+  final Value<bool> isTest;
+  final Value<int> rowid;
+  const FinalClassificationsCompanion({
+    this.studyId = const Value.absent(),
+    this.formId = const Value.absent(),
+    this.formVersion = const Value.absent(),
+    this.answers = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.createdBy = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.appVersion = const Value.absent(),
+    this.isTest = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinalClassificationsCompanion.insert({
+    required String studyId,
+    required String formId,
+    required String formVersion,
+    required String answers,
+    required DateTime createdAt,
+    required String createdBy,
+    required DateTime updatedAt,
+    required String updatedBy,
+    required String deviceId,
+    required String appVersion,
+    required bool isTest,
+    this.rowid = const Value.absent(),
+  }) : studyId = Value(studyId),
+       formId = Value(formId),
+       formVersion = Value(formVersion),
+       answers = Value(answers),
+       createdAt = Value(createdAt),
+       createdBy = Value(createdBy),
+       updatedAt = Value(updatedAt),
+       updatedBy = Value(updatedBy),
+       deviceId = Value(deviceId),
+       appVersion = Value(appVersion),
+       isTest = Value(isTest);
+  static Insertable<ClassificationRow> custom({
+    Expression<String>? studyId,
+    Expression<String>? formId,
+    Expression<String>? formVersion,
+    Expression<String>? answers,
+    Expression<DateTime>? createdAt,
+    Expression<String>? createdBy,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? updatedBy,
+    Expression<String>? deviceId,
+    Expression<String>? appVersion,
+    Expression<bool>? isTest,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (studyId != null) 'study_id': studyId,
+      if (formId != null) 'form_id': formId,
+      if (formVersion != null) 'form_version': formVersion,
+      if (answers != null) 'answers': answers,
+      if (createdAt != null) 'created_at': createdAt,
+      if (createdBy != null) 'created_by': createdBy,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (updatedBy != null) 'updated_by': updatedBy,
+      if (deviceId != null) 'device_id': deviceId,
+      if (appVersion != null) 'app_version': appVersion,
+      if (isTest != null) 'is_test': isTest,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinalClassificationsCompanion copyWith({
+    Value<String>? studyId,
+    Value<String>? formId,
+    Value<String>? formVersion,
+    Value<String>? answers,
+    Value<DateTime>? createdAt,
+    Value<String>? createdBy,
+    Value<DateTime>? updatedAt,
+    Value<String>? updatedBy,
+    Value<String>? deviceId,
+    Value<String>? appVersion,
+    Value<bool>? isTest,
+    Value<int>? rowid,
+  }) {
+    return FinalClassificationsCompanion(
+      studyId: studyId ?? this.studyId,
+      formId: formId ?? this.formId,
+      formVersion: formVersion ?? this.formVersion,
+      answers: answers ?? this.answers,
+      createdAt: createdAt ?? this.createdAt,
+      createdBy: createdBy ?? this.createdBy,
+      updatedAt: updatedAt ?? this.updatedAt,
+      updatedBy: updatedBy ?? this.updatedBy,
+      deviceId: deviceId ?? this.deviceId,
+      appVersion: appVersion ?? this.appVersion,
+      isTest: isTest ?? this.isTest,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (studyId.present) {
+      map['study_id'] = Variable<String>(studyId.value);
+    }
+    if (formId.present) {
+      map['form_id'] = Variable<String>(formId.value);
+    }
+    if (formVersion.present) {
+      map['form_version'] = Variable<String>(formVersion.value);
+    }
+    if (answers.present) {
+      map['answers'] = Variable<String>(answers.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (createdBy.present) {
+      map['created_by'] = Variable<String>(createdBy.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (updatedBy.present) {
+      map['updated_by'] = Variable<String>(updatedBy.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (appVersion.present) {
+      map['app_version'] = Variable<String>(appVersion.value);
+    }
+    if (isTest.present) {
+      map['is_test'] = Variable<bool>(isTest.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinalClassificationsCompanion(')
+          ..write('studyId: $studyId, ')
+          ..write('formId: $formId, ')
+          ..write('formVersion: $formVersion, ')
+          ..write('answers: $answers, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('isTest: $isTest, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ExportsTable extends Exports with TableInfo<$ExportsTable, ExportRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExportsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<String> createdBy = GeneratedColumn<String>(
+    'created_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceIdMeta = const VerificationMeta(
+    'deviceId',
+  );
+  @override
+  late final GeneratedColumn<String> deviceId = GeneratedColumn<String>(
+    'device_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appVersionMeta = const VerificationMeta(
+    'appVersion',
+  );
+  @override
+  late final GeneratedColumn<String> appVersion = GeneratedColumn<String>(
+    'app_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isTestMeta = const VerificationMeta('isTest');
+  @override
+  late final GeneratedColumn<bool> isTest = GeneratedColumn<bool>(
+    'is_test',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_test" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _participantCountMeta = const VerificationMeta(
+    'participantCount',
+  );
+  @override
+  late final GeneratedColumn<int> participantCount = GeneratedColumn<int>(
+    'participant_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _includesXrayMeta = const VerificationMeta(
+    'includesXray',
+  );
+  @override
+  late final GeneratedColumn<bool> includesXray = GeneratedColumn<bool>(
+    'includes_xray',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("includes_xray" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _problemsMeta = const VerificationMeta(
+    'problems',
+  );
+  @override
+  late final GeneratedColumn<String> problems = GeneratedColumn<String>(
+    'problems',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    fileName,
+    createdAt,
+    createdBy,
+    deviceId,
+    appVersion,
+    isTest,
+    participantCount,
+    includesXray,
+    sizeBytes,
+    sha256,
+    problems,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'exports';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExportRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdByMeta);
+    }
+    if (data.containsKey('device_id')) {
+      context.handle(
+        _deviceIdMeta,
+        deviceId.isAcceptableOrUnknown(data['device_id']!, _deviceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceIdMeta);
+    }
+    if (data.containsKey('app_version')) {
+      context.handle(
+        _appVersionMeta,
+        appVersion.isAcceptableOrUnknown(data['app_version']!, _appVersionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_appVersionMeta);
+    }
+    if (data.containsKey('is_test')) {
+      context.handle(
+        _isTestMeta,
+        isTest.isAcceptableOrUnknown(data['is_test']!, _isTestMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isTestMeta);
+    }
+    if (data.containsKey('participant_count')) {
+      context.handle(
+        _participantCountMeta,
+        participantCount.isAcceptableOrUnknown(
+          data['participant_count']!,
+          _participantCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_participantCountMeta);
+    }
+    if (data.containsKey('includes_xray')) {
+      context.handle(
+        _includesXrayMeta,
+        includesXray.isAcceptableOrUnknown(
+          data['includes_xray']!,
+          _includesXrayMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_includesXrayMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('problems')) {
+      context.handle(
+        _problemsMeta,
+        problems.isAcceptableOrUnknown(data['problems']!, _problemsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExportRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExportRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by'],
+      )!,
+      deviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_id'],
+      )!,
+      appVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}app_version'],
+      )!,
+      isTest: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_test'],
+      )!,
+      participantCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}participant_count'],
+      )!,
+      includesXray: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}includes_xray'],
+      )!,
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      problems: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}problems'],
+      ),
+    );
+  }
+
+  @override
+  $ExportsTable createAlias(String alias) {
+    return $ExportsTable(attachedDatabase, alias);
+  }
+}
+
+class ExportRow extends DataClass implements Insertable<ExportRow> {
+  final String id;
+  final String fileName;
+  final DateTime createdAt;
+  final String createdBy;
+  final String deviceId;
+  final String appVersion;
+  final bool isTest;
+  final int participantCount;
+  final bool includesXray;
+  final int sizeBytes;
+  final String sha256;
+
+  /// Problems found while exporting (JSON list), e.g. a file whose checksum no longer matches.
+  final String? problems;
+  const ExportRow({
+    required this.id,
+    required this.fileName,
+    required this.createdAt,
+    required this.createdBy,
+    required this.deviceId,
+    required this.appVersion,
+    required this.isTest,
+    required this.participantCount,
+    required this.includesXray,
+    required this.sizeBytes,
+    required this.sha256,
+    this.problems,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['file_name'] = Variable<String>(fileName);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['created_by'] = Variable<String>(createdBy);
+    map['device_id'] = Variable<String>(deviceId);
+    map['app_version'] = Variable<String>(appVersion);
+    map['is_test'] = Variable<bool>(isTest);
+    map['participant_count'] = Variable<int>(participantCount);
+    map['includes_xray'] = Variable<bool>(includesXray);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['sha256'] = Variable<String>(sha256);
+    if (!nullToAbsent || problems != null) {
+      map['problems'] = Variable<String>(problems);
+    }
+    return map;
+  }
+
+  ExportsCompanion toCompanion(bool nullToAbsent) {
+    return ExportsCompanion(
+      id: Value(id),
+      fileName: Value(fileName),
+      createdAt: Value(createdAt),
+      createdBy: Value(createdBy),
+      deviceId: Value(deviceId),
+      appVersion: Value(appVersion),
+      isTest: Value(isTest),
+      participantCount: Value(participantCount),
+      includesXray: Value(includesXray),
+      sizeBytes: Value(sizeBytes),
+      sha256: Value(sha256),
+      problems: problems == null && nullToAbsent
+          ? const Value.absent()
+          : Value(problems),
+    );
+  }
+
+  factory ExportRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExportRow(
+      id: serializer.fromJson<String>(json['id']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      createdBy: serializer.fromJson<String>(json['createdBy']),
+      deviceId: serializer.fromJson<String>(json['deviceId']),
+      appVersion: serializer.fromJson<String>(json['appVersion']),
+      isTest: serializer.fromJson<bool>(json['isTest']),
+      participantCount: serializer.fromJson<int>(json['participantCount']),
+      includesXray: serializer.fromJson<bool>(json['includesXray']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      problems: serializer.fromJson<String?>(json['problems']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'fileName': serializer.toJson<String>(fileName),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'createdBy': serializer.toJson<String>(createdBy),
+      'deviceId': serializer.toJson<String>(deviceId),
+      'appVersion': serializer.toJson<String>(appVersion),
+      'isTest': serializer.toJson<bool>(isTest),
+      'participantCount': serializer.toJson<int>(participantCount),
+      'includesXray': serializer.toJson<bool>(includesXray),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'sha256': serializer.toJson<String>(sha256),
+      'problems': serializer.toJson<String?>(problems),
+    };
+  }
+
+  ExportRow copyWith({
+    String? id,
+    String? fileName,
+    DateTime? createdAt,
+    String? createdBy,
+    String? deviceId,
+    String? appVersion,
+    bool? isTest,
+    int? participantCount,
+    bool? includesXray,
+    int? sizeBytes,
+    String? sha256,
+    Value<String?> problems = const Value.absent(),
+  }) => ExportRow(
+    id: id ?? this.id,
+    fileName: fileName ?? this.fileName,
+    createdAt: createdAt ?? this.createdAt,
+    createdBy: createdBy ?? this.createdBy,
+    deviceId: deviceId ?? this.deviceId,
+    appVersion: appVersion ?? this.appVersion,
+    isTest: isTest ?? this.isTest,
+    participantCount: participantCount ?? this.participantCount,
+    includesXray: includesXray ?? this.includesXray,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    sha256: sha256 ?? this.sha256,
+    problems: problems.present ? problems.value : this.problems,
+  );
+  ExportRow copyWithCompanion(ExportsCompanion data) {
+    return ExportRow(
+      id: data.id.present ? data.id.value : this.id,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      deviceId: data.deviceId.present ? data.deviceId.value : this.deviceId,
+      appVersion: data.appVersion.present
+          ? data.appVersion.value
+          : this.appVersion,
+      isTest: data.isTest.present ? data.isTest.value : this.isTest,
+      participantCount: data.participantCount.present
+          ? data.participantCount.value
+          : this.participantCount,
+      includesXray: data.includesXray.present
+          ? data.includesXray.value
+          : this.includesXray,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      problems: data.problems.present ? data.problems.value : this.problems,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExportRow(')
+          ..write('id: $id, ')
+          ..write('fileName: $fileName, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('isTest: $isTest, ')
+          ..write('participantCount: $participantCount, ')
+          ..write('includesXray: $includesXray, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('sha256: $sha256, ')
+          ..write('problems: $problems')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    fileName,
+    createdAt,
+    createdBy,
+    deviceId,
+    appVersion,
+    isTest,
+    participantCount,
+    includesXray,
+    sizeBytes,
+    sha256,
+    problems,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExportRow &&
+          other.id == this.id &&
+          other.fileName == this.fileName &&
+          other.createdAt == this.createdAt &&
+          other.createdBy == this.createdBy &&
+          other.deviceId == this.deviceId &&
+          other.appVersion == this.appVersion &&
+          other.isTest == this.isTest &&
+          other.participantCount == this.participantCount &&
+          other.includesXray == this.includesXray &&
+          other.sizeBytes == this.sizeBytes &&
+          other.sha256 == this.sha256 &&
+          other.problems == this.problems);
+}
+
+class ExportsCompanion extends UpdateCompanion<ExportRow> {
+  final Value<String> id;
+  final Value<String> fileName;
+  final Value<DateTime> createdAt;
+  final Value<String> createdBy;
+  final Value<String> deviceId;
+  final Value<String> appVersion;
+  final Value<bool> isTest;
+  final Value<int> participantCount;
+  final Value<bool> includesXray;
+  final Value<int> sizeBytes;
+  final Value<String> sha256;
+  final Value<String?> problems;
+  final Value<int> rowid;
+  const ExportsCompanion({
+    this.id = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.createdBy = const Value.absent(),
+    this.deviceId = const Value.absent(),
+    this.appVersion = const Value.absent(),
+    this.isTest = const Value.absent(),
+    this.participantCount = const Value.absent(),
+    this.includesXray = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.problems = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExportsCompanion.insert({
+    required String id,
+    required String fileName,
+    required DateTime createdAt,
+    required String createdBy,
+    required String deviceId,
+    required String appVersion,
+    required bool isTest,
+    required int participantCount,
+    required bool includesXray,
+    required int sizeBytes,
+    required String sha256,
+    this.problems = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       fileName = Value(fileName),
+       createdAt = Value(createdAt),
+       createdBy = Value(createdBy),
+       deviceId = Value(deviceId),
+       appVersion = Value(appVersion),
+       isTest = Value(isTest),
+       participantCount = Value(participantCount),
+       includesXray = Value(includesXray),
+       sizeBytes = Value(sizeBytes),
+       sha256 = Value(sha256);
+  static Insertable<ExportRow> custom({
+    Expression<String>? id,
+    Expression<String>? fileName,
+    Expression<DateTime>? createdAt,
+    Expression<String>? createdBy,
+    Expression<String>? deviceId,
+    Expression<String>? appVersion,
+    Expression<bool>? isTest,
+    Expression<int>? participantCount,
+    Expression<bool>? includesXray,
+    Expression<int>? sizeBytes,
+    Expression<String>? sha256,
+    Expression<String>? problems,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (fileName != null) 'file_name': fileName,
+      if (createdAt != null) 'created_at': createdAt,
+      if (createdBy != null) 'created_by': createdBy,
+      if (deviceId != null) 'device_id': deviceId,
+      if (appVersion != null) 'app_version': appVersion,
+      if (isTest != null) 'is_test': isTest,
+      if (participantCount != null) 'participant_count': participantCount,
+      if (includesXray != null) 'includes_xray': includesXray,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (sha256 != null) 'sha256': sha256,
+      if (problems != null) 'problems': problems,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExportsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? fileName,
+    Value<DateTime>? createdAt,
+    Value<String>? createdBy,
+    Value<String>? deviceId,
+    Value<String>? appVersion,
+    Value<bool>? isTest,
+    Value<int>? participantCount,
+    Value<bool>? includesXray,
+    Value<int>? sizeBytes,
+    Value<String>? sha256,
+    Value<String?>? problems,
+    Value<int>? rowid,
+  }) {
+    return ExportsCompanion(
+      id: id ?? this.id,
+      fileName: fileName ?? this.fileName,
+      createdAt: createdAt ?? this.createdAt,
+      createdBy: createdBy ?? this.createdBy,
+      deviceId: deviceId ?? this.deviceId,
+      appVersion: appVersion ?? this.appVersion,
+      isTest: isTest ?? this.isTest,
+      participantCount: participantCount ?? this.participantCount,
+      includesXray: includesXray ?? this.includesXray,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      sha256: sha256 ?? this.sha256,
+      problems: problems ?? this.problems,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (createdBy.present) {
+      map['created_by'] = Variable<String>(createdBy.value);
+    }
+    if (deviceId.present) {
+      map['device_id'] = Variable<String>(deviceId.value);
+    }
+    if (appVersion.present) {
+      map['app_version'] = Variable<String>(appVersion.value);
+    }
+    if (isTest.present) {
+      map['is_test'] = Variable<bool>(isTest.value);
+    }
+    if (participantCount.present) {
+      map['participant_count'] = Variable<int>(participantCount.value);
+    }
+    if (includesXray.present) {
+      map['includes_xray'] = Variable<bool>(includesXray.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (problems.present) {
+      map['problems'] = Variable<String>(problems.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExportsCompanion(')
+          ..write('id: $id, ')
+          ..write('fileName: $fileName, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('deviceId: $deviceId, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('isTest: $isTest, ')
+          ..write('participantCount: $participantCount, ')
+          ..write('includesXray: $includesXray, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('sha256: $sha256, ')
+          ..write('problems: $problems, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7210,6 +9528,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AudioAttemptsTable audioAttempts = $AudioAttemptsTable(this);
   late final $XrayFilesTable xrayFiles = $XrayFilesTable(this);
   late final $AuditLogTable auditLog = $AuditLogTable(this);
+  late final $LabResultsTable labResults = $LabResultsTable(this);
+  late final $FinalClassificationsTable finalClassifications =
+      $FinalClassificationsTable(this);
+  late final $ExportsTable exports = $ExportsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7224,6 +9546,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     audioAttempts,
     xrayFiles,
     auditLog,
+    labResults,
+    finalClassifications,
+    exports,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -7380,6 +9705,7 @@ typedef $$ParticipantsTableCreateCompanionBuilder =
       Value<String?> excludedReason,
       Value<DateTime?> excludedAt,
       Value<String?> excludedBy,
+      Value<DateTime?> exportedAt,
       Value<int> rowid,
     });
 typedef $$ParticipantsTableUpdateCompanionBuilder =
@@ -7395,6 +9721,7 @@ typedef $$ParticipantsTableUpdateCompanionBuilder =
       Value<String?> excludedReason,
       Value<DateTime?> excludedAt,
       Value<String?> excludedBy,
+      Value<DateTime?> exportedAt,
       Value<int> rowid,
     });
 
@@ -7472,6 +9799,51 @@ final class $$ParticipantsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$LabResultsTable, List<LabResultRow>>
+  _labResultsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.labResults,
+    aliasName: 'participants__study_id__lab_results__study_id',
+  );
+
+  $$LabResultsTableProcessedTableManager get labResultsRefs {
+    final manager = $$LabResultsTableTableManager($_db, $_db.labResults).filter(
+      (f) => f.studyId.studyId.sqlEquals($_itemColumn<String>('study_id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_labResultsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $FinalClassificationsTable,
+    List<ClassificationRow>
+  >
+  _finalClassificationsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.finalClassifications,
+        aliasName: 'participants__study_id__final_classification__study_id',
+      );
+
+  $$FinalClassificationsTableProcessedTableManager
+  get finalClassificationsRefs {
+    final manager =
+        $$FinalClassificationsTableTableManager(
+          $_db,
+          $_db.finalClassifications,
+        ).filter(
+          (f) => f.studyId.studyId.sqlEquals($_itemColumn<String>('study_id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _finalClassificationsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ParticipantsTableFilterComposer
@@ -7535,6 +9907,11 @@ class $$ParticipantsTableFilterComposer
 
   ColumnFilters<String> get excludedBy => $composableBuilder(
     column: $table.excludedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get exportedAt => $composableBuilder(
+    column: $table.exportedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7637,6 +10014,56 @@ class $$ParticipantsTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> labResultsRefs(
+    Expression<bool> Function($$LabResultsTableFilterComposer f) f,
+  ) {
+    final $$LabResultsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.labResults,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LabResultsTableFilterComposer(
+            $db: $db,
+            $table: $db.labResults,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> finalClassificationsRefs(
+    Expression<bool> Function($$FinalClassificationsTableFilterComposer f) f,
+  ) {
+    final $$FinalClassificationsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.finalClassifications,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinalClassificationsTableFilterComposer(
+            $db: $db,
+            $table: $db.finalClassifications,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ParticipantsTableOrderingComposer
@@ -7702,6 +10129,11 @@ class $$ParticipantsTableOrderingComposer
     column: $table.excludedBy,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get exportedAt => $composableBuilder(
+    column: $table.exportedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ParticipantsTableAnnotationComposer
@@ -7749,6 +10181,11 @@ class $$ParticipantsTableAnnotationComposer
 
   GeneratedColumn<String> get excludedBy => $composableBuilder(
     column: $table.excludedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get exportedAt => $composableBuilder(
+    column: $table.exportedAt,
     builder: (column) => column,
   );
 
@@ -7851,6 +10288,57 @@ class $$ParticipantsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> labResultsRefs<T extends Object>(
+    Expression<T> Function($$LabResultsTableAnnotationComposer a) f,
+  ) {
+    final $$LabResultsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.labResults,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LabResultsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.labResults,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> finalClassificationsRefs<T extends Object>(
+    Expression<T> Function($$FinalClassificationsTableAnnotationComposer a) f,
+  ) {
+    final $$FinalClassificationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.studyId,
+          referencedTable: $db.finalClassifications,
+          getReferencedColumn: (t) => t.studyId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinalClassificationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.finalClassifications,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ParticipantsTableTableManager
@@ -7871,6 +10359,8 @@ class $$ParticipantsTableTableManager
             bool visitsRefs,
             bool audioAttemptsRefs,
             bool xrayFilesRefs,
+            bool labResultsRefs,
+            bool finalClassificationsRefs,
           })
         > {
   $$ParticipantsTableTableManager(_$AppDatabase db, $ParticipantsTable table)
@@ -7897,6 +10387,7 @@ class $$ParticipantsTableTableManager
                 Value<String?> excludedReason = const Value.absent(),
                 Value<DateTime?> excludedAt = const Value.absent(),
                 Value<String?> excludedBy = const Value.absent(),
+                Value<DateTime?> exportedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ParticipantsCompanion(
                 studyId: studyId,
@@ -7910,6 +10401,7 @@ class $$ParticipantsTableTableManager
                 excludedReason: excludedReason,
                 excludedAt: excludedAt,
                 excludedBy: excludedBy,
+                exportedAt: exportedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7925,6 +10417,7 @@ class $$ParticipantsTableTableManager
                 Value<String?> excludedReason = const Value.absent(),
                 Value<DateTime?> excludedAt = const Value.absent(),
                 Value<String?> excludedBy = const Value.absent(),
+                Value<DateTime?> exportedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ParticipantsCompanion.insert(
                 studyId: studyId,
@@ -7938,6 +10431,7 @@ class $$ParticipantsTableTableManager
                 excludedReason: excludedReason,
                 excludedAt: excludedAt,
                 excludedBy: excludedBy,
+                exportedAt: exportedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7954,6 +10448,8 @@ class $$ParticipantsTableTableManager
                 visitsRefs = false,
                 audioAttemptsRefs = false,
                 xrayFilesRefs = false,
+                labResultsRefs = false,
+                finalClassificationsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -7962,6 +10458,8 @@ class $$ParticipantsTableTableManager
                     if (visitsRefs) db.visits,
                     if (audioAttemptsRefs) db.audioAttempts,
                     if (xrayFilesRefs) db.xrayFiles,
+                    if (labResultsRefs) db.labResults,
+                    if (finalClassificationsRefs) db.finalClassifications,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -8046,6 +10544,46 @@ class $$ParticipantsTableTableManager
                           referencedColumn: 'study_id',
                           typedResults: items,
                         ),
+                      if (labResultsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ParticipantRow,
+                          $ParticipantsTable,
+                          LabResultRow,
+                          $LabResultsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ParticipantsTableReferences
+                              ._labResultsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ParticipantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).labResultsRefs,
+                          currentColumn: 'study_id',
+                          referencedColumn: 'study_id',
+                          typedResults: items,
+                        ),
+                      if (finalClassificationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ParticipantRow,
+                          $ParticipantsTable,
+                          ClassificationRow,
+                          $FinalClassificationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ParticipantsTableReferences
+                              ._finalClassificationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ParticipantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).finalClassificationsRefs,
+                          currentColumn: 'study_id',
+                          referencedColumn: 'study_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -8071,6 +10609,8 @@ typedef $$ParticipantsTableProcessedTableManager =
         bool visitsRefs,
         bool audioAttemptsRefs,
         bool xrayFilesRefs,
+        bool labResultsRefs,
+        bool finalClassificationsRefs,
       })
     >;
 typedef $$IdentifiersTableCreateCompanionBuilder =
@@ -12178,6 +14718,1311 @@ typedef $$AuditLogTableProcessedTableManager =
       AuditRow,
       PrefetchHooks Function()
     >;
+typedef $$LabResultsTableCreateCompanionBuilder = LabResultsCompanion Function({
+  required String id,
+  required String studyId,
+  required int testNumber,
+  required String formId,
+  required String formVersion,
+  required String answers,
+  required String status,
+  Value<String?> statusReason,
+  Value<DateTime?> statusChangedAt,
+  required DateTime createdAt,
+  required String createdBy,
+  required DateTime updatedAt,
+  required String deviceId,
+  required String appVersion,
+  required bool isTest,
+  Value<int> rowid,
+});
+typedef $$LabResultsTableUpdateCompanionBuilder = LabResultsCompanion Function({
+  Value<String> id,
+  Value<String> studyId,
+  Value<int> testNumber,
+  Value<String> formId,
+  Value<String> formVersion,
+  Value<String> answers,
+  Value<String> status,
+  Value<String?> statusReason,
+  Value<DateTime?> statusChangedAt,
+  Value<DateTime> createdAt,
+  Value<String> createdBy,
+  Value<DateTime> updatedAt,
+  Value<String> deviceId,
+  Value<String> appVersion,
+  Value<bool> isTest,
+  Value<int> rowid,
+});
+
+final class $$LabResultsTableReferences
+    extends BaseReferences<_$AppDatabase, $LabResultsTable, LabResultRow> {
+  $$LabResultsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ParticipantsTable _studyIdTable(_$AppDatabase db) => db.participants
+      .createAlias('lab_results__study_id__participants__study_id');
+
+  $$ParticipantsTableProcessedTableManager get studyId {
+    final $_column = $_itemColumn<String>('study_id')!;
+
+    final manager = $$ParticipantsTableTableManager(
+      $_db,
+      $_db.participants,
+    ).filter((f) => f.studyId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_studyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LabResultsTableFilterComposer
+    extends Composer<_$AppDatabase, $LabResultsTable> {
+  $$LabResultsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get testNumber => $composableBuilder(
+    column: $table.testNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formId => $composableBuilder(
+    column: $table.formId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get answers => $composableBuilder(
+    column: $table.answers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get statusReason => $composableBuilder(
+    column: $table.statusReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get statusChangedAt => $composableBuilder(
+    column: $table.statusChangedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ParticipantsTableFilterComposer get studyId {
+    final $$ParticipantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableFilterComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LabResultsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LabResultsTable> {
+  $$LabResultsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get testNumber => $composableBuilder(
+    column: $table.testNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formId => $composableBuilder(
+    column: $table.formId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get answers => $composableBuilder(
+    column: $table.answers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get statusReason => $composableBuilder(
+    column: $table.statusReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get statusChangedAt => $composableBuilder(
+    column: $table.statusChangedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ParticipantsTableOrderingComposer get studyId {
+    final $$ParticipantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LabResultsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LabResultsTable> {
+  $$LabResultsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get testNumber => $composableBuilder(
+    column: $table.testNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get formId =>
+      $composableBuilder(column: $table.formId, builder: (column) => column);
+
+  GeneratedColumn<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get answers =>
+      $composableBuilder(column: $table.answers, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get statusReason => $composableBuilder(
+    column: $table.statusReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get statusChangedAt => $composableBuilder(
+    column: $table.statusChangedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isTest =>
+      $composableBuilder(column: $table.isTest, builder: (column) => column);
+
+  $$ParticipantsTableAnnotationComposer get studyId {
+    final $$ParticipantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LabResultsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LabResultsTable,
+          LabResultRow,
+          $$LabResultsTableFilterComposer,
+          $$LabResultsTableOrderingComposer,
+          $$LabResultsTableAnnotationComposer,
+          $$LabResultsTableCreateCompanionBuilder,
+          $$LabResultsTableUpdateCompanionBuilder,
+          (LabResultRow, $$LabResultsTableReferences),
+          LabResultRow,
+          PrefetchHooks Function({bool studyId})
+        > {
+  $$LabResultsTableTableManager(_$AppDatabase db, $LabResultsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LabResultsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LabResultsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LabResultsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> studyId = const Value.absent(),
+                Value<int> testNumber = const Value.absent(),
+                Value<String> formId = const Value.absent(),
+                Value<String> formVersion = const Value.absent(),
+                Value<String> answers = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> statusReason = const Value.absent(),
+                Value<DateTime?> statusChangedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> createdBy = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> deviceId = const Value.absent(),
+                Value<String> appVersion = const Value.absent(),
+                Value<bool> isTest = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LabResultsCompanion(
+                id: id,
+                studyId: studyId,
+                testNumber: testNumber,
+                formId: formId,
+                formVersion: formVersion,
+                answers: answers,
+                status: status,
+                statusReason: statusReason,
+                statusChangedAt: statusChangedAt,
+                createdAt: createdAt,
+                createdBy: createdBy,
+                updatedAt: updatedAt,
+                deviceId: deviceId,
+                appVersion: appVersion,
+                isTest: isTest,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String studyId,
+                required int testNumber,
+                required String formId,
+                required String formVersion,
+                required String answers,
+                required String status,
+                Value<String?> statusReason = const Value.absent(),
+                Value<DateTime?> statusChangedAt = const Value.absent(),
+                required DateTime createdAt,
+                required String createdBy,
+                required DateTime updatedAt,
+                required String deviceId,
+                required String appVersion,
+                required bool isTest,
+                Value<int> rowid = const Value.absent(),
+              }) => LabResultsCompanion.insert(
+                id: id,
+                studyId: studyId,
+                testNumber: testNumber,
+                formId: formId,
+                formVersion: formVersion,
+                answers: answers,
+                status: status,
+                statusReason: statusReason,
+                statusChangedAt: statusChangedAt,
+                createdAt: createdAt,
+                createdBy: createdBy,
+                updatedAt: updatedAt,
+                deviceId: deviceId,
+                appVersion: appVersion,
+                isTest: isTest,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LabResultsTable, LabResultRow>(table),
+                  $$LabResultsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({studyId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (studyId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studyId,
+                        referencedTable: $$LabResultsTableReferences
+                            ._studyIdTable(db),
+                        referencedColumn: $$LabResultsTableReferences
+                            ._studyIdTable(db)
+                            .studyId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LabResultsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LabResultsTable,
+      LabResultRow,
+      $$LabResultsTableFilterComposer,
+      $$LabResultsTableOrderingComposer,
+      $$LabResultsTableAnnotationComposer,
+      $$LabResultsTableCreateCompanionBuilder,
+      $$LabResultsTableUpdateCompanionBuilder,
+      (LabResultRow, $$LabResultsTableReferences),
+      LabResultRow,
+      PrefetchHooks Function({bool studyId})
+    >;
+typedef $$FinalClassificationsTableCreateCompanionBuilder =
+    FinalClassificationsCompanion Function({
+      required String studyId,
+      required String formId,
+      required String formVersion,
+      required String answers,
+      required DateTime createdAt,
+      required String createdBy,
+      required DateTime updatedAt,
+      required String updatedBy,
+      required String deviceId,
+      required String appVersion,
+      required bool isTest,
+      Value<int> rowid,
+    });
+typedef $$FinalClassificationsTableUpdateCompanionBuilder =
+    FinalClassificationsCompanion Function({
+      Value<String> studyId,
+      Value<String> formId,
+      Value<String> formVersion,
+      Value<String> answers,
+      Value<DateTime> createdAt,
+      Value<String> createdBy,
+      Value<DateTime> updatedAt,
+      Value<String> updatedBy,
+      Value<String> deviceId,
+      Value<String> appVersion,
+      Value<bool> isTest,
+      Value<int> rowid,
+    });
+
+final class $$FinalClassificationsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $FinalClassificationsTable,
+          ClassificationRow
+        > {
+  $$FinalClassificationsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ParticipantsTable _studyIdTable(_$AppDatabase db) => db.participants
+      .createAlias('final_classification__study_id__participants__study_id');
+
+  $$ParticipantsTableProcessedTableManager get studyId {
+    final $_column = $_itemColumn<String>('study_id')!;
+
+    final manager = $$ParticipantsTableTableManager(
+      $_db,
+      $_db.participants,
+    ).filter((f) => f.studyId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_studyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FinalClassificationsTableFilterComposer
+    extends Composer<_$AppDatabase, $FinalClassificationsTable> {
+  $$FinalClassificationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get formId => $composableBuilder(
+    column: $table.formId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get answers => $composableBuilder(
+    column: $table.answers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ParticipantsTableFilterComposer get studyId {
+    final $$ParticipantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableFilterComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FinalClassificationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FinalClassificationsTable> {
+  $$FinalClassificationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get formId => $composableBuilder(
+    column: $table.formId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get answers => $composableBuilder(
+    column: $table.answers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ParticipantsTableOrderingComposer get studyId {
+    final $$ParticipantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FinalClassificationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FinalClassificationsTable> {
+  $$FinalClassificationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get formId =>
+      $composableBuilder(column: $table.formId, builder: (column) => column);
+
+  GeneratedColumn<String> get formVersion => $composableBuilder(
+    column: $table.formVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get answers =>
+      $composableBuilder(column: $table.answers, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedBy =>
+      $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isTest =>
+      $composableBuilder(column: $table.isTest, builder: (column) => column);
+
+  $$ParticipantsTableAnnotationComposer get studyId {
+    final $$ParticipantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.studyId,
+      referencedTable: $db.participants,
+      getReferencedColumn: (t) => t.studyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ParticipantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.participants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FinalClassificationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FinalClassificationsTable,
+          ClassificationRow,
+          $$FinalClassificationsTableFilterComposer,
+          $$FinalClassificationsTableOrderingComposer,
+          $$FinalClassificationsTableAnnotationComposer,
+          $$FinalClassificationsTableCreateCompanionBuilder,
+          $$FinalClassificationsTableUpdateCompanionBuilder,
+          (ClassificationRow, $$FinalClassificationsTableReferences),
+          ClassificationRow,
+          PrefetchHooks Function({bool studyId})
+        > {
+  $$FinalClassificationsTableTableManager(
+    _$AppDatabase db,
+    $FinalClassificationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinalClassificationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FinalClassificationsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FinalClassificationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> studyId = const Value.absent(),
+                Value<String> formId = const Value.absent(),
+                Value<String> formVersion = const Value.absent(),
+                Value<String> answers = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> createdBy = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> updatedBy = const Value.absent(),
+                Value<String> deviceId = const Value.absent(),
+                Value<String> appVersion = const Value.absent(),
+                Value<bool> isTest = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinalClassificationsCompanion(
+                studyId: studyId,
+                formId: formId,
+                formVersion: formVersion,
+                answers: answers,
+                createdAt: createdAt,
+                createdBy: createdBy,
+                updatedAt: updatedAt,
+                updatedBy: updatedBy,
+                deviceId: deviceId,
+                appVersion: appVersion,
+                isTest: isTest,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String studyId,
+                required String formId,
+                required String formVersion,
+                required String answers,
+                required DateTime createdAt,
+                required String createdBy,
+                required DateTime updatedAt,
+                required String updatedBy,
+                required String deviceId,
+                required String appVersion,
+                required bool isTest,
+                Value<int> rowid = const Value.absent(),
+              }) => FinalClassificationsCompanion.insert(
+                studyId: studyId,
+                formId: formId,
+                formVersion: formVersion,
+                answers: answers,
+                createdAt: createdAt,
+                createdBy: createdBy,
+                updatedAt: updatedAt,
+                updatedBy: updatedBy,
+                deviceId: deviceId,
+                appVersion: appVersion,
+                isTest: isTest,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FinalClassificationsTable, ClassificationRow>(
+                    table,
+                  ),
+                  $$FinalClassificationsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({studyId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (studyId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.studyId,
+                        referencedTable: $$FinalClassificationsTableReferences
+                            ._studyIdTable(db),
+                        referencedColumn: $$FinalClassificationsTableReferences
+                            ._studyIdTable(db)
+                            .studyId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FinalClassificationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FinalClassificationsTable,
+      ClassificationRow,
+      $$FinalClassificationsTableFilterComposer,
+      $$FinalClassificationsTableOrderingComposer,
+      $$FinalClassificationsTableAnnotationComposer,
+      $$FinalClassificationsTableCreateCompanionBuilder,
+      $$FinalClassificationsTableUpdateCompanionBuilder,
+      (ClassificationRow, $$FinalClassificationsTableReferences),
+      ClassificationRow,
+      PrefetchHooks Function({bool studyId})
+    >;
+typedef $$ExportsTableCreateCompanionBuilder = ExportsCompanion Function({
+  required String id,
+  required String fileName,
+  required DateTime createdAt,
+  required String createdBy,
+  required String deviceId,
+  required String appVersion,
+  required bool isTest,
+  required int participantCount,
+  required bool includesXray,
+  required int sizeBytes,
+  required String sha256,
+  Value<String?> problems,
+  Value<int> rowid,
+});
+typedef $$ExportsTableUpdateCompanionBuilder = ExportsCompanion Function({
+  Value<String> id,
+  Value<String> fileName,
+  Value<DateTime> createdAt,
+  Value<String> createdBy,
+  Value<String> deviceId,
+  Value<String> appVersion,
+  Value<bool> isTest,
+  Value<int> participantCount,
+  Value<bool> includesXray,
+  Value<int> sizeBytes,
+  Value<String> sha256,
+  Value<String?> problems,
+  Value<int> rowid,
+});
+
+class $$ExportsTableFilterComposer
+    extends Composer<_$AppDatabase, $ExportsTable> {
+  $$ExportsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get participantCount => $composableBuilder(
+    column: $table.participantCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get includesXray => $composableBuilder(
+    column: $table.includesXray,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get problems => $composableBuilder(
+    column: $table.problems,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExportsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExportsTable> {
+  $$ExportsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+    column: $table.deviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isTest => $composableBuilder(
+    column: $table.isTest,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get participantCount => $composableBuilder(
+    column: $table.participantCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get includesXray => $composableBuilder(
+    column: $table.includesXray,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get problems => $composableBuilder(
+    column: $table.problems,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExportsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExportsTable> {
+  $$ExportsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<String> get appVersion => $composableBuilder(
+    column: $table.appVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isTest =>
+      $composableBuilder(column: $table.isTest, builder: (column) => column);
+
+  GeneratedColumn<int> get participantCount => $composableBuilder(
+    column: $table.participantCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get includesXray => $composableBuilder(
+    column: $table.includesXray,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<String> get problems =>
+      $composableBuilder(column: $table.problems, builder: (column) => column);
+}
+
+class $$ExportsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExportsTable,
+          ExportRow,
+          $$ExportsTableFilterComposer,
+          $$ExportsTableOrderingComposer,
+          $$ExportsTableAnnotationComposer,
+          $$ExportsTableCreateCompanionBuilder,
+          $$ExportsTableUpdateCompanionBuilder,
+          (ExportRow, BaseReferences<_$AppDatabase, $ExportsTable, ExportRow>),
+          ExportRow,
+          PrefetchHooks Function()
+        > {
+  $$ExportsTableTableManager(_$AppDatabase db, $ExportsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExportsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExportsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExportsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> createdBy = const Value.absent(),
+                Value<String> deviceId = const Value.absent(),
+                Value<String> appVersion = const Value.absent(),
+                Value<bool> isTest = const Value.absent(),
+                Value<int> participantCount = const Value.absent(),
+                Value<bool> includesXray = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<String?> problems = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExportsCompanion(
+                id: id,
+                fileName: fileName,
+                createdAt: createdAt,
+                createdBy: createdBy,
+                deviceId: deviceId,
+                appVersion: appVersion,
+                isTest: isTest,
+                participantCount: participantCount,
+                includesXray: includesXray,
+                sizeBytes: sizeBytes,
+                sha256: sha256,
+                problems: problems,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String fileName,
+                required DateTime createdAt,
+                required String createdBy,
+                required String deviceId,
+                required String appVersion,
+                required bool isTest,
+                required int participantCount,
+                required bool includesXray,
+                required int sizeBytes,
+                required String sha256,
+                Value<String?> problems = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExportsCompanion.insert(
+                id: id,
+                fileName: fileName,
+                createdAt: createdAt,
+                createdBy: createdBy,
+                deviceId: deviceId,
+                appVersion: appVersion,
+                isTest: isTest,
+                participantCount: participantCount,
+                includesXray: includesXray,
+                sizeBytes: sizeBytes,
+                sha256: sha256,
+                problems: problems,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExportsTable, ExportRow>(table),
+                  BaseReferences<_$AppDatabase, $ExportsTable, ExportRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExportsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExportsTable,
+      ExportRow,
+      $$ExportsTableFilterComposer,
+      $$ExportsTableOrderingComposer,
+      $$ExportsTableAnnotationComposer,
+      $$ExportsTableCreateCompanionBuilder,
+      $$ExportsTableUpdateCompanionBuilder,
+      (ExportRow, BaseReferences<_$AppDatabase, $ExportsTable, ExportRow>),
+      ExportRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12200,4 +16045,10 @@ class $AppDatabaseManager {
       $$XrayFilesTableTableManager(_db, _db.xrayFiles);
   $$AuditLogTableTableManager get auditLog =>
       $$AuditLogTableTableManager(_db, _db.auditLog);
+  $$LabResultsTableTableManager get labResults =>
+      $$LabResultsTableTableManager(_db, _db.labResults);
+  $$FinalClassificationsTableTableManager get finalClassifications =>
+      $$FinalClassificationsTableTableManager(_db, _db.finalClassifications);
+  $$ExportsTableTableManager get exports =>
+      $$ExportsTableTableManager(_db, _db.exports);
 }

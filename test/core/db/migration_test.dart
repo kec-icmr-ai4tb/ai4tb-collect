@@ -5,9 +5,12 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The Stage 2 database (schema version 1) and the Stage 3 one (version 2), as created on the phone.
+/// The databases of Stage 2 (schema version 1), Stage 3 (version 2) and Stage 4a (version 3).
 final _v1 = File('test/core/db/schema_v1.sql').readAsStringSync();
 final _v2 = File('test/core/db/schema_v2.sql').readAsStringSync();
+final _v3 = File('test/core/db/schema_v3.sql').readAsStringSync();
+
+const _current = 4;
 
 /// Opens an old database holding [rows], which the app then upgrades.
 AppDatabase _open(String schema, int version, List<String> rows) {
@@ -45,7 +48,7 @@ void main() {
     expect(await db.select(db.audioAttempts).get(), isEmpty);
     expect(await db.select(db.xrayFiles).get(), isEmpty);
     expect(await db.select(db.auditLog).get(), isEmpty);
-    expect(await _version(db), 3);
+    expect(await _version(db), _current);
     await db.close();
   });
 
@@ -65,7 +68,27 @@ void main() {
     expect((await db.select(db.visits).getSingle()).completedAt, isNotNull);
     expect((await db.select(db.identifiers).getSingle()).value, 'OPD-1');
     expect(await db.select(db.auditLog).get(), isEmpty);
-    expect(await _version(db), 3);
+    expect(await _version(db), _current);
+    await db.close();
+  });
+
+  test('a Stage 4a database is upgraded: exclusion and change history kept, lab and export tables added', () async {
+    final db = _open(_v3, 3, [
+      "INSERT INTO participants VALUES ('TEST-HUB-0001', 'HUB', 1, 'A', 1, 'DEV', '2026-11-16T03:00:00.000Z', 1, "
+          "'duplicate', '2026-11-17T03:00:00.000Z', 'DEV')",
+      "INSERT INTO audit_log VALUES ('a1', '2026-11-17T03:00:00.000Z', 'participant_excluded', 'TEST-HUB-0001', NULL, "
+          "NULL, 'included', 'excluded', NULL, 'duplicate', NULL, 'DEV', 'd', '1.0.0+1', 1)",
+    ]);
+
+    final participant = await db.select(db.participants).getSingle();
+    expect(participant.excluded, isTrue);
+    expect(participant.excludedReason, 'duplicate');
+    expect(participant.exportedAt, isNull);
+    expect((await db.select(db.auditLog).getSingle()).action, 'participant_excluded');
+    expect(await db.select(db.labResults).get(), isEmpty);
+    expect(await db.select(db.finalClassifications).get(), isEmpty);
+    expect(await db.select(db.exports).get(), isEmpty);
+    expect(await _version(db), _current);
     await db.close();
   });
 }

@@ -15,6 +15,13 @@ abstract final class AuditActions {
   static const recordingStatus = 'recording_status';
   static const xrayAdded = 'xray_added';
   static const xraySetAside = 'xray_set_aside';
+  static const labAdded = 'lab_added';
+  static const labAmended = 'lab_amended';
+  static const labSetAside = 'lab_set_aside';
+  static const classificationAdded = 'classification_added';
+  static const classificationAmended = 'classification_amended';
+
+  static const labActions = {labAdded, labAmended, labSetAside, classificationAdded, classificationAmended};
 }
 
 /// Why a finished visit is being changed. Stored as codes; the text comes from the translation files.
@@ -26,6 +33,14 @@ abstract final class AmendReasons {
   static const other = 'other';
 
   static const all = [entryMistake, newInformation, checkedRecords, recordingNeeded, other];
+
+  /// For lab results and the final classification (no recordings there).
+  static const forLabs = [entryMistake, newInformation, checkedRecords, other];
+}
+
+/// The "reason" logged when something is entered for the first time (no change, so no real reason).
+abstract final class EntryReasons {
+  static const firstEntry = 'first_entry';
 }
 
 abstract final class ExcludeReasons {

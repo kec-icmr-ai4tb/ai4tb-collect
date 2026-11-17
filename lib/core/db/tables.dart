@@ -25,6 +25,9 @@ class Participants extends Table {
   DateTimeColumn get excludedAt => dateTime().nullable()();
   TextColumn get excludedBy => text().nullable()();
 
+  /// When the participant was last included in an export file.
+  DateTimeColumn get exportedAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {studyId};
 }
@@ -238,6 +241,85 @@ class AuditLog extends Table {
   TextColumn get deviceId => text()();
   TextColumn get appVersion => text()();
   BoolColumn get isTest => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One lab test for a participant, entered after the visit. Answers come from the lab form
+/// and are stored as JSON (question key → stored code). Rows are never deleted for real
+/// participants; a wrong entry is set aside (`rejected`) with a reason.
+@DataClassName('LabResultRow')
+class LabResults extends Table {
+  @override
+  String get tableName => 'lab_results';
+
+  TextColumn get id => text()();
+  TextColumn get studyId => text().references(Participants, #studyId)();
+  IntColumn get testNumber => integer()();
+  TextColumn get formId => text()();
+  TextColumn get formVersion => text()();
+  TextColumn get answers => text()();
+
+  /// `kept` or `rejected`.
+  TextColumn get status => text()();
+  TextColumn get statusReason => text().nullable()();
+  DateTimeColumn get statusChangedAt => dateTime().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get createdBy => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  TextColumn get deviceId => text()();
+  TextColumn get appVersion => text()();
+  BoolColumn get isTest => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// The radiologist's X-ray reading and the study doctor's final classification:
+/// one row per participant, answers from the lab form as JSON.
+@DataClassName('ClassificationRow')
+class FinalClassifications extends Table {
+  @override
+  String get tableName => 'final_classification';
+
+  TextColumn get studyId => text().references(Participants, #studyId)();
+  TextColumn get formId => text()();
+  TextColumn get formVersion => text()();
+  TextColumn get answers => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get createdBy => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  TextColumn get updatedBy => text()();
+  TextColumn get deviceId => text()();
+  TextColumn get appVersion => text()();
+  BoolColumn get isTest => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {studyId};
+}
+
+/// Every export file made on this phone.
+@DataClassName('ExportRow')
+class Exports extends Table {
+  @override
+  String get tableName => 'exports';
+
+  TextColumn get id => text()();
+  TextColumn get fileName => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get createdBy => text()();
+  TextColumn get deviceId => text()();
+  TextColumn get appVersion => text()();
+  BoolColumn get isTest => boolean()();
+  IntColumn get participantCount => integer()();
+  BoolColumn get includesXray => boolean()();
+  IntColumn get sizeBytes => integer()();
+  TextColumn get sha256 => text()();
+
+  /// Problems found while exporting (JSON list), e.g. a file whose checksum no longer matches.
+  TextColumn get problems => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

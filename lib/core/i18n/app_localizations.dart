@@ -1867,6 +1867,437 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set aside'**
   String get statusSetAside;
+
+  /// No description provided for @saveError.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ This could not be saved. Please tell the developer. ({error})'**
+  String saveError(String error);
+
+  /// No description provided for @reasonFirstEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'First entry'**
+  String get reasonFirstEntry;
+
+  /// No description provided for @homeLabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add lab results'**
+  String get homeLabs;
+
+  /// No description provided for @homeExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export dataset'**
+  String get homeExport;
+
+  /// No description provided for @homeNotExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet exported'**
+  String get homeNotExported;
+
+  /// No description provided for @labPendingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab results pending'**
+  String get labPendingBadge;
+
+  /// No description provided for @labClassifiedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Final classification: {value}'**
+  String labClassifiedLine(String value);
+
+  /// No description provided for @labTestCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lab test} other{{count} lab tests}}'**
+  String labTestCount(int count);
+
+  /// No description provided for @labOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab results'**
+  String get labOpen;
+
+  /// No description provided for @labTestHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab test {number}: {name}'**
+  String labTestHeading(String number, String name);
+
+  /// No description provided for @labsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab results'**
+  String get labsTitle;
+
+  /// No description provided for @labsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No finished visits yet. Lab results can be added once a visit is finished.'**
+  String get labsEmpty;
+
+  /// No description provided for @labsNonePending.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is waiting for lab results. Tap All to see everyone.'**
+  String get labsNonePending;
+
+  /// No description provided for @labsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 participant} other{{count} participants}}'**
+  String labsCount(int count);
+
+  /// No description provided for @labAmendReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you changing this?'**
+  String get labAmendReasonTitle;
+
+  /// No description provided for @labSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get labSaved;
+
+  /// No description provided for @labSetAsideReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why should this lab test be set aside?'**
+  String get labSetAsideReasonTitle;
+
+  /// No description provided for @labSetAsideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set aside lab test {number}?'**
+  String labSetAsideTitle(String number);
+
+  /// No description provided for @labSetAsideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on the phone, marked as set aside, with your reason. It is no longer used as a result.'**
+  String get labSetAsideBody;
+
+  /// No description provided for @labNeedsFinishedVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab results can be added only after the participant\'s visit is finished.'**
+  String get labNeedsFinishedVisit;
+
+  /// No description provided for @labOpenRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the visit record'**
+  String get labOpenRecord;
+
+  /// No description provided for @labClassificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray reading and final classification'**
+  String get labClassificationTitle;
+
+  /// No description provided for @labNoClassification.
+  ///
+  /// In en, this message translates to:
+  /// **'No final classification yet. The lab results stay pending until it is entered.'**
+  String get labNoClassification;
+
+  /// No description provided for @labEnterClassification.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter X-ray reading and final classification'**
+  String get labEnterClassification;
+
+  /// No description provided for @labEnteredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {time} · {operator}'**
+  String labEnteredBy(String time, String operator);
+
+  /// No description provided for @labTestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab tests'**
+  String get labTestsTitle;
+
+  /// No description provided for @labTestsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lab tests entered yet.'**
+  String get labTestsEmpty;
+
+  /// No description provided for @labAddTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a lab test'**
+  String get labAddTest;
+
+  /// No description provided for @labHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing entered yet.'**
+  String get labHistoryEmpty;
+
+  /// No description provided for @labNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This lab entry could not be found. Go back and open it again.'**
+  String get labNotFound;
+
+  /// No description provided for @labSaveNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this entry?'**
+  String get labSaveNewTitle;
+
+  /// No description provided for @labSaveNewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'After saving, any change needs a reason and is kept in the change history.'**
+  String get labSaveNewBody;
+
+  /// No description provided for @labSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get labSave;
+
+  /// No description provided for @labNewTest.
+  ///
+  /// In en, this message translates to:
+  /// **'New lab test'**
+  String get labNewTest;
+
+  /// No description provided for @labChangeTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Change lab test'**
+  String get labChangeTest;
+
+  /// No description provided for @labReasonWrongParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered for the wrong participant'**
+  String get labReasonWrongParticipant;
+
+  /// No description provided for @labReasonEnteredTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'The same test was entered twice'**
+  String get labReasonEnteredTwice;
+
+  /// No description provided for @historyLabAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab test {number} added: {test}'**
+  String historyLabAdded(String number, String test);
+
+  /// No description provided for @historyLabAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab test {number} · {label}: {before} → {after}'**
+  String historyLabAnswer(
+    String number,
+    String label,
+    String before,
+    String after,
+  );
+
+  /// No description provided for @historyLabSetAside.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab test {number} set aside'**
+  String historyLabSetAside(String number);
+
+  /// No description provided for @historyClassificationAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Final classification entered: {value}'**
+  String historyClassificationAdded(String value);
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export dataset'**
+  String get exportTitle;
+
+  /// No description provided for @exportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes one ZIP file with every finished visit (answers, cough recordings, X-rays and lab results), ready to copy to a computer. Names, phone numbers and hospital numbers are never included. Nothing is deleted from the phone.'**
+  String get exportIntro;
+
+  /// No description provided for @exportWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Which data?'**
+  String get exportWhich;
+
+  /// No description provided for @exportStudyData.
+  ///
+  /// In en, this message translates to:
+  /// **'Study data ({count})'**
+  String exportStudyData(String count);
+
+  /// No description provided for @exportTestData.
+  ///
+  /// In en, this message translates to:
+  /// **'Test data ({count})'**
+  String exportTestData(String count);
+
+  /// No description provided for @exportNoStudyData.
+  ///
+  /// In en, this message translates to:
+  /// **'No study data yet: everything on this phone is test data. Choose Test data to try the export.'**
+  String get exportNoStudyData;
+
+  /// No description provided for @exportNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to export yet: no visit has been finished.'**
+  String get exportNothing;
+
+  /// No description provided for @exportWillInclude.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 participant with a finished visit will be exported.} other{{count} participants with a finished visit will be exported.}}'**
+  String exportWillInclude(int count);
+
+  /// No description provided for @exportExcludedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of them are excluded: they are exported too, marked as excluded.'**
+  String exportExcludedNote(String count);
+
+  /// No description provided for @exportUnfinishedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unfinished visits are not included.'**
+  String exportUnfinishedNote(String count);
+
+  /// No description provided for @exportTestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Test data goes into a separate file whose name starts with TEST_.'**
+  String get exportTestNote;
+
+  /// No description provided for @exportIncludeXray.
+  ///
+  /// In en, this message translates to:
+  /// **'Include X-ray files'**
+  String get exportIncludeXray;
+
+  /// No description provided for @exportXrayWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray files may show the patient\'s name. They are marked \"may contain identifiers\" in the export.'**
+  String get exportXrayWarning;
+
+  /// No description provided for @exportCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create export file'**
+  String get exportCreate;
+
+  /// No description provided for @exportWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating the export file… Please keep the app open.'**
+  String get exportWorking;
+
+  /// No description provided for @exportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Export file ready'**
+  String get exportDone;
+
+  /// No description provided for @exportSummaryLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{participants} participants · {files} files · {size}'**
+  String exportSummaryLine(String participants, String files, String size);
+
+  /// No description provided for @exportAudioWithheld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} participants did not agree to storing audio: their recordings were left out.'**
+  String exportAudioWithheld(String count);
+
+  /// No description provided for @exportProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} problems found (also listed in export_info.json):'**
+  String exportProblems(String count);
+
+  /// No description provided for @exportProblemMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'File missing on the phone: {file}'**
+  String exportProblemMissing(String file);
+
+  /// No description provided for @exportProblemChecksum.
+  ///
+  /// In en, this message translates to:
+  /// **'File changed since it was saved (checksum differs): {file}'**
+  String exportProblemChecksum(String file);
+
+  /// No description provided for @exportSaveDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Downloads (for USB)'**
+  String get exportSaveDownloads;
+
+  /// No description provided for @exportSavedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {path}'**
+  String exportSavedTo(String path);
+
+  /// No description provided for @exportUsbHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To copy to a computer by USB: tap Save to Downloads, connect the phone, and open the Download/AI4TB folder. Or tap Share to send it.'**
+  String get exportUsbHint;
+
+  /// No description provided for @exportShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Share and choose Files or Drive to save it, or send it to a computer.'**
+  String get exportShareHint;
+
+  /// No description provided for @exportHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier exports'**
+  String get exportHistoryTitle;
+
+  /// No description provided for @exportHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No exports made yet.'**
+  String get exportHistoryEmpty;
+
+  /// No description provided for @exportHistoryLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} participants · {size} · by {operator}'**
+  String exportHistoryLine(String count, String size, String operator);
+
+  /// No description provided for @exportHadProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems were found in this export'**
+  String get exportHadProblems;
+
+  /// No description provided for @exportFileGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is no longer on the phone.'**
+  String get exportFileGone;
 }
 
 class _AppLocalizationsDelegate

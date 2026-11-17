@@ -1,6 +1,6 @@
 {
   "formId": "visit",
-  "version": "1.1.0-draft",
+  "version": "1.1.1-draft",
   "draft": true,
   "notes": "Draft built from APP_BRIEF sections 5-7. Needs clinician review of questions and choices, and native-speaker review of the Tamil, before it is frozen as v1. Temperature unit (°F) and the single socioeconomic question are placeholders to confirm.",
   "steps": [
@@ -107,6 +107,7 @@
         {
           "key": "consent_audio_storage",
           "type": "yes_no",
+          "role": "consent_audio",
           "required": true,
           "showIf": {"field": "consent_written", "equals": "yes"},
           "label": {"en": "Agrees to storing the cough recording?", "ta": "இருமல் ஒலிப்பதிவைச் சேமிக்க ஒப்புதல் உண்டா?"}

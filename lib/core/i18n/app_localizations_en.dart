@@ -1053,4 +1053,302 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusSetAside => 'Set aside';
+
+  @override
+  String saveError(String error) {
+    return '✕ This could not be saved. Please tell the developer. ($error)';
+  }
+
+  @override
+  String get reasonFirstEntry => 'First entry';
+
+  @override
+  String get homeLabs => 'Add lab results';
+
+  @override
+  String get homeExport => 'Export dataset';
+
+  @override
+  String get homeNotExported => 'Not yet exported';
+
+  @override
+  String get labPendingBadge => 'Lab results pending';
+
+  @override
+  String labClassifiedLine(String value) {
+    return 'Final classification: $value';
+  }
+
+  @override
+  String labTestCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lab tests',
+      one: '1 lab test',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get labOpen => 'Lab results';
+
+  @override
+  String labTestHeading(String number, String name) {
+    return 'Lab test $number: $name';
+  }
+
+  @override
+  String get labsTitle => 'Lab results';
+
+  @override
+  String get labsEmpty =>
+      'No finished visits yet. Lab results can be added once a visit is finished.';
+
+  @override
+  String get labsNonePending =>
+      'No one is waiting for lab results. Tap All to see everyone.';
+
+  @override
+  String labsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get labAmendReasonTitle => 'Why are you changing this?';
+
+  @override
+  String get labSaved => 'Saved.';
+
+  @override
+  String get labSetAsideReasonTitle => 'Why should this lab test be set aside?';
+
+  @override
+  String labSetAsideTitle(String number) {
+    return 'Set aside lab test $number?';
+  }
+
+  @override
+  String get labSetAsideBody =>
+      'It stays on the phone, marked as set aside, with your reason. It is no longer used as a result.';
+
+  @override
+  String get labNeedsFinishedVisit =>
+      'Lab results can be added only after the participant\'s visit is finished.';
+
+  @override
+  String get labOpenRecord => 'Open the visit record';
+
+  @override
+  String get labClassificationTitle => 'X-ray reading and final classification';
+
+  @override
+  String get labNoClassification =>
+      'No final classification yet. The lab results stay pending until it is entered.';
+
+  @override
+  String get labEnterClassification =>
+      'Enter X-ray reading and final classification';
+
+  @override
+  String labEnteredBy(String time, String operator) {
+    return 'Saved $time · $operator';
+  }
+
+  @override
+  String get labTestsTitle => 'Lab tests';
+
+  @override
+  String get labTestsEmpty => 'No lab tests entered yet.';
+
+  @override
+  String get labAddTest => 'Add a lab test';
+
+  @override
+  String get labHistoryEmpty => 'Nothing entered yet.';
+
+  @override
+  String get labNotFound =>
+      'This lab entry could not be found. Go back and open it again.';
+
+  @override
+  String get labSaveNewTitle => 'Save this entry?';
+
+  @override
+  String get labSaveNewBody =>
+      'After saving, any change needs a reason and is kept in the change history.';
+
+  @override
+  String get labSave => 'Save';
+
+  @override
+  String get labNewTest => 'New lab test';
+
+  @override
+  String get labChangeTest => 'Change lab test';
+
+  @override
+  String get labReasonWrongParticipant => 'Entered for the wrong participant';
+
+  @override
+  String get labReasonEnteredTwice => 'The same test was entered twice';
+
+  @override
+  String historyLabAdded(String number, String test) {
+    return 'Lab test $number added: $test';
+  }
+
+  @override
+  String historyLabAnswer(
+    String number,
+    String label,
+    String before,
+    String after,
+  ) {
+    return 'Lab test $number · $label: $before → $after';
+  }
+
+  @override
+  String historyLabSetAside(String number) {
+    return 'Lab test $number set aside';
+  }
+
+  @override
+  String historyClassificationAdded(String value) {
+    return 'Final classification entered: $value';
+  }
+
+  @override
+  String get exportTitle => 'Export dataset';
+
+  @override
+  String get exportIntro =>
+      'Makes one ZIP file with every finished visit (answers, cough recordings, X-rays and lab results), ready to copy to a computer. Names, phone numbers and hospital numbers are never included. Nothing is deleted from the phone.';
+
+  @override
+  String get exportWhich => 'Which data?';
+
+  @override
+  String exportStudyData(String count) {
+    return 'Study data ($count)';
+  }
+
+  @override
+  String exportTestData(String count) {
+    return 'Test data ($count)';
+  }
+
+  @override
+  String get exportNoStudyData =>
+      'No study data yet: everything on this phone is test data. Choose Test data to try the export.';
+
+  @override
+  String get exportNothing =>
+      'Nothing to export yet: no visit has been finished.';
+
+  @override
+  String exportWillInclude(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants with a finished visit will be exported.',
+      one: '1 participant with a finished visit will be exported.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportExcludedNote(String count) {
+    return '$count of them are excluded: they are exported too, marked as excluded.';
+  }
+
+  @override
+  String exportUnfinishedNote(String count) {
+    return '$count unfinished visits are not included.';
+  }
+
+  @override
+  String get exportTestNote =>
+      'Test data goes into a separate file whose name starts with TEST_.';
+
+  @override
+  String get exportIncludeXray => 'Include X-ray files';
+
+  @override
+  String get exportXrayWarning =>
+      'X-ray files may show the patient\'s name. They are marked \"may contain identifiers\" in the export.';
+
+  @override
+  String get exportCreate => 'Create export file';
+
+  @override
+  String get exportWorking =>
+      'Creating the export file… Please keep the app open.';
+
+  @override
+  String get exportDone => 'Export file ready';
+
+  @override
+  String exportSummaryLine(String participants, String files, String size) {
+    return '$participants participants · $files files · $size';
+  }
+
+  @override
+  String exportAudioWithheld(String count) {
+    return '$count participants did not agree to storing audio: their recordings were left out.';
+  }
+
+  @override
+  String exportProblems(String count) {
+    return '$count problems found (also listed in export_info.json):';
+  }
+
+  @override
+  String exportProblemMissing(String file) {
+    return 'File missing on the phone: $file';
+  }
+
+  @override
+  String exportProblemChecksum(String file) {
+    return 'File changed since it was saved (checksum differs): $file';
+  }
+
+  @override
+  String get exportSaveDownloads => 'Save to Downloads (for USB)';
+
+  @override
+  String exportSavedTo(String path) {
+    return 'Saved: $path';
+  }
+
+  @override
+  String get exportUsbHint =>
+      'To copy to a computer by USB: tap Save to Downloads, connect the phone, and open the Download/AI4TB folder. Or tap Share to send it.';
+
+  @override
+  String get exportShareHint =>
+      'Tap Share and choose Files or Drive to save it, or send it to a computer.';
+
+  @override
+  String get exportHistoryTitle => 'Earlier exports';
+
+  @override
+  String get exportHistoryEmpty => 'No exports made yet.';
+
+  @override
+  String exportHistoryLine(String count, String size, String operator) {
+    return '$count participants · $size · by $operator';
+  }
+
+  @override
+  String get exportHadProblems => 'Problems were found in this export';
+
+  @override
+  String get exportFileGone => 'The file is no longer on the phone.';
 }

@@ -130,11 +130,23 @@ class Question {
 /// Tells the app a step has a special job, e.g. `registration` (study ID is made here).
 abstract final class StepRoles {
   static const registration = 'registration';
+
+  /// Lab form: filled once per lab test. The other lab form steps are filled once per participant.
+  static const labTest = 'lab_test';
 }
 
 abstract final class QuestionRoles {
   static const cohort = 'cohort';
   static const consentObtained = 'consent_obtained';
+
+  /// "yes" allows the cough recordings to be stored and exported.
+  static const consentAudio = 'consent_audio';
+
+  /// Lab form: which test this is (shown as the test's name).
+  static const labTestType = 'lab_test_type';
+
+  /// Lab form: until this is answered, the participant's lab results are "pending".
+  static const finalClassification = 'final_classification';
 
   /// X-ray step: "yes" means a file must be attached.
   static const xrayAvailable = 'xray_available';
@@ -205,6 +217,11 @@ class FormDefinition {
 
   int? get registrationStep {
     final i = steps.indexWhere((s) => s.role == StepRoles.registration);
+    return i < 0 ? null : i;
+  }
+
+  int? stepWithRole(String role) {
+    final i = steps.indexWhere((s) => s.role == role);
     return i < 0 ? null : i;
   }
 

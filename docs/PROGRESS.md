@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-17 (Stage 4a built and tested on the PC; phone check pending. Stage 3 phone checklist results still to come)
+Last updated: 2026-11-17 (all of Stage 4 built and tested on the PC; phone check pending, phone not available yet. Stage 3 phone checklist results still to come)
 
 ## Status
 
@@ -11,7 +11,7 @@ Last updated: 2026-11-17 (Stage 4a built and tested on the PC; phone check pendi
 | 1 | Project setup + cough recorder prototype | **Done**, tested on the phone 2026-11-14 |
 | 2 | Database, form engine, EN/TA switch, visit steps 1–7, auto-save, resume | **Done**, checked on the phone by Thiyagu 2026-11-16 |
 | 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Built**, all PC tests pass, installed on the phone 2026-11-16. Waiting for Thiyagu's phone check |
-| 4 | Records list, lab results, final classification, export ZIP | Split in three parts, each checked on the phone. **4a** (records, amend, exclude, audit log, add recording): **built**, all PC tests pass 2026-11-17, phone check pending. **4b** (labs + final classification), **4c** (export ZIP): not started |
+| 4 | Records list, lab results, final classification, export ZIP | **Built**, all PC tests pass 2026-11-17: **4a** records, amend, exclude, audit log, add recording; **4b** lab results + final classification; **4c** export ZIP + PC check tool. Thiyagu asked for all of Stage 4 to be finished before the phone install (phone not available). Phone check of 4a+4b+4c pending |
 | 5 | Workers + PIN, settings, device registration, test mode, auto-lock, encryption (audit log moved to 4a) | Not started |
 | 6 | Cloud upload, natural-cough mode | Not started |
 
@@ -76,8 +76,40 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
 - "Delete all test data" also removes test audit-log entries (real ones are never touched).
 - 114 tests in total (13 new): amend/identifier/cohort/exclude logging, no identifier values in the log, recording and X-ray logging, test-data delete keeps real log entries, records list summary, both database upgrades, and 2 end-to-end screen tests (finish → Records → amend age and phone → exclude → filters/search; add a new cough recording to a finished visit).
 
+### Stage 4b (lab results, X-ray reading, final classification)
+- **Lab form file** [lab_form_v1.json](../assets/forms/lab_form_v1.json) (form `labs`, version `1.0.0-draft`), same format and checks as the visit form. Step 1 "Lab test" is filled once per test: test (CBNAAT/GeneXpert, TrueNat, ZN smear, fluorescent smear, culture LJ, culture MGIT, other), sample (sputum spot / early morning, induced sputum, BAL, other), sample date, result (MTB detected / not detected / invalid / error / not ready yet), culture result (positive MTB / positive NTM / negative / contaminated / not ready yet), rifampicin resistance (NAAT only, once there is a result), smear grade (smears only), result date (only once there is a result), notes. Steps 2–3 are filled once per participant: radiologist's X-ray reading (normal / abnormal suggests TB / abnormal other / not read, + date), final classification (confirmed pulmonary TB / clinically diagnosed TB / not TB + what instead / indeterminate), date, notes.
+- The visit form is now `1.1.1-draft`: the only change is a `role` on the audio consent question, so the export finds it from the form file.
+- **Database schema v4** (upgrade from v1, v2 and v3 tested; [schema_v3.sql](../test/core/db/schema_v3.sql) is the 4a layout): `lab_results` (one row per test, answers as JSON with the form version, status kept / set aside + reason), `final_classification` (one row per participant), `exports`, and `participants.exported_at`.
+- **Home:** new count tiles "Lab results pending" and "Not yet exported", new buttons "Add lab results" and "Export dataset".
+- **Lab results list** (Home → Add lab results): everyone with a finished visit, "Lab results pending" first (filter Pending / All), search by study ID or number, badge with the final classification once entered.
+- **Participant lab screen:** final classification card (or "Enter X-ray reading and final classification"), lab test cards (Amend, Set aside), "Add a lab test", link to the visit record, change history of lab entries only.
+- **Entering:** the first entry is saved after a short confirmation and logged as "First entry". Any later change needs a reason (wrong answer / new information / corrected from records / other); the confirmation lists every old → new, and each change goes in the audit log. A wrong lab test is **set aside** with a reason (entered for the wrong participant / entered twice / other), never deleted. Optional answers left empty are stored as `not_answered`; answers to questions that are not shown are not stored.
+- **Pending:** a participant shows "Lab results pending" (records list, record screen, Home count) until the final classification is entered. Excluded participants are not counted as pending.
+- Records list: "Lab results pending" badge and filter, number of lab tests. Record screen: lab box with the classification and a "Lab results" button. The filter chips now wrap onto two lines (6 filters did not fit in one row).
+- Lab entries can only be added once the visit is finished. "Delete all test data" also removes test lab entries.
+
+### Stage 4c (export ZIP)
+- **Export screen** (Home → Export dataset): choose Study data or Test data (with counts; test data is chosen automatically while there is no study data), "Include X-ray files" switch (on by default, with the warning that X-rays may show the name), what will be included (finished visits; excluded ones marked; unfinished visits not included), "Create export file", then **Save to Downloads (for USB)** and **Share**. Earlier exports are listed with date, size, count and the same buttons.
+- **Export ZIP** ([dataset_exporter.dart](../lib/core/export/dataset_exporter.dart)), structure as in APP_BRIEF §10: folder `export_<site>_<date>` (`TEST_export_…` for test data, in its own file), zip file `<folder>_<HHmmss>.zip`:
+  - `manifest.csv`: one row per participant with a finished visit: study ID, site, test flag, excluded + reason, visit context (operator, phone, Android, app and form versions, start and finish times), every visit question by its form key (no identifiers), cough summary (file, status, quality, coughs, levels, audio source), X-ray files, lab test count, lab status (pending / classified), X-ray reading and final classification, number of changes after finishing.
+  - `lab_results.csv`: one row per lab test, set-aside ones included and marked.
+  - `data_dictionary.csv`: every column of both CSVs: label EN + TA, type, allowed values with their meaning, unit, form and version.
+  - `participants/<StudyID>/visit.json` (participant, visit context, consent record, every answer with its form version and times, recordings with all their details, X-ray files, change history), `labs.json`, `cough/*.wav`, `xray/*`.
+  - `checksums.sha256` (works with `sha256sum -c`), `export_info.json` (who, when, which phone, app and form versions, counts, problems), `README.txt`.
+  - Codes are kept apart: `no`, `dont_know`, `not_answered` (optional question left empty) and `not_applicable` (question not shown). Lab follow-up columns are empty while lab status is pending.
+- **Never in an export:** the identifiers table is never read. Tests put names/numbers in it and search every byte of every exported file for them.
+- **Audio** only when the participant agreed to storing audio; then every recording of the visit (set-aside ones too, marked in visit.json). Without consent: no WAV files and no recording details.
+- **X-rays:** kept files only (set-aside ones may belong to someone else), copied byte for byte, marked `may_contain_identifiers`.
+- **Checks while exporting:** every recording and X-ray is re-hashed and compared with the SHA-256 stored when it was saved. A changed or missing file is listed as a problem on screen, in `export_info.json` and in the export history.
+- Files are stored in the ZIP as they are (not compressed), so WAVs and X-rays come out byte for byte. The heavy work (checksums, ZIP) runs in the background, so the screen does not freeze. A half-made ZIP never gets its final name.
+- Exported participants get the export date ("Not yet exported" on Home counts the others). Nothing is deleted from the phone.
+- **Save to Downloads** copies the ZIP to the phone's `Download/AI4TB/` folder (Android 10 and newer, no permission needed), where a PC sees it over USB. Small native part: [FileSaver.kt](../android/app/src/main/kotlin/icmr/ai4tb/app/FileSaver.kt).
+- "Delete all test data" also deletes test export files (`TEST_…zip`) and their history rows.
+- **PC tools:** `dart run tool/verify_export.dart <export.zip>` checks the layout, every checksum, every WAV header (44,100 Hz / 16-bit / mono PCM, size matches header), every column against the data dictionary, no identifier columns, counts, and that test and study data are not mixed. `dart run tool/pull_exports.dart` copies the ZIPs from the phone by USB (debug builds) and checks each one. Checked on the PC: a sample export passes the tool, opens with Windows' own unzip, and passes `sha256sum -c`.
+- 134 tests in total (20 new): lab form rules, lab entry/change/set-aside/classification logging, pending count, test-data delete (labs and exports), 4a → 4b database upgrade, the export (layout, byte-for-byte media, no identifiers, audio only with consent, set-aside X-rays left out, test vs study data, X-rays optional, changed/missing files reported, CSV quoting), the check tool catching a changed file, and 2 end-to-end screen tests (lab test → amend → final classification → history; export → save to Downloads → ZIP passes the check).
+
 ## In progress
-Stage 4a phone check (install after Thiyagu's OK). Stage 3 phone checklist results are also still to come.
+Phone check of all of Stage 4 (install after Thiyagu's OK, when the phone is available; the database upgrades from v3 to v4). Stage 3 phone checklist results are also still to come.
 
 ## Known issues
 - **Recording levels are low** with the raw microphone (cough peaks around −30 to −38 dBFS; quiet room around −65 to −71 dBFS by the frame measure). The quality-check limits in `QualityLimits` are a draft from three test files and must be tuned on real participant coughs. Soft coughs currently fail as "fewer than 3 coughs"; after 3 attempts the worker can use a flagged recording.
@@ -88,6 +120,12 @@ Stage 4a phone check (install after Thiyagu's OK). Stage 3 phone checklist resul
 - An ended visit (e.g. consent = No) can't be reopened or amended from Records; it is only viewed.
 - When the app is opened from the PC (`adb shell monkey`), Flutter logs "Intent verification failed … will be IGNORED in release builds". Harmless for debug builds; check the launch behaviour before making the first release build (see Flutter's "stricter Android entrypoint intent verification" note).
 - Stage 3 was installed on the phone on 2026-11-16 over the Stage 2 app; the database upgraded to v2 with all data and the `PROTO_` recordings kept. A copy of the phone's database from before the update was saved on the PC (scratchpad, temporary).
+- **The lab form is a draft** (tests, choices, the final classification categories; APP_BRIEF §16.6). The form engine cannot compare two dates, so "result date not before sample date" is not checked. One form version is stored per lab test (not per answer).
+- **X-ray files in the export may show the patient's name** (DICOM tags or the image). They are marked, and the export can leave them out; de-identification is still to be agreed with the PI (APP_BRIEF §7, §16.5).
+- A copy saved to Downloads is in shared phone storage, where other apps can read it. Delete it from Download/AI4TB after copying it to the PC. "Delete all test data" does not touch Downloads.
+- Save to Downloads needs Android 10 or newer; older phones only get Share.
+- Every export is a full snapshot of all finished visits. "Not yet exported" counts participants that are in no export; a change made after an export does not mark the participant as "changed since export".
+- The data-dictionary descriptions of app-made columns (e.g. `cough_status`) are English only; question labels have EN and TA.
 - **Tamil text is an unreviewed draft.** It needs a native Tamil-speaking clinician or staff member (APP_BRIEF §12).
 - **The visit form is a draft.** Questions, choices and limits came from APP_BRIEF §5 and need clinician review. Temperature is in °F and socioeconomic status is one placeholder question (lower / middle / upper / don't know), both chosen by Thiyagu for now.
 - **Everything entered now is test data.** Until Settings/device registration (Stage 5) exists, the site is `HUB`, the operator is `DEV`, and all participants are flagged test with IDs `TEST-HUB-0001`, …
@@ -121,6 +159,11 @@ Stage 4a phone check (install after Thiyagu's OK). Stage 3 phone checklist resul
 - The generated database code `lib/core/db/app_database.g.dart` is committed. After changing `tables.dart`, run `dart run build_runner build`.
 - Riverpod's automatic retry is turned off (`ProviderScope(retry: …)`), so errors show at once.
 - Widget tests close the app at the end (`_close(t)`, also registered with `addTearDown`), so drift's live queries can finish closing. Without it a test fails with "pending timers", and after a failed test the rest hang.
+- **Labs (4b):** the lab questions live in their own versioned form file. The step with role `lab_test` is filled once per test, the other steps once per participant. Answers are stored as JSON per test / per participant. The first entry needs no reason (logged as `first_entry`); every later change needs one. Wrong tests are set aside, never deleted. "Pending" = finished visit, not excluded, no final classification.
+- **Export (4c):** only participants with a finished visit (the latest finished one); unfinished visits are not exported (ended ones never get a study ID). Audio only with audio consent (found by the form role `consent_audio`), and then all recordings, including set-aside ones. Kept X-rays only. Files stored uncompressed in the ZIP. CSVs are UTF-8 with a byte-order mark (Excel shows Tamil correctly; Python: `utf-8-sig`). Test data always goes to a separate `TEST_` file.
+- Background isolates are started from top-level functions (`_hashInBackground`, `_zipInBackground`). A closure inside the exporter would try to send the database connection to the isolate and fail.
+- The export formats dates by hand, not with `intl`'s `DateFormat`, which needs locale data that plain Dart tests and the PC tool don't load.
+- `lib/core/export/export_check.dart` and `export_files.dart` must stay pure Dart (no Flutter imports), because `tool/verify_export.dart` runs with plain `dart run`.
 
 ## Dev environment notes
 - Gradle needs IPv4 on this PC: `-Djava.net.preferIPv4Stack=true` is set in `android/gradle.properties`. Without it, downloads time out.
@@ -128,4 +171,4 @@ Stage 4a phone check (install after Thiyagu's OK). Stage 3 phone checklist resul
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-Install Stage 4a on the phone (after Thiyagu's OK; the database upgrades from v2 to v3) and go through the 4a checklist. Thiyagu also reports the Stage 3 checklist results; fix anything that fails. Then, after the go-ahead, Stage 4b: lab results (versioned lab form JSON), radiologist X-ray read, final classification, "Lab results pending" on records and a count on Home.
+When the phone is available and Thiyagu says OK: install with `flutter run` (the database upgrades from v3 to v4 and keeps all data), then Thiyagu goes through the Stage 4 checklist (4a, 4b, 4c), makes a test export, copies it to the PC and runs `dart run tool/verify_export.dart <zip>`. Thiyagu also reports the Stage 3 checklist results; fix anything that fails. After the go-ahead: Stage 5 (workers + PIN, settings, device registration, test mode, auto-lock, encryption).

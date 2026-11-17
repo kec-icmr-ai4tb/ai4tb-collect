@@ -4,15 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Where recordings and X-ray files live (app-private storage).
+/// Where recordings, X-ray files and export files live (app-private storage).
 class MediaDirs {
-  const MediaDirs({required this.recordings, required this.xray});
+  const MediaDirs({required this.recordings, required this.xray, required this.exports});
 
-  factory MediaDirs.under(String root) =>
-      MediaDirs(recordings: Directory(p.join(root, 'recordings')), xray: Directory(p.join(root, 'xray')));
+  factory MediaDirs.under(String root) => MediaDirs(
+    recordings: Directory(p.join(root, 'recordings')),
+    xray: Directory(p.join(root, 'xray')),
+    exports: Directory(p.join(root, 'exports')),
+  );
 
   final Directory recordings;
   final Directory xray;
+  final Directory exports;
 }
 
 final mediaDirsProvider = FutureProvider<MediaDirs>(

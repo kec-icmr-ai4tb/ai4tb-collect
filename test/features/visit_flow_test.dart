@@ -9,11 +9,14 @@ import 'package:ai4tb_collect/core/db/audio_repository.dart';
 import 'package:ai4tb_collect/core/db/db_providers.dart';
 import 'package:ai4tb_collect/core/db/settings_store.dart';
 import 'package:ai4tb_collect/core/db/visit_repository.dart';
+import 'package:ai4tb_collect/core/export/export_check.dart';
 import 'package:ai4tb_collect/core/forms/form_definition.dart';
 import 'package:ai4tb_collect/core/forms/form_providers.dart';
 import 'package:ai4tb_collect/core/i18n/locale_controller.dart';
+import 'package:ai4tb_collect/core/storage/download_saver.dart';
 import 'package:ai4tb_collect/core/storage/media_dirs.dart';
 import 'package:ai4tb_collect/features/xray/xray_section.dart';
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,9 +43,48 @@ Widget _app(AppDatabase db, {List<int> Function(double)? samples}) => ProviderSc
     nativeRecorderProvider.overrideWithValue(FakeRecorder(samples ?? goodCoughs)),
     micAccessProvider.overrideWithValue(const FakeMic()),
     xrayPickerProvider.overrideWithValue(FakeXrayPicker(_xraySource)),
+    labFormProvider.overrideWith((ref) async => _labForm),
+    downloadSaverProvider.overrideWithValue(_downloads),
   ],
   child: const Ai4tbApp(),
 );
+
+final _labForm = FormDefinition.parse(File(labFormAsset).readAsStringSync());
+late _FakeDownloads _downloads;
+
+class _FakeDownloads implements DownloadSaver {
+  final saved = <String>[];
+
+  @override
+  Future<bool> available() async => true;
+
+  @override
+  Future<String> save(File file, {String mimeType = 'application/zip'}) async {
+    saved.add(file.path);
+    return 'Download/AI4TB/${p.basename(file.path)}';
+  }
+}
+
+/// Waits for work that runs outside the test's fake clock (files, background isolates).
+Future<void> _waitFor(WidgetTester t, Finder finder) async {
+  for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
+  await t.pumpAndSettle();
+}
+
+Future<void> _pickToday(WidgetTester t, String key) async {
+  await t.tap(_in(key, find.text('Choose date')));
+  await t.pumpAndSettle();
+  await _tap(t, 'OK');
+}
+
+Future<void> _saveEntry(WidgetTester t) async {
+  await _tap(t, 'Save');
+  await t.tap(_inDialog('Save'));
+  await t.pumpAndSettle();
+}
 
 Finder _in(String questionKey, Finder matching) =>
     find.descendant(of: find.byKey(ValueKey(questionKey)), matching: matching);
@@ -224,6 +266,7 @@ void main() {
 
   setUp(() {
     db = memoryDatabase();
+    _downloads = _FakeDownloads();
     _media = Directory.systemTemp.createTempSync('ai4tb_media');
     _xraySource = File(p.join(_media.path, 'picked_scan.dcm'))
       ..writeAsBytesSync(List<int>.generate(5000, (i) => (i * 7) % 256));
@@ -676,6 +719,95 @@ void main() {
     expect(log, hasLength(3));
     expect(log.every((e) => e.reason == 'recording_needed'), isTrue);
     expect((await _onlyVisit(db)).status, VisitStatus.completed);
+    await _close(t);
+  });
+
+  testWidgets('lab results: a test and the final classification are entered, changed with a reason, and logged', (t) async {
+    await _finishVisit(t, db);
+    await _tap(t, 'Add lab results');
+    expect(find.text('1 participant'), findsOneWidget);
+    await _tap(t, 'TEST-HUB-0001');
+    expect(find.textContaining('No final classification yet'), findsOneWidget);
+
+    await _tap(t, 'Add a lab test');
+    expect(find.text('New lab test'), findsOneWidget);
+    await _choose(t, 'lab_test_type', 'CBNAAT / GeneXpert');
+    await _choose(t, 'lab_sample_type', 'Sputum – spot');
+    await _pickToday(t, 'lab_sample_date');
+    await _choose(t, 'lab_result', 'Result not ready yet');
+    expect(find.byKey(const ValueKey('lab_rif_resistance')), findsNothing);
+    expect(find.byKey(const ValueKey('lab_result_date')), findsNothing);
+    await _saveEntry(t);
+    expect(find.text('Saved.'), findsOneWidget);
+    expect(find.text('Lab test 1: CBNAAT / GeneXpert'), findsOneWidget);
+
+    await _tap(t, 'Amend');
+    await _tap(t, 'The participant or family gave new information');
+    expect(find.text('Reason: The participant or family gave new information'), findsOneWidget);
+    await _choose(t, 'lab_result', 'MTB detected');
+    await _choose(t, 'lab_rif_resistance', 'Not detected');
+    await _pickToday(t, 'lab_result_date');
+    await _tap(t, 'Save');
+    expect(_inDialog('Result: Result not ready yet → MTB detected'), findsOneWidget);
+    await t.tap(_inDialog('Save'));
+    await t.pumpAndSettle();
+
+    await _tap(t, 'Enter X-ray reading and final classification');
+    await _choose(t, 'xray_read', 'Not read (or no X-ray)');
+    await _choose(t, 'final_classification', 'Confirmed pulmonary TB');
+    await _pickToday(t, 'final_date');
+    await _saveEntry(t);
+    expect(find.text('Confirmed pulmonary TB'), findsWidgets);
+    expect(find.text('Lab results pending'), findsNothing);
+
+    await _scrollTo(t, 'Change history');
+    expect(find.text('Lab test 1 added: CBNAAT / GeneXpert'), findsOneWidget);
+    expect(find.text('Lab test 1 · Result: Result not ready yet → MTB detected'), findsOneWidget);
+    expect(find.text('Final classification entered: Confirmed pulmonary TB'), findsOneWidget);
+    expect(find.textContaining('DEV · First entry'), findsNWidgets(2));
+
+    final test = await db.select(db.labResults).getSingle();
+    final answers = jsonDecode(test.answers) as Map<String, Object?>;
+    expect(answers['lab_result'], 'mtb_detected');
+    expect(answers['lab_notes'], 'not_answered');
+    expect(answers.containsKey('lab_culture_result'), isFalse);
+    final log = await db.select(db.auditLog).get();
+    expect(log.where((e) => e.action == 'lab_amended').map((e) => e.target).toSet(), {
+      'lab_result',
+      'lab_rif_resistance',
+      'lab_result_date',
+    });
+    expect((await db.select(db.finalClassifications).getSingle()).studyId, 'TEST-HUB-0001');
+
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(find.text('No one is waiting for lab results. Tap All to see everyone.'), findsOneWidget);
+    await _close(t);
+  });
+
+  testWidgets('the export screen makes a test export file and saves a copy to Downloads', (t) async {
+    await _finishVisit(t, db);
+    await _tap(t, 'Export dataset');
+    expect(find.text('Study data (0)'), findsOneWidget);
+    expect(find.text('Test data (1)'), findsOneWidget);
+    expect(find.text('1 participant with a finished visit will be exported.'), findsOneWidget);
+
+    await t.tap(find.text('Create export file'));
+    await _waitFor(t, find.text('✓ Export file ready'));
+    expect(find.text('✓ Export file ready'), findsOneWidget);
+    expect(find.textContaining('TEST_export_HUB_'), findsWidgets);
+
+    await t.tap(find.text('Save to Downloads (for USB)').first);
+    await _waitFor(t, find.textContaining('Saved: Download/AI4TB/TEST_export_HUB_'));
+    expect(_downloads.saved, hasLength(1));
+
+    final export = await db.select(db.exports).getSingle();
+    expect(export.isTest, isTrue);
+    final zip = File(p.join(_media.path, 'exports', export.fileName));
+    final archive = await t.runAsync(() async => ZipDecoder().decodeBytes(await zip.readAsBytes()));
+    expect(checkExport(archive!, visitForm: _form).errors, isEmpty);
+    expect(archive.files.where((f) => f.name.endsWith('_solicited_a1.wav')), hasLength(1));
+    expect((await VisitRepository(db).participant('TEST-HUB-0001'))!.exportedAt, isNotNull);
     await _close(t);
   });
 }

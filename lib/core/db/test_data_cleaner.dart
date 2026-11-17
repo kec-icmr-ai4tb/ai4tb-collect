@@ -10,6 +10,9 @@ import 'visit_repository.dart';
 /// File names that belong to practice data: test participants and the Stage 1 recorder test.
 bool isTestFileName(String name) => name.startsWith(testIdPrefix) || name.startsWith('PROTO_');
 
+/// Export files made from test data start with this.
+const testExportPrefix = 'TEST_';
+
 class CleanupResult {
   const CleanupResult({required this.visits, required this.files});
 
@@ -59,7 +62,22 @@ class TestDataCleaner {
         if (entity is File && isTestFileName(p.basename(entity.path))) files.add(entity);
       }
     }
-    return CleanupResult(visits: visitIds.length, files: await _deleteFiles(files));
+    return CleanupResult(visits: visitIds.length, files: await _deleteFiles(files) + await _deleteTestExports());
+  }
+
+  /// Test export files (`TEST_export_….zip`) and their rows. Study-data exports are never touched.
+  Future<int> _deleteTestExports() async {
+    final rows = await (_db.select(_db.exports)..where((t) => t.isTest.equals(true))).get();
+    var deleted = 0;
+    for (final row in rows) {
+      final file = File(p.join(_dirs.exports.path, row.fileName));
+      if (row.fileName.startsWith(testExportPrefix) && await file.exists()) {
+        await file.delete();
+        deleted++;
+      }
+    }
+    await (_db.delete(_db.exports)..where((t) => t.isTest.equals(true))).go();
+    return deleted;
   }
 
   Future<Set<File>> _filesOf(List<String> visitIds) async {
@@ -88,6 +106,8 @@ class TestDataCleaner {
     final others = await (_db.select(_db.visits)..where((t) => t.studyId.equals(studyId))).get();
     if (others.isNotEmpty) return;
     await (_db.delete(_db.auditLog)..where((t) => t.studyId.equals(studyId) & t.isTest.equals(true))).go();
+    await (_db.delete(_db.labResults)..where((t) => t.studyId.equals(studyId) & t.isTest.equals(true))).go();
+    await (_db.delete(_db.finalClassifications)..where((t) => t.studyId.equals(studyId) & t.isTest.equals(true))).go();
     await (_db.delete(_db.identifiers)..where((t) => t.studyId.equals(studyId))).go();
     await (_db.delete(_db.participants)..where((t) => t.studyId.equals(studyId))).go();
   }

@@ -1063,4 +1063,289 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get statusSetAside => 'ஒதுக்கி வைக்கப்பட்டது';
+
+  @override
+  String saveError(String error) {
+    return '✕ இதைச் சேமிக்க முடியவில்லை. டெவலப்பரிடம் தெரிவிக்கவும். ($error)';
+  }
+
+  @override
+  String get reasonFirstEntry => 'முதல் பதிவு';
+
+  @override
+  String get homeLabs => 'ஆய்வக முடிவுகளைச் சேர்க்கவும்';
+
+  @override
+  String get homeExport => 'தரவை ஏற்றுமதி செய்யவும்';
+
+  @override
+  String get homeNotExported => 'இன்னும் ஏற்றுமதி செய்யப்படாதவை';
+
+  @override
+  String get labPendingBadge => 'ஆய்வக முடிவுகள் நிலுவையில்';
+
+  @override
+  String labClassifiedLine(String value) {
+    return 'இறுதி வகைப்பாடு: $value';
+  }
+
+  @override
+  String labTestCount(int count) {
+    return '$count ஆய்வகப் பரிசோதனைகள்';
+  }
+
+  @override
+  String get labOpen => 'ஆய்வக முடிவுகள்';
+
+  @override
+  String labTestHeading(String number, String name) {
+    return 'ஆய்வகப் பரிசோதனை $number: $name';
+  }
+
+  @override
+  String get labsTitle => 'ஆய்வக முடிவுகள்';
+
+  @override
+  String get labsEmpty =>
+      'இன்னும் எந்த வருகையும் முடிக்கப்படவில்லை. வருகை முடிந்த பிறகே ஆய்வக முடிவுகளைச் சேர்க்கலாம்.';
+
+  @override
+  String get labsNonePending =>
+      'யாருக்கும் ஆய்வக முடிவுகள் நிலுவையில் இல்லை. அனைவரையும் பார்க்க \'அனைத்தும்\' என்பதைத் தட்டவும்.';
+
+  @override
+  String labsCount(int count) {
+    return '$count பங்கேற்பாளர்கள்';
+  }
+
+  @override
+  String get labAmendReasonTitle => 'இதை ஏன் மாற்றுகிறீர்கள்?';
+
+  @override
+  String get labSaved => 'சேமிக்கப்பட்டது.';
+
+  @override
+  String get labSetAsideReasonTitle =>
+      'இந்த ஆய்வகப் பரிசோதனையை ஏன் ஒதுக்கி வைக்க வேண்டும்?';
+
+  @override
+  String labSetAsideTitle(String number) {
+    return 'ஆய்வகப் பரிசோதனை $number-ஐ ஒதுக்கி வைக்கவா?';
+  }
+
+  @override
+  String get labSetAsideBody =>
+      'இது உங்கள் காரணத்துடன், ஒதுக்கி வைக்கப்பட்டதாகக் குறிக்கப்பட்டு, தொலைபேசியிலேயே இருக்கும். இனி முடிவாகப் பயன்படுத்தப்படாது.';
+
+  @override
+  String get labNeedsFinishedVisit =>
+      'பங்கேற்பாளரின் வருகை முடிந்த பிறகே ஆய்வக முடிவுகளைச் சேர்க்க முடியும்.';
+
+  @override
+  String get labOpenRecord => 'வருகைப் பதிவைத் திறக்கவும்';
+
+  @override
+  String get labClassificationTitle =>
+      'எக்ஸ்-ரே அறிக்கை மற்றும் இறுதி வகைப்பாடு';
+
+  @override
+  String get labNoClassification =>
+      'இன்னும் இறுதி வகைப்பாடு இல்லை. அது பதிவு செய்யப்படும் வரை ஆய்வக முடிவுகள் நிலுவையில் இருக்கும்.';
+
+  @override
+  String get labEnterClassification =>
+      'எக்ஸ்-ரே அறிக்கை மற்றும் இறுதி வகைப்பாட்டைப் பதிவு செய்யவும்';
+
+  @override
+  String labEnteredBy(String time, String operator) {
+    return 'சேமித்தது: $time · $operator';
+  }
+
+  @override
+  String get labTestsTitle => 'ஆய்வகப் பரிசோதனைகள்';
+
+  @override
+  String get labTestsEmpty =>
+      'இன்னும் ஆய்வகப் பரிசோதனை எதுவும் பதிவு செய்யப்படவில்லை.';
+
+  @override
+  String get labAddTest => 'ஆய்வகப் பரிசோதனையைச் சேர்க்கவும்';
+
+  @override
+  String get labHistoryEmpty => 'இன்னும் எதுவும் பதிவு செய்யப்படவில்லை.';
+
+  @override
+  String get labNotFound =>
+      'இந்த ஆய்வகப் பதிவைக் கண்டுபிடிக்க முடியவில்லை. பின்சென்று மீண்டும் திறக்கவும்.';
+
+  @override
+  String get labSaveNewTitle => 'இதைச் சேமிக்கவா?';
+
+  @override
+  String get labSaveNewBody =>
+      'சேமித்த பிறகு, எந்த மாற்றத்துக்கும் காரணம் தேவை; அது மாற்ற வரலாற்றில் வைக்கப்படும்.';
+
+  @override
+  String get labSave => 'சேமி';
+
+  @override
+  String get labNewTest => 'புதிய ஆய்வகப் பரிசோதனை';
+
+  @override
+  String get labChangeTest => 'ஆய்வகப் பரிசோதனையை மாற்று';
+
+  @override
+  String get labReasonWrongParticipant =>
+      'தவறான பங்கேற்பாளருக்குப் பதிவு செய்யப்பட்டது';
+
+  @override
+  String get labReasonEnteredTwice =>
+      'அதே பரிசோதனை இருமுறை பதிவு செய்யப்பட்டது';
+
+  @override
+  String historyLabAdded(String number, String test) {
+    return 'ஆய்வகப் பரிசோதனை $number சேர்க்கப்பட்டது: $test';
+  }
+
+  @override
+  String historyLabAnswer(
+    String number,
+    String label,
+    String before,
+    String after,
+  ) {
+    return 'ஆய்வகப் பரிசோதனை $number · $label: $before → $after';
+  }
+
+  @override
+  String historyLabSetAside(String number) {
+    return 'ஆய்வகப் பரிசோதனை $number ஒதுக்கி வைக்கப்பட்டது';
+  }
+
+  @override
+  String historyClassificationAdded(String value) {
+    return 'இறுதி வகைப்பாடு பதிவு செய்யப்பட்டது: $value';
+  }
+
+  @override
+  String get exportTitle => 'தரவை ஏற்றுமதி செய்தல்';
+
+  @override
+  String get exportIntro =>
+      'முடிக்கப்பட்ட ஒவ்வொரு வருகையையும் (பதில்கள், இருமல் பதிவுகள், எக்ஸ்-ரே, ஆய்வக முடிவுகள்) ஒரே ZIP கோப்பாக உருவாக்கும்; இதைக் கணினிக்கு நகலெடுக்கலாம். பெயர்கள், தொலைபேசி எண்கள், மருத்துவமனை எண்கள் ஒருபோதும் சேர்க்கப்படாது. தொலைபேசியிலிருந்து எதுவும் நீக்கப்படாது.';
+
+  @override
+  String get exportWhich => 'எந்தத் தரவு?';
+
+  @override
+  String exportStudyData(String count) {
+    return 'ஆய்வுத் தரவு ($count)';
+  }
+
+  @override
+  String exportTestData(String count) {
+    return 'சோதனைத் தரவு ($count)';
+  }
+
+  @override
+  String get exportNoStudyData =>
+      'இன்னும் ஆய்வுத் தரவு இல்லை: இந்தத் தொலைபேசியில் உள்ளவை அனைத்தும் சோதனைத் தரவு. ஏற்றுமதியை முயற்சிக்க \'சோதனைத் தரவு\' என்பதைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get exportNothing =>
+      'ஏற்றுமதி செய்ய இன்னும் எதுவும் இல்லை: எந்த வருகையும் முடிக்கப்படவில்லை.';
+
+  @override
+  String exportWillInclude(int count) {
+    return 'வருகை முடிந்த $count பங்கேற்பாளர்கள் ஏற்றுமதி செய்யப்படுவார்கள்.';
+  }
+
+  @override
+  String exportExcludedNote(String count) {
+    return 'அவர்களில் $count பேர் விலக்கப்பட்டவர்கள்: அவர்களும் \'விலக்கப்பட்டது\' எனக் குறிக்கப்பட்டு ஏற்றுமதி செய்யப்படுவார்கள்.';
+  }
+
+  @override
+  String exportUnfinishedNote(String count) {
+    return 'முடிக்கப்படாத $count வருகைகள் சேர்க்கப்படாது.';
+  }
+
+  @override
+  String get exportTestNote =>
+      'சோதனைத் தரவு TEST_ எனத் தொடங்கும் தனிக் கோப்பில் வைக்கப்படும்.';
+
+  @override
+  String get exportIncludeXray => 'எக்ஸ்-ரே கோப்புகளைச் சேர்க்கவும்';
+
+  @override
+  String get exportXrayWarning =>
+      'எக்ஸ்-ரே கோப்புகளில் நோயாளியின் பெயர் இருக்கலாம். ஏற்றுமதியில் அவை \"அடையாளத் தகவல் இருக்கலாம்\" எனக் குறிக்கப்படும்.';
+
+  @override
+  String get exportCreate => 'ஏற்றுமதிக் கோப்பை உருவாக்கவும்';
+
+  @override
+  String get exportWorking =>
+      'ஏற்றுமதிக் கோப்பு உருவாக்கப்படுகிறது… செயலியைத் திறந்தே வைத்திருக்கவும்.';
+
+  @override
+  String get exportDone => 'ஏற்றுமதிக் கோப்பு தயார்';
+
+  @override
+  String exportSummaryLine(String participants, String files, String size) {
+    return '$participants பங்கேற்பாளர்கள் · $files கோப்புகள் · $size';
+  }
+
+  @override
+  String exportAudioWithheld(String count) {
+    return '$count பங்கேற்பாளர்கள் ஒலிப்பதிவைச் சேமிக்க ஒப்புக்கொள்ளவில்லை: அவர்களின் பதிவுகள் சேர்க்கப்படவில்லை.';
+  }
+
+  @override
+  String exportProblems(String count) {
+    return '$count சிக்கல்கள் கண்டறியப்பட்டன (export_info.json-இலும் உள்ளன):';
+  }
+
+  @override
+  String exportProblemMissing(String file) {
+    return 'தொலைபேசியில் கோப்பு இல்லை: $file';
+  }
+
+  @override
+  String exportProblemChecksum(String file) {
+    return 'சேமித்த பிறகு கோப்பு மாறியுள்ளது (checksum பொருந்தவில்லை): $file';
+  }
+
+  @override
+  String get exportSaveDownloads => 'Downloads-இல் சேமிக்கவும் (USB-க்கு)';
+
+  @override
+  String exportSavedTo(String path) {
+    return 'சேமிக்கப்பட்டது: $path';
+  }
+
+  @override
+  String get exportUsbHint =>
+      'USB மூலம் கணினிக்கு நகலெடுக்க: Downloads-இல் சேமித்து, தொலைபேசியை இணைத்து, Download/AI4TB கோப்புறையைத் திறக்கவும். அல்லது அனுப்ப \'பகிர்\' என்பதைத் தட்டவும்.';
+
+  @override
+  String get exportShareHint =>
+      '\'பகிர்\' என்பதைத் தட்டி, சேமிக்க Files அல்லது Drive-ஐத் தேர்ந்தெடுக்கவும், அல்லது கணினிக்கு அனுப்பவும்.';
+
+  @override
+  String get exportHistoryTitle => 'முந்தைய ஏற்றுமதிகள்';
+
+  @override
+  String get exportHistoryEmpty => 'இன்னும் ஏற்றுமதி எதுவும் செய்யப்படவில்லை.';
+
+  @override
+  String exportHistoryLine(String count, String size, String operator) {
+    return '$count பங்கேற்பாளர்கள் · $size · $operator';
+  }
+
+  @override
+  String get exportHadProblems => 'இந்த ஏற்றுமதியில் சிக்கல்கள் கண்டறியப்பட்டன';
+
+  @override
+  String get exportFileGone => 'இந்தக் கோப்பு இனி தொலைபேசியில் இல்லை.';
 }

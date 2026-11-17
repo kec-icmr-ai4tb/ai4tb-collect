@@ -7,7 +7,11 @@ import 'core/i18n/locale_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/cough/cough_prototype_screen.dart';
 import 'features/dev/dev_tools_screen.dart';
+import 'features/export/export_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/labs/lab_entry_screen.dart';
+import 'features/labs/labs_screen.dart';
+import 'features/labs/participant_labs_screen.dart';
 import 'features/records/amend_screen.dart';
 import 'features/records/record_screen.dart';
 import 'features/records/records_screen.dart';
@@ -45,6 +49,39 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          GoRoute(
+            path: 'labs',
+            builder: (context, state) => const LabsScreen(),
+            routes: [
+              GoRoute(
+                path: ':studyId',
+                builder: (context, state) => ParticipantLabsScreen(studyId: state.pathParameters['studyId']!),
+                routes: [
+                  GoRoute(
+                    path: 'test/:testId',
+                    builder: (context, state) {
+                      final testId = state.pathParameters['testId']!;
+                      return LabEntryScreen(
+                        studyId: state.pathParameters['studyId']!,
+                        kind: LabEntryKind.test,
+                        testId: testId == 'new' ? null : testId,
+                        reason: state.uri.queryParameters['reason'],
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'final',
+                    builder: (context, state) => LabEntryScreen(
+                      studyId: state.pathParameters['studyId']!,
+                      kind: LabEntryKind.classification,
+                      reason: state.uri.queryParameters['reason'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(path: 'export', builder: (context, state) => const ExportScreen()),
           GoRoute(
             path: 'dev',
             builder: (context, state) => const DevToolsScreen(),
