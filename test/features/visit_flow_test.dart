@@ -188,6 +188,37 @@ Future<void> _close(WidgetTester t) async {
 
 Future<VisitRow> _onlyVisit(AppDatabase db) async => (await db.select(db.visits).get()).single;
 
+Finder _inDialog(String text) => find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
+
+/// Drives a whole visit to Finish (a good cough, no X-ray) and goes back to Home.
+Future<void> _finishVisit(WidgetTester t, AppDatabase db) async {
+  await _toCoughStep(t, db);
+  await _checklist(t);
+  await _tapAndWaitForFiles(t, find.text('Record quiet sample (3 s)'));
+  await _tapAndWaitForFiles(t, find.text('Record cough (10 s)'));
+  await _tapAndWaitForFiles(t, find.text('Accept this recording'));
+  await _tap(t, 'Next');
+  await _choose(t, 'xray_available', 'No');
+  await _tap(t, 'Next');
+  await _tap(t, 'Finish visit');
+  await t.tap(_inDialog('Finish visit'));
+  await t.pumpAndSettle();
+  await _tap(t, 'Back to home');
+}
+
+/// On the record screen: taps Amend on the section called [stepTitle] and picks [reason].
+Future<void> _amendStep(WidgetTester t, String stepTitle, String reason) async {
+  final title = find.text(stepTitle);
+  await t.scrollUntilVisible(title, 300, scrollable: find.byType(Scrollable).first);
+  final card = find.ancestor(of: title, matching: find.byType(Card));
+  await t.tap(find.descendant(of: card, matching: find.text('Amend')));
+  await t.pumpAndSettle();
+  await _tap(t, reason);
+}
+
+Future<void> _scrollTo(WidgetTester t, String text) =>
+    t.scrollUntilVisible(find.text(text), 300, scrollable: find.byType(Scrollable).first);
+
 void main() {
   late AppDatabase db;
 
@@ -542,6 +573,109 @@ void main() {
     expect(visit.endReason, 'consent_written=no');
     expect(visit.studyId, isNull);
     expect(await VisitRepository(db).consent(visit.id), isNull);
+    await _close(t);
+  });
+
+  testWidgets('a finished visit is found in Records, amended with a reason, and excluded', (t) async {
+    await _finishVisit(t, db);
+    await _tap(t, 'Records');
+    expect(find.text('1 records'), findsOneWidget);
+    expect(find.text('✓ Cough recording'), findsOneWidget);
+    expect(find.text('Finished'), findsNWidgets(2));
+
+    await _tap(t, 'TEST-HUB-0001');
+    expect(find.text('No changes since the visit was finished.'), findsOneWidget);
+    expect(find.text('Edit'), findsNothing);
+
+    await _amendStep(t, '4. About the participant', 'A wrong answer was entered');
+    expect(find.text('Reason: A wrong answer was entered'), findsOneWidget);
+    expect(_enabled(t, 'Done'), isTrue);
+    await _type(t, 'age_years', '54');
+    await _tap(t, 'Save changes');
+    expect(find.text('Save these changes?'), findsOneWidget);
+    expect(_inDialog('Age: 45 years → 54 years'), findsOneWidget);
+    await t.tap(_inDialog('Save changes'));
+    await t.pumpAndSettle();
+
+    expect(find.text('Changes saved.'), findsOneWidget);
+    await _scrollTo(t, 'Change history');
+    expect(find.text('Age: 45 years → 54 years'), findsOneWidget);
+    expect(find.textContaining('DEV · A wrong answer was entered'), findsOneWidget);
+    final visit = await _onlyVisit(db);
+    expect((await VisitRepository(db).answers(visit.id))['age_years'], '54');
+    expect(visit.status, VisitStatus.completed);
+
+    await _amendStep(t, '3. Registration', 'Corrected from hospital records or by the doctor');
+    await _type(t, 'contact_phone', '9123456780');
+    await _tap(t, 'Save changes');
+    await t.tap(_inDialog('Save changes'));
+    await t.pumpAndSettle();
+    await _scrollTo(t, 'Change history');
+    expect(find.text('Contact phone number: changed (protected, not shown)'), findsOneWidget);
+    expect(await VisitRepository(db).identifiers('TEST-HUB-0001'), containsPair('contact_phone', '9123456780'));
+    final log = await db.select(db.auditLog).get();
+    expect(log, hasLength(2));
+    expect(log.map((e) => '${e.oldValue}${e.newValue}${e.note}').join(), isNot(contains('98765')));
+
+    await _scrollTo(t, 'Exclude from the dataset');
+    await _tap(t, 'Exclude from the dataset');
+    await _tap(t, 'The same person was entered twice');
+    expect(find.text('Exclude TEST-HUB-0001?'), findsOneWidget);
+    await t.tap(_inDialog('Exclude'));
+    await t.pumpAndSettle();
+    expect(find.text('Include in the dataset again'), findsOneWidget);
+    await t.scrollUntilVisible(
+      find.text('⊘ Excluded from the dataset: The same person was entered twice'),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect((await VisitRepository(db).participant('TEST-HUB-0001'))!.excluded, isTrue);
+
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(find.text('Excluded'), findsNWidgets(2));
+    await t.tap(find.widgetWithText(ChoiceChip, 'In progress'));
+    await t.pumpAndSettle();
+    expect(find.text('No records match. Check the study ID or the filter.'), findsOneWidget);
+    await t.tap(find.widgetWithText(ChoiceChip, 'Excluded'));
+    await t.pumpAndSettle();
+    expect(find.text('TEST-HUB-0001'), findsOneWidget);
+    await t.enterText(find.byType(TextField), '2');
+    await t.pumpAndSettle();
+    expect(find.text('TEST-HUB-0001'), findsNothing);
+    await t.enterText(find.byType(TextField), '0001');
+    await t.pumpAndSettle();
+    expect(find.text('TEST-HUB-0001'), findsOneWidget);
+    await _close(t);
+  });
+
+  testWidgets('a new cough recording can be added to a finished visit, and every step is logged', (t) async {
+    await _finishVisit(t, db);
+    await _tap(t, 'Records');
+    await _tap(t, 'TEST-HUB-0001');
+    await _amendStep(t, '8. Cough recording', 'A new cough recording or X-ray is needed');
+    expect(find.text('✓ Cough recording accepted'), findsOneWidget);
+
+    await _tapAndWaitForFiles(t, find.text('Record again').first);
+    await _tapAndWaitForFiles(t, find.text('Accept this recording'));
+    expect(find.text('✓ Cough recording accepted'), findsOneWidget);
+    await _tap(t, 'Done');
+
+    await _scrollTo(t, 'Change history');
+    expect(find.text('New recording: TEST-HUB-0001_solicited_a2.wav'), findsOneWidget);
+    expect(find.text('TEST-HUB-0001_solicited_a1.wav: In use → Set aside'), findsOneWidget);
+    expect(find.text('TEST-HUB-0001_solicited_a2.wav: Waiting for your decision → In use'), findsOneWidget);
+
+    final attempts = await db.select(db.audioAttempts).get();
+    final a1 = attempts.singleWhere((a) => a.fileName == 'TEST-HUB-0001_solicited_a1.wav');
+    final a2 = attempts.singleWhere((a) => a.fileName == 'TEST-HUB-0001_solicited_a2.wav');
+    expect(a1.status, AttemptStatus.rejected);
+    expect(a1.statusReason, RejectReasons.replaced);
+    expect(a2.status, AttemptStatus.accepted);
+    final log = await db.select(db.auditLog).get();
+    expect(log, hasLength(3));
+    expect(log.every((e) => e.reason == 'recording_needed'), isTrue);
+    expect((await _onlyVisit(db)).status, VisitStatus.completed);
     await _close(t);
   });
 }

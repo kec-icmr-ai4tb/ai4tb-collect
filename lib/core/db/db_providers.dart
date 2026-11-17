@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../storage/media_dirs.dart';
+import 'amend_repository.dart';
 import 'app_database.dart';
 import 'audio_repository.dart';
+import 'audit_repository.dart';
+import 'records_repository.dart';
 import 'settings_store.dart';
 import 'test_data_cleaner.dart';
 import 'visit_repository.dart';
@@ -22,6 +25,14 @@ final visitRepositoryProvider = Provider<VisitRepository>(
 final audioRepositoryProvider = Provider<AudioRepository>((ref) => AudioRepository(ref.watch(appDatabaseProvider)));
 
 final xrayRepositoryProvider = Provider<XrayRepository>((ref) => XrayRepository(ref.watch(appDatabaseProvider)));
+
+final auditRepositoryProvider = Provider<AuditRepository>((ref) => AuditRepository(ref.watch(appDatabaseProvider)));
+
+final amendRepositoryProvider = Provider<AmendRepository>((ref) => AmendRepository(ref.watch(appDatabaseProvider)));
+
+final recordsRepositoryProvider = Provider<RecordsRepository>(
+  (ref) => RecordsRepository(ref.watch(appDatabaseProvider)),
+);
 
 final testDataCleanerProvider = FutureProvider<TestDataCleaner>(
   (ref) async => TestDataCleaner(ref.watch(appDatabaseProvider), await ref.watch(mediaDirsProvider.future)),

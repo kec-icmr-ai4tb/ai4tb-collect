@@ -9,38 +9,14 @@ import 'package:ai4tb_collect/core/db/xray_repository.dart';
 import 'package:ai4tb_collect/core/storage/media_dirs.dart';
 import 'package:ai4tb_collect/features/xray/xray_import.dart';
 import 'package:crypto/crypto.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../../helpers/rows.dart';
 import '../../helpers/test_db.dart';
 
 AudioAttemptsCompanion _attempt(VisitRow visit, String id, String type, {String? flags, int n = 1}) =>
-    AudioAttemptsCompanion.insert(
-      id: id,
-      visitId: visit.id,
-      studyId: visit.studyId!,
-      type: type,
-      attempt: n,
-      fileName: '${visit.studyId}_${type}_a$n.wav',
-      status: AttemptStatus.pending,
-      recordedAt: DateTime.utc(2026, 11, 16, 10, n),
-      formVersion: 'v',
-      operatorId: 'DEV',
-      deviceId: 'd',
-      deviceModel: 'm',
-      androidVersion: 'a',
-      appVersion: '1',
-      isTest: visit.isTest,
-      maxSeconds: 10,
-      stopReason: 'max_duration',
-      frames: 441000,
-      fileSizeBytes: 882044,
-      sha256: 'x' * 64,
-      formatOk: true,
-      qualityFlags: Value(flags ?? ''),
-      quality: Value(flags == null || flags.isEmpty ? 'good' : 'retry'),
-    );
+    attemptRow(visit, id, type, flags: flags, n: n);
 
 void main() {
   late AppDatabase db;

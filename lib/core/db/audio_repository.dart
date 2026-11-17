@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'app_database.dart';
+import 'audit_repository.dart';
 
 abstract final class AttemptType {
   static const ambient = 'ambient';
@@ -52,38 +53,42 @@ class AudioRepository {
       (_db.select(_db.audioAttempts)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   /// Saves a new quiet-room sample. It becomes the one in use; earlier ones are set aside.
-  Future<void> addAmbient(AudioAttemptsCompanion row) => _db.transaction(() async {
-    await _setAside(row.visitId.value, AttemptType.ambient, RejectReasons.reRecorded);
-    await _db.into(_db.audioAttempts).insert(row.copyWith(status: const Value(AttemptStatus.accepted)));
+  /// [audit] is given when the visit is already finished, so every change is logged.
+  Future<void> addAmbient(AudioAttemptsCompanion row, {AuditStamp? audit}) => _db.transaction(() async {
+    for (final old in await _withStatus(row.visitId.value, AttemptType.ambient, AttemptStatus.used)) {
+      await _setStatus(old, AttemptStatus.rejected, RejectReasons.reRecorded, audit);
+    }
+    await _insert(row.copyWith(status: const Value(AttemptStatus.accepted)), audit);
   });
 
   /// Saves a new cough recording, waiting for the worker's decision. Any earlier
   /// recording still waiting is set aside with its check result as the reason.
-  Future<void> addCough(AudioAttemptsCompanion row) => _db.transaction(() async {
+  Future<void> addCough(AudioAttemptsCompanion row, {AuditStamp? audit}) => _db.transaction(() async {
     for (final old in await _withStatus(row.visitId.value, AttemptType.solicited, {AttemptStatus.pending})) {
-      await _setStatus(old.id, AttemptStatus.rejected, _rejectReason(old));
+      await _setStatus(old, AttemptStatus.rejected, _rejectReason(old), audit);
     }
-    await _db.into(_db.audioAttempts).insert(row.copyWith(status: const Value(AttemptStatus.pending)));
+    await _insert(row.copyWith(status: const Value(AttemptStatus.pending)), audit);
   });
 
   /// Uses this cough recording. Any other one in use is set aside.
-  Future<void> accept(String id, {String? flaggedReason}) => _db.transaction(() async {
+  Future<void> accept(String id, {String? flaggedReason, AuditStamp? audit}) => _db.transaction(() async {
     final row = await (_db.select(_db.audioAttempts)..where((t) => t.id.equals(id))).getSingle();
     for (final other in await _withStatus(row.visitId, AttemptType.solicited, AttemptStatus.used)) {
-      if (other.id != id) await _setStatus(other.id, AttemptStatus.rejected, RejectReasons.replaced);
+      if (other.id != id) await _setStatus(other, AttemptStatus.rejected, RejectReasons.replaced, audit);
     }
     await _setStatus(
-      id,
+      row,
       flaggedReason == null ? AttemptStatus.accepted : AttemptStatus.acceptedFlagged,
       flaggedReason,
+      audit,
     );
   });
 
   /// "Record again": the recording is kept, marked rejected, with the problems found as the reason.
-  Future<void> reject(String id) async {
+  Future<void> reject(String id, {AuditStamp? audit}) => _db.transaction(() async {
     final row = await (_db.select(_db.audioAttempts)..where((t) => t.id.equals(id))).getSingle();
-    await _setStatus(id, AttemptStatus.rejected, _rejectReason(row));
-  }
+    await _setStatus(row, AttemptStatus.rejected, _rejectReason(row), audit);
+  });
 
   /// Permanently removes a test recording's row. Real recordings are never deleted.
   Future<void> deleteTestAttempt(String id) async {
@@ -103,14 +108,42 @@ class AudioRepository {
             ..where((t) => t.visitId.equals(visitId) & t.type.equals(type) & t.status.isIn(statuses)))
           .get();
 
-  Future<void> _setAside(String visitId, String type, String reason) async {
-    for (final old in await _withStatus(visitId, type, AttemptStatus.used)) {
-      await _setStatus(old.id, AttemptStatus.rejected, reason);
-    }
+  Future<void> _insert(AudioAttemptsCompanion row, AuditStamp? audit) async {
+    await _db.into(_db.audioAttempts).insert(row);
+    if (audit == null) return;
+    await _db.into(_db.auditLog).insert(
+      audit.entry(
+        at: _now(),
+        action: AuditActions.recordingAdded,
+        isTest: row.isTest.value,
+        studyId: row.studyId.value,
+        visitId: row.visitId.value,
+        target: row.fileName.value,
+        newValue: row.status.value,
+        note: row.type.value,
+        formVersion: row.formVersion.value,
+      ),
+    );
   }
 
-  Future<void> _setStatus(String id, String status, String? reason) =>
-      (_db.update(_db.audioAttempts)..where((t) => t.id.equals(id))).write(
-        AudioAttemptsCompanion(status: Value(status), statusReason: Value(reason), statusChangedAt: Value(_now())),
-      );
+  Future<void> _setStatus(AudioAttemptRow row, String status, String? reason, AuditStamp? audit) async {
+    final now = _now();
+    await (_db.update(_db.audioAttempts)..where((t) => t.id.equals(row.id))).write(
+      AudioAttemptsCompanion(status: Value(status), statusReason: Value(reason), statusChangedAt: Value(now)),
+    );
+    if (audit == null) return;
+    await _db.into(_db.auditLog).insert(
+      audit.entry(
+        at: now,
+        action: AuditActions.recordingStatus,
+        isTest: row.isTest,
+        studyId: row.studyId,
+        visitId: row.visitId,
+        target: row.fileName,
+        oldValue: row.status,
+        newValue: status,
+        note: reason,
+      ),
+    );
+  }
 }

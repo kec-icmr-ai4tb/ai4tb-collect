@@ -8,6 +8,9 @@ import 'core/theme/app_theme.dart';
 import 'features/cough/cough_prototype_screen.dart';
 import 'features/dev/dev_tools_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/records/amend_screen.dart';
+import 'features/records/record_screen.dart';
+import 'features/records/records_screen.dart';
 import 'features/visit/unfinished_screen.dart';
 import 'features/visit/visit_screen.dart';
 
@@ -23,6 +26,25 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => VisitScreen(visitId: state.pathParameters['id']!),
           ),
           GoRoute(path: 'unfinished', builder: (context, state) => const UnfinishedScreen()),
+          GoRoute(
+            path: 'records',
+            builder: (context, state) => const RecordsScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => RecordScreen(visitId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'amend/:step',
+                    builder: (context, state) => AmendScreen(
+                      visitId: state.pathParameters['id']!,
+                      step: int.tryParse(state.pathParameters['step']!) ?? -1,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           GoRoute(
             path: 'dev',
             builder: (context, state) => const DevToolsScreen(),

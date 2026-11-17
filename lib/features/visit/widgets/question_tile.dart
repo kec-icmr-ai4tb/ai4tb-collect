@@ -69,6 +69,8 @@ class QuestionTile extends StatelessWidget {
         if (q.hint != null) Text(q.hint!.of(lang), style: theme.textTheme.bodySmall),
         const SizedBox(height: 8),
         input,
+        if (q.type == QuestionType.text && q.store == AnswerStore.answers)
+          StatusLine(color: AppColors.warning, text: '⚠ ${l10n.noIdentifiersInText}'),
         if (!invalid && logic.isUnusual(q, value))
           StatusLine(color: AppColors.warning, text: l10n.unusualValue),
       ],

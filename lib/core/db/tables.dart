@@ -19,6 +19,12 @@ class Participants extends Table {
   TextColumn get createdBy => text()();
   DateTimeColumn get createdAt => dateTime()();
 
+  /// Set aside from the dataset with a reason. The data itself is kept.
+  BoolColumn get excluded => boolean().withDefault(const Constant(false))();
+  TextColumn get excludedReason => text().nullable()();
+  DateTimeColumn get excludedAt => dateTime().nullable()();
+  TextColumn get excludedBy => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {studyId};
 }
@@ -196,6 +202,41 @@ class XrayFiles extends Table {
   DateTimeColumn get addedAt => dateTime()();
   TextColumn get formVersion => text()();
   TextColumn get operatorId => text()();
+  BoolColumn get isTest => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Every change made after a visit is finished: who, when, old → new, and why.
+/// Identifier values are never written here, only the fact that they changed.
+@DataClassName('AuditRow')
+class AuditLog extends Table {
+  @override
+  String get tableName => 'audit_log';
+
+  TextColumn get id => text()();
+  DateTimeColumn get at => dateTime()();
+
+  /// One of [AuditActions].
+  TextColumn get action => text()();
+  TextColumn get studyId => text().nullable()();
+  TextColumn get visitId => text().nullable()();
+
+  /// What changed: a question key or a file name.
+  TextColumn get target => text().nullable()();
+  TextColumn get oldValue => text().nullable()();
+  TextColumn get newValue => text().nullable()();
+
+  /// Extra detail, e.g. why a recording was set aside.
+  TextColumn get note => text().nullable()();
+
+  /// Why the worker made the change (a reason code).
+  TextColumn get reason => text().nullable()();
+  TextColumn get formVersion => text().nullable()();
+  TextColumn get operatorId => text()();
+  TextColumn get deviceId => text()();
+  TextColumn get appVersion => text()();
   BoolColumn get isTest => boolean()();
 
   @override

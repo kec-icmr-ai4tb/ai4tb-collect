@@ -129,6 +129,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               label: Text(l10n.homeContinue),
             ),
           ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 64,
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/records'),
+              icon: const Icon(Icons.folder_open, size: 28),
+              label: Text(l10n.homeRecords),
+            ),
+          ),
           if (appContext?.isTest ?? false) ...[
             const SizedBox(height: 48),
             OutlinedButton.icon(

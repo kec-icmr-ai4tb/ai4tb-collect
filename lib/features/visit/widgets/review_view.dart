@@ -23,29 +23,57 @@ String? displayAnswer(AppLocalizations l10n, String lang, Question q, String? va
   return unit == null ? value : '$value $unit';
 }
 
-/// Step 10: every answer, grouped by step, with an Edit button per step.
+/// Every answer, grouped by step, with an Edit button per step. Used for step 10 and,
+/// with "Amend" and no study ID card, on the record screen.
 class ReviewView extends StatelessWidget {
-  const ReviewView({super.key, required this.state, required this.onEdit});
+  const ReviewView({
+    super.key,
+    required this.state,
+    required this.onEdit,
+    this.editLabel,
+    this.header = true,
+    this.stepCount,
+  });
 
   final VisitState state;
-  final ValueChanged<int> onEdit;
+
+  /// Null: no buttons (the visit can't be changed from here).
+  final ValueChanged<int>? onEdit;
+  final String? editLabel;
+
+  /// Shows the study ID and the "check the answers" line.
+  final bool header;
+
+  /// Shows only this many steps (e.g. a visit ended early).
+  final int? stepCount;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final review = state.reviewStep ?? state.form.steps.length;
+    final count = stepCount == null ? review : stepCount!.clamp(0, review);
     final shown = state.stepVisibility;
     final incomplete = state.incompleteSteps.toSet();
+    final onEdit = this.onEdit;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (state.visit.studyId case final studyId?) StudyIdCard(studyId: studyId, showHint: false),
-        Text(l10n.reviewIntro, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 16),
-        for (var i = 0; i < review; i++)
-          _StepCard(state: state, index: i, shown: shown[i], incomplete: incomplete.contains(i), onEdit: () => onEdit(i)),
+        if (header) ...[
+          if (state.visit.studyId case final studyId?) StudyIdCard(studyId: studyId, showHint: false),
+          Text(l10n.reviewIntro, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 16),
+        ],
+        for (var i = 0; i < count; i++)
+          _StepCard(
+            state: state,
+            index: i,
+            shown: shown[i],
+            incomplete: incomplete.contains(i),
+            editLabel: editLabel ?? l10n.edit,
+            onEdit: onEdit == null ? null : () => onEdit(i),
+          ),
       ],
     );
   }
@@ -57,6 +85,7 @@ class _StepCard extends StatelessWidget {
     required this.index,
     required this.shown,
     required this.incomplete,
+    required this.editLabel,
     required this.onEdit,
   });
 
@@ -64,7 +93,8 @@ class _StepCard extends StatelessWidget {
   final int index;
   final bool shown;
   final bool incomplete;
-  final VoidCallback onEdit;
+  final String editLabel;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +140,8 @@ class _StepCard extends StatelessWidget {
                     style: theme.textTheme.titleMedium?.copyWith(color: incomplete ? AppColors.bad : null),
                   ),
                 ),
-                if (shown) TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.edit), label: Text(l10n.edit)),
+                if (shown && onEdit != null)
+                  TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.edit), label: Text(editLabel)),
               ],
             ),
             if (!shown) const SizedBox(height: 8),

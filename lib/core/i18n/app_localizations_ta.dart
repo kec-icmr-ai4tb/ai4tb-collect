@@ -796,4 +796,271 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get pickDate => 'தேதியைத் தேர்வு செய்';
+
+  @override
+  String get noIdentifiersInText =>
+      'இங்கே பெயர், தொலைபேசி எண் அல்லது முகவரி எழுத வேண்டாம்.';
+
+  @override
+  String get homeRecords => 'பதிவுகள்';
+
+  @override
+  String get recordsTitle => 'பதிவுகள்';
+
+  @override
+  String get recordsSearchHint => 'ஆய்வு எண் மூலம் தேடவும்';
+
+  @override
+  String get recordsFilterAll => 'அனைத்தும்';
+
+  @override
+  String get recordStatusInProgress => 'நடைபெறுகிறது';
+
+  @override
+  String get recordStatusFinished => 'முடிந்தது';
+
+  @override
+  String get recordStatusEnded => 'நிறுத்தப்பட்டது';
+
+  @override
+  String get recordStatusExcluded => 'விலக்கப்பட்டது';
+
+  @override
+  String recordsCount(String count) {
+    return '$count பதிவுகள்';
+  }
+
+  @override
+  String get recordsEmpty =>
+      'இன்னும் பதிவுகள் இல்லை. முகப்புத் திரையில் புதிய பங்கேற்பாளரைத் தொடங்கவும்.';
+
+  @override
+  String get recordsNoMatch =>
+      'பொருந்தும் பதிவுகள் இல்லை. ஆய்வு எண்ணையோ வடிகட்டியையோ சரிபார்க்கவும்.';
+
+  @override
+  String get badgeTest => 'சோதனை';
+
+  @override
+  String get recordCoughOk => '✓ இருமல் பதிவு';
+
+  @override
+  String get recordCoughFlagged => '⚠ இருமல் பதிவு (குறிப்புடன்)';
+
+  @override
+  String get recordCoughNone => 'இருமல் பதிவு இல்லை';
+
+  @override
+  String recordXrayCount(String count) {
+    return 'எக்ஸ்-ரே கோப்புகள்: $count';
+  }
+
+  @override
+  String recordAmendedCount(String count) {
+    return 'முடித்த பின் மாற்றங்கள்: $count';
+  }
+
+  @override
+  String recordStarted(String time) {
+    return 'தொடங்கியது $time';
+  }
+
+  @override
+  String get recordEndedNoConsent =>
+      'நிறுத்தப்பட்டது: எழுத்துப்பூர்வ ஒப்புதல் இல்லை';
+
+  @override
+  String recordEndedOther(String reason) {
+    return 'நிறுத்தப்பட்டது: $reason';
+  }
+
+  @override
+  String get recordContinue => 'இந்த வருகையைத் தொடர்';
+
+  @override
+  String get recordAmendHint =>
+      'ஒரு பதிலை மாற்ற, அதன் பகுதியில் \"திருத்தம்\" அழுத்தவும். ஒவ்வொரு மாற்றமும் காரணத்துடன் மாற்ற வரலாற்றில் சேமிக்கப்படும்.';
+
+  @override
+  String recordDetailsLine(String operator, String device, String version) {
+    return 'பதிவு செய்தவர் $operator · $device · படிவம் $version';
+  }
+
+  @override
+  String get amend => 'திருத்தம்';
+
+  @override
+  String get amendReasonTitle => 'முடிந்த இந்த வருகையை ஏன் மாற்றுகிறீர்கள்?';
+
+  @override
+  String get amendReasonEntryMistake => 'தவறான பதில் பதிவு செய்யப்பட்டது';
+
+  @override
+  String get amendReasonNewInformation =>
+      'பங்கேற்பாளர் அல்லது குடும்பத்தினர் புதிய தகவல் கொடுத்தனர்';
+
+  @override
+  String get amendReasonCheckedRecords =>
+      'மருத்துவமனைப் பதிவுகள் அல்லது மருத்துவர் மூலம் திருத்தப்பட்டது';
+
+  @override
+  String get amendReasonRecordingNeeded =>
+      'புதிய இருமல் பதிவு அல்லது எக்ஸ்-ரே தேவை';
+
+  @override
+  String get reasonOther => 'வேறு காரணம்';
+
+  @override
+  String amendTitle(String studyId) {
+    return 'திருத்தம்: $studyId';
+  }
+
+  @override
+  String amendReasonLine(String reason) {
+    return 'காரணம்: $reason';
+  }
+
+  @override
+  String get amendIntro =>
+      'தேவையானதை மாற்றி, \"மாற்றங்களைச் சேமி\" அழுத்தவும். பழைய பதில்கள் மாற்ற வரலாற்றில் இருக்கும்.';
+
+  @override
+  String get amendSave => 'மாற்றங்களைச் சேமி';
+
+  @override
+  String get amendDone => 'முடிந்தது';
+
+  @override
+  String get amendConfirmTitle => 'இந்த மாற்றங்களைச் சேமிக்கவா?';
+
+  @override
+  String get amendConfirmBody => 'பழைய மதிப்புகள் மாற்ற வரலாற்றில் இருக்கும்.';
+
+  @override
+  String amendOtherSteps(String steps) {
+    return 'இந்த மாற்றத்துக்குப் பின், இந்தப் பகுதிகளில் பதில்கள் தேவை: $steps';
+  }
+
+  @override
+  String get amendDiscardTitle => 'உங்கள் மாற்றங்களைக் கைவிடவா?';
+
+  @override
+  String get amendDiscardBody =>
+      'இந்தத் திரையில் செய்த மாற்றங்கள் சேமிக்கப்படாது.';
+
+  @override
+  String get discard => 'கைவிடு';
+
+  @override
+  String get amendSaved => 'மாற்றங்கள் சேமிக்கப்பட்டன.';
+
+  @override
+  String get amendNoReason =>
+      'பதிவிலிருந்து இதைத் திறந்து முதலில் ஒரு காரணத்தைத் தேர்வு செய்யவும்.';
+
+  @override
+  String get excludeParticipant => 'தரவுத்தொகுப்பிலிருந்து விலக்கு';
+
+  @override
+  String get excludeReasonTitle => 'இந்தப் பங்கேற்பாளரை ஏன் விலக்க வேண்டும்?';
+
+  @override
+  String get excludeReasonConsentWithdrawn =>
+      'பங்கேற்பாளர் ஒப்புதலைத் திரும்பப் பெற்றார்';
+
+  @override
+  String get excludeReasonNotEligible =>
+      'தகுதியில்லை, அல்லது தவறான ஆய்வுக் குழு';
+
+  @override
+  String get excludeReasonDuplicate =>
+      'ஒரே நபர் இரண்டு முறை பதிவு செய்யப்பட்டார்';
+
+  @override
+  String get excludeReasonDataProblem => 'தரவில் கடுமையான பிரச்சனை';
+
+  @override
+  String excludeConfirmTitle(String studyId) {
+    return '$studyId ஐ விலக்கவா?';
+  }
+
+  @override
+  String get excludeConfirmBody =>
+      'எதுவும் நீக்கப்படாது. பங்கேற்பாளர் விலக்கப்பட்டவர் எனக் குறிக்கப்பட்டு தொலைபேசியில் இருப்பார், ஏற்றுமதியிலும் குறிக்கப்படுவார். பின்னர் மீண்டும் சேர்க்கலாம்.';
+
+  @override
+  String get exclude => 'விலக்கு';
+
+  @override
+  String excludedBanner(String reason) {
+    return 'தரவுத்தொகுப்பிலிருந்து விலக்கப்பட்டது: $reason';
+  }
+
+  @override
+  String excludedOn(String time, String operator) {
+    return 'விலக்கப்பட்டது $time · $operator';
+  }
+
+  @override
+  String get includeParticipant => 'தரவுத்தொகுப்பில் மீண்டும் சேர்';
+
+  @override
+  String get includeReasonTitle =>
+      'இந்தப் பங்கேற்பாளரை ஏன் மீண்டும் சேர்க்க வேண்டும்?';
+
+  @override
+  String get includeReasonMistake => 'தவறுதலாக விலக்கப்பட்டது';
+
+  @override
+  String get historyTitle => 'மாற்ற வரலாறு';
+
+  @override
+  String get historyEmpty => 'வருகை முடிந்த பின் எந்த மாற்றமும் இல்லை.';
+
+  @override
+  String historyAnswer(String label, String before, String after) {
+    return '$label: $before → $after';
+  }
+
+  @override
+  String historyIdentifier(String label) {
+    return '$label: மாற்றப்பட்டது (பாதுகாக்கப்பட்டது, காட்டப்படவில்லை)';
+  }
+
+  @override
+  String get historyExcluded => 'தரவுத்தொகுப்பிலிருந்து விலக்கப்பட்டது';
+
+  @override
+  String get historyIncluded => 'தரவுத்தொகுப்பில் மீண்டும் சேர்க்கப்பட்டது';
+
+  @override
+  String historyRecordingAdded(String file) {
+    return 'புதிய பதிவு: $file';
+  }
+
+  @override
+  String historyRecordingStatus(String file, String before, String after) {
+    return '$file: $before → $after';
+  }
+
+  @override
+  String historyXrayAdded(String file) {
+    return 'எக்ஸ்-ரே கோப்பு சேர்க்கப்பட்டது: $file';
+  }
+
+  @override
+  String historyXraySetAside(String file) {
+    return 'எக்ஸ்-ரே கோப்பு ஒதுக்கி வைக்கப்பட்டது: $file';
+  }
+
+  @override
+  String historyMeta(String time, String operator, String reason) {
+    return '$time · $operator · $reason';
+  }
+
+  @override
+  String get historyEmptyValue => '(காலி)';
+
+  @override
+  String get statusSetAside => 'ஒதுக்கி வைக்கப்பட்டது';
 }

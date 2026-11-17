@@ -16,6 +16,7 @@ import '../../core/i18n/app_localizations.dart';
 import '../../core/storage/media_dirs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/message_banner.dart';
+import '../records/amend_session.dart';
 import '../visit/visit_controller.dart';
 import '../visit/widgets/question_tile.dart';
 import '../visit/widgets/visit_parts.dart';
@@ -80,13 +81,15 @@ class _XraySectionState extends ConsumerState<XraySection> {
       setState(() => _copying = true);
       final importer = XrayImporter(ref.read(xrayRepositoryProvider), await ref.read(mediaDirsProvider.future));
       final appContext = await ref.read(appContextProvider.future);
+      final visit = widget.state.visit;
       await importer.import(
         source: File(picked.path),
         originalName: picked.name,
-        visit: widget.state.visit,
+        visit: visit,
         sourceType: source,
         formVersion: widget.state.form.version,
         operatorId: appContext.operatorId,
+        audit: auditStampFor(visit, appContext, ref.read(amendReasonProvider(visit.id))),
       );
     } catch (e) {
       if (mounted) setState(() => _error = e is XrayCopyException ? e.message : '$e');
@@ -151,16 +154,18 @@ class _XraySectionState extends ConsumerState<XraySection> {
             label: Text(l10n.xrayChooseFile),
           ),
         const SizedBox(height: 16),
-        for (final f in files) _XrayCard(key: ValueKey(f.id), file: f, sourceQuestion: _sourceQuestion),
+        for (final f in files)
+          _XrayCard(key: ValueKey(f.id), file: f, visit: widget.state.visit, sourceQuestion: _sourceQuestion),
       ],
     );
   }
 }
 
 class _XrayCard extends ConsumerWidget {
-  const _XrayCard({super.key, required this.file, required this.sourceQuestion});
+  const _XrayCard({super.key, required this.file, required this.visit, required this.sourceQuestion});
 
   final XrayFileRow file;
+  final VisitRow visit;
   final Question? sourceQuestion;
 
   static const _images = {'png', 'jpg', 'jpeg'};
@@ -181,7 +186,9 @@ class _XrayCard extends ConsumerWidget {
         title: l10n.xraySetAsideTitle,
         reasons: [for (final code in XrayRejectReasons.all) (code, _reasonText(l10n, code))],
       );
-      if (reason != null) await ref.read(xrayRepositoryProvider).reject(file.id, reason);
+      if (reason == null) return;
+      final audit = auditStampFor(visit, await ref.read(appContextProvider.future), ref.read(amendReasonProvider(visit.id)));
+      await ref.read(xrayRepositoryProvider).reject(file.id, reason, audit: audit);
     }
 
     Future<void> delete() async {

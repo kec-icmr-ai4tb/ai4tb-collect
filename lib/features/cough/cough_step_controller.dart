@@ -11,10 +11,12 @@ import '../../core/audio/native_recorder.dart';
 import '../../core/context/app_context.dart';
 import '../../core/db/app_database.dart';
 import '../../core/db/audio_repository.dart';
+import '../../core/db/audit_repository.dart';
 import '../../core/db/db_providers.dart';
 import '../../core/db/test_data_cleaner.dart';
 import '../../core/storage/media_dirs.dart';
 import '../../core/storage/recording_files.dart';
+import '../records/amend_session.dart';
 import 'attempt_builder.dart';
 
 enum CoughPhase { idle, starting, recording, analyzing }
@@ -202,6 +204,7 @@ class CoughStepController extends Notifier<CoughStepState> {
       final start = await active.start.future;
       if (await active.file.exists()) {
         final visit = (await ref.read(visitRepositoryProvider).visit(visitId))!;
+        final context = await ref.read(appContextProvider.future);
         final row = buildAttemptRow(
           id: const Uuid().v4(),
           visit: visit,
@@ -210,7 +213,7 @@ class CoughStepController extends Notifier<CoughStepState> {
           fileName: p.basename(active.file.path),
           recordedAt: active.recordedAt,
           formVersion: active.formVersion,
-          context: await ref.read(appContextProvider.future),
+          context: context,
           environment: active.environment,
           maxSeconds: active.maxSeconds,
           finished: event,
@@ -218,7 +221,10 @@ class CoughStepController extends Notifier<CoughStepState> {
           bytes: await active.file.readAsBytes(),
           ambient: active.ambient,
         );
-        active.type == AttemptType.ambient ? await _repo.addAmbient(row) : await _repo.addCough(row);
+        final audit = auditStampFor(visit, context, ref.read(amendReasonProvider(visitId)));
+        active.type == AttemptType.ambient
+            ? await _repo.addAmbient(row, audit: audit)
+            : await _repo.addCough(row, audit: audit);
       } else {
         error ??= 'record_failed';
       }
@@ -231,11 +237,18 @@ class CoughStepController extends Notifier<CoughStepState> {
     }
   }
 
-  Future<void> accept(String attemptId) => _repo.accept(attemptId);
+  Future<void> accept(String attemptId) async => _repo.accept(attemptId, audit: await _audit());
 
-  Future<void> acceptFlagged(String attemptId, String reason) => _repo.accept(attemptId, flaggedReason: reason);
+  Future<void> acceptFlagged(String attemptId, String reason) async =>
+      _repo.accept(attemptId, flaggedReason: reason, audit: await _audit());
 
-  Future<void> recordAgain(String attemptId) => _repo.reject(attemptId);
+  Future<void> recordAgain(String attemptId) async => _repo.reject(attemptId, audit: await _audit());
+
+  Future<AuditStamp?> _audit() async {
+    final visit = await ref.read(visitRepositoryProvider).visit(visitId);
+    if (visit == null) return null;
+    return auditStampFor(visit, await ref.read(appContextProvider.future), ref.read(amendReasonProvider(visitId)));
+  }
 
   /// Test data only: removes the recording's row and its file.
   Future<void> deleteTestAttempt(AudioAttemptRow row) async {

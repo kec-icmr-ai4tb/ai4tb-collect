@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../../core/db/app_database.dart';
+import '../../core/db/audit_repository.dart';
 import '../../core/db/xray_repository.dart';
 import '../../core/storage/media_dirs.dart';
 
@@ -42,6 +43,7 @@ class XrayImporter {
     required String sourceType,
     required String formVersion,
     required String operatorId,
+    AuditStamp? audit,
   }) async {
     final studyId = visit.studyId;
     if (studyId == null) throw const XrayCopyException('no study ID');
@@ -78,7 +80,7 @@ class XrayImporter {
       operatorId: operatorId,
       isTest: visit.isTest,
     );
-    await _repo.add(row);
+    await _repo.add(row, audit: audit);
     return (await _repo.forVisit(visit.id)).firstWhere((r) => r.fileName == p.basename(target.path));
   }
 }

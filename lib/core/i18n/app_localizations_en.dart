@@ -789,4 +789,268 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickDate => 'Choose date';
+
+  @override
+  String get noIdentifiersInText =>
+      'Do not write names, phone numbers or addresses here.';
+
+  @override
+  String get homeRecords => 'Records';
+
+  @override
+  String get recordsTitle => 'Records';
+
+  @override
+  String get recordsSearchHint => 'Search by study ID';
+
+  @override
+  String get recordsFilterAll => 'All';
+
+  @override
+  String get recordStatusInProgress => 'In progress';
+
+  @override
+  String get recordStatusFinished => 'Finished';
+
+  @override
+  String get recordStatusEnded => 'Ended';
+
+  @override
+  String get recordStatusExcluded => 'Excluded';
+
+  @override
+  String recordsCount(String count) {
+    return '$count records';
+  }
+
+  @override
+  String get recordsEmpty =>
+      'No records yet. Start a new participant from Home.';
+
+  @override
+  String get recordsNoMatch =>
+      'No records match. Check the study ID or the filter.';
+
+  @override
+  String get badgeTest => 'TEST';
+
+  @override
+  String get recordCoughOk => '✓ Cough recording';
+
+  @override
+  String get recordCoughFlagged => '⚠ Cough recording (flagged)';
+
+  @override
+  String get recordCoughNone => 'No cough recording';
+
+  @override
+  String recordXrayCount(String count) {
+    return 'X-ray files: $count';
+  }
+
+  @override
+  String recordAmendedCount(String count) {
+    return 'Changed after finishing: $count';
+  }
+
+  @override
+  String recordStarted(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String get recordEndedNoConsent => 'Ended: no written consent';
+
+  @override
+  String recordEndedOther(String reason) {
+    return 'Ended: $reason';
+  }
+
+  @override
+  String get recordContinue => 'Continue this visit';
+
+  @override
+  String get recordAmendHint =>
+      'To change an answer, tap Amend on its section. Every change is kept in the change history with its reason.';
+
+  @override
+  String recordDetailsLine(String operator, String device, String version) {
+    return 'Entered by $operator on $device · form $version';
+  }
+
+  @override
+  String get amend => 'Amend';
+
+  @override
+  String get amendReasonTitle => 'Why are you changing this finished visit?';
+
+  @override
+  String get amendReasonEntryMistake => 'A wrong answer was entered';
+
+  @override
+  String get amendReasonNewInformation =>
+      'The participant or family gave new information';
+
+  @override
+  String get amendReasonCheckedRecords =>
+      'Corrected from hospital records or by the doctor';
+
+  @override
+  String get amendReasonRecordingNeeded =>
+      'A new cough recording or X-ray is needed';
+
+  @override
+  String get reasonOther => 'Other reason';
+
+  @override
+  String amendTitle(String studyId) {
+    return 'Amend: $studyId';
+  }
+
+  @override
+  String amendReasonLine(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get amendIntro =>
+      'Change what is needed, then tap Save changes. The old answers stay in the change history.';
+
+  @override
+  String get amendSave => 'Save changes';
+
+  @override
+  String get amendDone => 'Done';
+
+  @override
+  String get amendConfirmTitle => 'Save these changes?';
+
+  @override
+  String get amendConfirmBody => 'The old values stay in the change history.';
+
+  @override
+  String amendOtherSteps(String steps) {
+    return 'After this change, these sections will need answers: $steps';
+  }
+
+  @override
+  String get amendDiscardTitle => 'Discard your changes?';
+
+  @override
+  String get amendDiscardBody =>
+      'The changes made on this screen will not be saved.';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get amendSaved => 'Changes saved.';
+
+  @override
+  String get amendNoReason =>
+      'Open this from the record and choose a reason first.';
+
+  @override
+  String get excludeParticipant => 'Exclude from the dataset';
+
+  @override
+  String get excludeReasonTitle => 'Why should this participant be excluded?';
+
+  @override
+  String get excludeReasonConsentWithdrawn =>
+      'The participant withdrew consent';
+
+  @override
+  String get excludeReasonNotEligible => 'Not eligible, or wrong study group';
+
+  @override
+  String get excludeReasonDuplicate => 'The same person was entered twice';
+
+  @override
+  String get excludeReasonDataProblem => 'Serious problem with the data';
+
+  @override
+  String excludeConfirmTitle(String studyId) {
+    return 'Exclude $studyId?';
+  }
+
+  @override
+  String get excludeConfirmBody =>
+      'Nothing is deleted. The participant stays on the phone, marked as excluded, and is marked in the export. You can include them again later.';
+
+  @override
+  String get exclude => 'Exclude';
+
+  @override
+  String excludedBanner(String reason) {
+    return 'Excluded from the dataset: $reason';
+  }
+
+  @override
+  String excludedOn(String time, String operator) {
+    return 'Excluded $time by $operator';
+  }
+
+  @override
+  String get includeParticipant => 'Include in the dataset again';
+
+  @override
+  String get includeReasonTitle =>
+      'Why should this participant be included again?';
+
+  @override
+  String get includeReasonMistake => 'Excluded by mistake';
+
+  @override
+  String get historyTitle => 'Change history';
+
+  @override
+  String get historyEmpty => 'No changes since the visit was finished.';
+
+  @override
+  String historyAnswer(String label, String before, String after) {
+    return '$label: $before → $after';
+  }
+
+  @override
+  String historyIdentifier(String label) {
+    return '$label: changed (protected, not shown)';
+  }
+
+  @override
+  String get historyExcluded => 'Excluded from the dataset';
+
+  @override
+  String get historyIncluded => 'Included in the dataset again';
+
+  @override
+  String historyRecordingAdded(String file) {
+    return 'New recording: $file';
+  }
+
+  @override
+  String historyRecordingStatus(String file, String before, String after) {
+    return '$file: $before → $after';
+  }
+
+  @override
+  String historyXrayAdded(String file) {
+    return 'X-ray file added: $file';
+  }
+
+  @override
+  String historyXraySetAside(String file) {
+    return 'X-ray file set aside: $file';
+  }
+
+  @override
+  String historyMeta(String time, String operator, String reason) {
+    return '$time · $operator · $reason';
+  }
+
+  @override
+  String get historyEmptyValue => '(empty)';
+
+  @override
+  String get statusSetAside => 'Set aside';
 }

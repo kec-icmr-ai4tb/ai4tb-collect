@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-17 (Stage 3 built, tested on the PC and installed on the phone; waiting for Thiyagu's phone checklist results)
+Last updated: 2026-11-17 (Stage 4a built and tested on the PC; phone check pending. Stage 3 phone checklist results still to come)
 
 ## Status
 
@@ -11,8 +11,8 @@ Last updated: 2026-11-17 (Stage 3 built, tested on the PC and installed on the p
 | 1 | Project setup + cough recorder prototype | **Done**, tested on the phone 2026-11-14 |
 | 2 | Database, form engine, EN/TA switch, visit steps 1–7, auto-save, resume | **Done**, checked on the phone by Thiyagu 2026-11-16 |
 | 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Built**, all PC tests pass, installed on the phone 2026-11-16. Waiting for Thiyagu's phone check |
-| 4 | Records list, lab results, final classification, export ZIP | Not started |
-| 5 | Workers + PIN, settings, device registration, test mode, auto-lock, encryption, audit log | Not started |
+| 4 | Records list, lab results, final classification, export ZIP | Split in three parts, each checked on the phone. **4a** (records, amend, exclude, audit log, add recording): **built**, all PC tests pass 2026-11-17, phone check pending. **4b** (labs + final classification), **4c** (export ZIP): not started |
+| 5 | Workers + PIN, settings, device registration, test mode, auto-lock, encryption (audit log moved to 4a) | Not started |
 | 6 | Cloud upload, natural-cough mode | Not started |
 
 ## Done
@@ -63,21 +63,35 @@ Agreed with Thiyagu before building (2026-11-16): every recording must be linked
 - **Cough recorder test** moved off Home into hidden Developer tools (tap the version line on Home 7 times). It now only lists its own `PROTO_` files, and no longer reacts to recordings made inside a visit.
 - 101 tests in total: quality check on synthetic coughs, recording statuses, X-ray copy/checksum/numbering, test-data delete (real data untouched), database upgrade, form kinds/skip/date, and 9 end-to-end screen tests (full visit to Finish with a stand-in microphone, 3 failed attempts → flagged, no audio consent + X-ray copy, delete test data).
 
+### Stage 4a (records, amend, exclude, audit log)
+Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/exclude/audit, 4b labs + final classification, 4c export ZIP), each checked on the phone. Thiyagu left the open choices to Claude; see Decisions.
+- **Database schema v3** (migrations from v1 and v2 tested; [schema_v2.sql](../test/core/db/schema_v2.sql) is the Stage 3 layout): new `audit_log` table; participants get `excluded`, `excluded_reason`, `excluded_at`, `excluded_by`.
+- **Audit log** ([audit_repository.dart](../lib/core/db/audit_repository.dart)): who, when, phone, app version, form version, action, what (question key or file name), old → new, note and reason code. Written in the same transaction as the change. **Identifier values are never written to it**, only "added / changed / removed". Logged actions: answer amended, identifier amended, participant excluded / included again, recording added, recording status changed, X-ray added, X-ray set aside. While a visit is still open, edits are not logged (as before); everything after Finish is.
+- **Records** (Home → Records): every visit, newest first, with study ID, status badge (Finished / In progress / Ended), Excluded and TEST badges, study group, start date, cough recording (✓ / ⚠ flagged / none), X-ray file count and number of changes after finishing. Search by study ID (or just its number, e.g. `12`), filters All / In progress / Finished / Ended / Excluded.
+- **Record screen:** status, start and finish times, who entered it on which phone, form version; every answer by section (read-only); "Continue this visit" for unfinished ones; the change history; Exclude / Include again.
+- **Amend** (finished visits only): tap Amend on a section, pick a reason (wrong answer entered / new information / corrected from records or by the doctor / new recording or X-ray needed / other), change the answers, Save changes → a confirmation lists every old → new, warns about unusual values and about other sections that would then need answers. The same rules as the visit apply (limits, required answers, consent must stay Yes). Optional answers left empty are stored as `not_answered`; BMI is recalculated; changing the study group also updates the participant.
+- **Add a cough recording / X-ray to a finished visit:** Amend on the cough or X-ray section shows the same recorder or X-ray attach as in the visit. Recordings and files are saved at once (raw data is never held back) and every step is logged with the amend reason. Accepting a new cough recording sets the old one aside as `replaced` (kept).
+- **Exclude participant:** reason (withdrew consent / not eligible or wrong group / entered twice / serious data problem / other) + confirmation. Nothing is deleted; it can be undone with "Include again" (+ reason), also logged.
+- **Free-text warning:** every free-text answer box now shows "⚠ Do not write names, phone numbers or addresses here."
+- "Delete all test data" also removes test audit-log entries (real ones are never touched).
+- 114 tests in total (13 new): amend/identifier/cohort/exclude logging, no identifier values in the log, recording and X-ray logging, test-data delete keeps real log entries, records list summary, both database upgrades, and 2 end-to-end screen tests (finish → Records → amend age and phone → exclude → filters/search; add a new cough recording to a finished visit).
+
 ## In progress
-Stage 3 phone check: installed on the phone; Thiyagu is going through the checklist.
+Stage 4a phone check (install after Thiyagu's OK). Stage 3 phone checklist results are also still to come.
 
 ## Known issues
 - **Recording levels are low** with the raw microphone (cough peaks around −30 to −38 dBFS; quiet room around −65 to −71 dBFS by the frame measure). The quality-check limits in `QualityLimits` are a draft from three test files and must be tuned on real participant coughs. Soft coughs currently fail as "fewer than 3 coughs"; after 3 attempts the worker can use a flagged recording.
 - If audio consent is changed to No after recordings were made, the recordings stay on the phone (never deleted) but the cough step is skipped. The Stage 4 export must leave out audio unless `consent_audio_storage = yes`.
 - If the app is closed during a recording, the WAV file may be left without a database row. It is kept on disk, never deleted.
 - The X-ray photo guidance is a tip card shown before the camera opens, not an overlay on the camera view (that would need a custom camera screen).
-- Amending a finished (locked) visit is not possible yet; it comes with the audit log.
+- Edits made while a visit is still open are not written to the audit log (every key press is saved, so logging them would flood it). Only changes after Finish are logged. Revisit if the PI wants every edit logged.
+- An ended visit (e.g. consent = No) can't be reopened or amended from Records; it is only viewed.
 - When the app is opened from the PC (`adb shell monkey`), Flutter logs "Intent verification failed … will be IGNORED in release builds". Harmless for debug builds; check the launch behaviour before making the first release build (see Flutter's "stricter Android entrypoint intent verification" note).
 - Stage 3 was installed on the phone on 2026-11-16 over the Stage 2 app; the database upgraded to v2 with all data and the `PROTO_` recordings kept. A copy of the phone's database from before the update was saved on the PC (scratchpad, temporary).
 - **Tamil text is an unreviewed draft.** It needs a native Tamil-speaking clinician or staff member (APP_BRIEF §12).
 - **The visit form is a draft.** Questions, choices and limits came from APP_BRIEF §5 and need clinician review. Temperature is in °F and socioeconomic status is one placeholder question (lower / middle / upper / don't know), both chosen by Thiyagu for now.
 - **Everything entered now is test data.** Until Settings/device registration (Stage 5) exists, the site is `HUB`, the operator is `DEV`, and all participants are flagged test with IDs `TEST-HUB-0001`, …
-- Answer edits are not yet written to an audit log (Stage 5). Answers are updated in place while a visit is open.
+- Answers are updated in place while a visit is open (not logged, see above).
 - If the form version changes in a later app update, an unfinished visit continues with the new form. Each answer still stores the version it was saved with. Keeping old form files to reopen old visits may be needed later.
 - The hidden cough recorder test still saves its WAVs as `PROTO_…` with JSON sidecars. These are practice files and are removed by "Delete all test data".
 - Sharing a WAV through some apps (e.g. WhatsApp) may recompress it. For checking recordings, use `tool/pull_recordings.dart`.
@@ -98,6 +112,11 @@ Stage 3 phone check: installed on the phone; Thiyagu is going through the checkl
 - **Deleting:** only test data can be deleted (the user needs a clean practice dataset). Real recordings and X-rays are only ever set aside (`rejected` + reason), never deleted.
 - **One cough recording in use per visit;** the quiet-room sample in use is the latest one, and each cough attempt records which quiet sample it was compared with.
 - **Plan agreed for Stage 4:** Records table on the phone (key columns), logged "Amend" for finished visits with the audit log moved into Stage 4, "Exclude participant" + reason instead of deleting rows, and "Add cough recording" for an already-finished participant.
+- **Stage 4 choices (Thiyagu: "do whichever is best", 2026-11-17):** three parts with a phone check each; X-rays go into the export byte for byte, flagged `may_contain_identifiers`, with an export option to leave them out; "consent to future research use" is exported as a column (it does not block export); excluded participants are exported with an `excluded` flag and reason (not left out); free-text boxes get a "no names or phone numbers" warning.
+- The records list is cards with badges, not a wide table, because the phone is used in portrait.
+- An amendment's reason is chosen before the Amend screen opens and applies to everything done there (answers, recordings, X-rays).
+- Placeholders in the translation files must not be Dart words (e.g. `new`); use `before` / `after`.
+- Don't edit source files with PowerShell `Get-Content`/`Set-Content`: it misreads UTF-8 (e.g. `–` became `â€“`) and adds a BOM. Use the editor tools.
 - Widget tests use stand-ins for the microphone, permission and file picker (`test/helpers/fake_devices.dart`). Real file reads/writes in widget tests need `_settleFiles` (they don't run on the test's fake clock). Live database queries (`watch…().first`) hang in widget tests; check the screen or use `get()` instead.
 - The generated database code `lib/core/db/app_database.g.dart` is committed. After changing `tables.dart`, run `dart run build_runner build`.
 - Riverpod's automatic retry is turned off (`ProviderScope(retry: …)`), so errors show at once.
@@ -109,4 +128,4 @@ Stage 3 phone check: installed on the phone; Thiyagu is going through the checkl
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-Thiyagu goes through the Stage 3 checklist on the phone (already installed) and reports what passes. Fix anything that fails. Pull a few real cough recordings to the PC and tune `QualityLimits` with `tool/check_quality.dart`. Then, after the go-ahead, Stage 4: records table, lab results, final classification, export ZIP (plus the agreed amend/exclude/add-recording items).
+Install Stage 4a on the phone (after Thiyagu's OK; the database upgrades from v2 to v3) and go through the 4a checklist. Thiyagu also reports the Stage 3 checklist results; fix anything that fails. Then, after the go-ahead, Stage 4b: lab results (versioned lab form JSON), radiologist X-ray read, final classification, "Lab results pending" on records and a count on Home.

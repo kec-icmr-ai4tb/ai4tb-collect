@@ -74,6 +74,7 @@ class TestDataCleaner {
 
   Future<void> _deleteVisitRows(List<String> visitIds) async {
     if (visitIds.isEmpty) return;
+    await (_db.delete(_db.auditLog)..where((t) => t.visitId.isIn(visitIds) & t.isTest.equals(true))).go();
     await (_db.delete(_db.answers)..where((t) => t.visitId.isIn(visitIds))).go();
     await (_db.delete(_db.consentRecords)..where((t) => t.visitId.isIn(visitIds))).go();
     await (_db.delete(_db.audioAttempts)..where((t) => t.visitId.isIn(visitIds) & t.isTest.equals(true))).go();
@@ -86,6 +87,7 @@ class TestDataCleaner {
     if (participant == null || !participant.isTest) return;
     final others = await (_db.select(_db.visits)..where((t) => t.studyId.equals(studyId))).get();
     if (others.isNotEmpty) return;
+    await (_db.delete(_db.auditLog)..where((t) => t.studyId.equals(studyId) & t.isTest.equals(true))).go();
     await (_db.delete(_db.identifiers)..where((t) => t.studyId.equals(studyId))).go();
     await (_db.delete(_db.participants)..where((t) => t.studyId.equals(studyId))).go();
   }

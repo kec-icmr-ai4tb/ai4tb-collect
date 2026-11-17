@@ -290,6 +290,15 @@ class VisitController extends AsyncNotifier<VisitState> {
   /// Waits for all saves to finish (used before leaving the screen).
   Future<void> flush() => _queue;
 
+  /// Re-reads the saved answers, e.g. after an amendment.
+  Future<void> reload() async {
+    final visit = await _repo.visit(visitId);
+    if (visit == null) return;
+    final values = <String, String?>{...await _repo.answers(visitId)};
+    if (visit.studyId case final studyId?) values.addAll(await _repo.identifiers(studyId));
+    if (ref.mounted && state.hasValue) state = AsyncData(_s.copyWith(visit: visit, values: values));
+  }
+
   void dismissSaveError() => state = AsyncData(_s.copyWith(saveFailed: false));
 
   Future<void> _store(Question q, String? value, String? studyId, String formVersion) {

@@ -1441,6 +1441,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose date'**
   String get pickDate;
+
+  /// No description provided for @noIdentifiersInText.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not write names, phone numbers or addresses here.'**
+  String get noIdentifiersInText;
+
+  /// No description provided for @homeRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Records'**
+  String get homeRecords;
+
+  /// No description provided for @recordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Records'**
+  String get recordsTitle;
+
+  /// No description provided for @recordsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by study ID'**
+  String get recordsSearchHint;
+
+  /// No description provided for @recordsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get recordsFilterAll;
+
+  /// No description provided for @recordStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get recordStatusInProgress;
+
+  /// No description provided for @recordStatusFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get recordStatusFinished;
+
+  /// No description provided for @recordStatusEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get recordStatusEnded;
+
+  /// No description provided for @recordStatusExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded'**
+  String get recordStatusExcluded;
+
+  /// No description provided for @recordsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} records'**
+  String recordsCount(String count);
+
+  /// No description provided for @recordsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No records yet. Start a new participant from Home.'**
+  String get recordsEmpty;
+
+  /// No description provided for @recordsNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No records match. Check the study ID or the filter.'**
+  String get recordsNoMatch;
+
+  /// No description provided for @badgeTest.
+  ///
+  /// In en, this message translates to:
+  /// **'TEST'**
+  String get badgeTest;
+
+  /// No description provided for @recordCoughOk.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Cough recording'**
+  String get recordCoughOk;
+
+  /// No description provided for @recordCoughFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'⚠ Cough recording (flagged)'**
+  String get recordCoughFlagged;
+
+  /// No description provided for @recordCoughNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No cough recording'**
+  String get recordCoughNone;
+
+  /// No description provided for @recordXrayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray files: {count}'**
+  String recordXrayCount(String count);
+
+  /// No description provided for @recordAmendedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed after finishing: {count}'**
+  String recordAmendedCount(String count);
+
+  /// No description provided for @recordStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String recordStarted(String time);
+
+  /// No description provided for @recordEndedNoConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended: no written consent'**
+  String get recordEndedNoConsent;
+
+  /// No description provided for @recordEndedOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended: {reason}'**
+  String recordEndedOther(String reason);
+
+  /// No description provided for @recordContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue this visit'**
+  String get recordContinue;
+
+  /// No description provided for @recordAmendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To change an answer, tap Amend on its section. Every change is kept in the change history with its reason.'**
+  String get recordAmendHint;
+
+  /// No description provided for @recordDetailsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered by {operator} on {device} · form {version}'**
+  String recordDetailsLine(String operator, String device, String version);
+
+  /// No description provided for @amend.
+  ///
+  /// In en, this message translates to:
+  /// **'Amend'**
+  String get amend;
+
+  /// No description provided for @amendReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you changing this finished visit?'**
+  String get amendReasonTitle;
+
+  /// No description provided for @amendReasonEntryMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'A wrong answer was entered'**
+  String get amendReasonEntryMistake;
+
+  /// No description provided for @amendReasonNewInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'The participant or family gave new information'**
+  String get amendReasonNewInformation;
+
+  /// No description provided for @amendReasonCheckedRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrected from hospital records or by the doctor'**
+  String get amendReasonCheckedRecords;
+
+  /// No description provided for @amendReasonRecordingNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'A new cough recording or X-ray is needed'**
+  String get amendReasonRecordingNeeded;
+
+  /// No description provided for @reasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get reasonOther;
+
+  /// No description provided for @amendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Amend: {studyId}'**
+  String amendTitle(String studyId);
+
+  /// No description provided for @amendReasonLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String amendReasonLine(String reason);
+
+  /// No description provided for @amendIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Change what is needed, then tap Save changes. The old answers stay in the change history.'**
+  String get amendIntro;
+
+  /// No description provided for @amendSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get amendSave;
+
+  /// No description provided for @amendDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get amendDone;
+
+  /// No description provided for @amendConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save these changes?'**
+  String get amendConfirmTitle;
+
+  /// No description provided for @amendConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The old values stay in the change history.'**
+  String get amendConfirmBody;
+
+  /// No description provided for @amendOtherSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'After this change, these sections will need answers: {steps}'**
+  String amendOtherSteps(String steps);
+
+  /// No description provided for @amendDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get amendDiscardTitle;
+
+  /// No description provided for @amendDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The changes made on this screen will not be saved.'**
+  String get amendDiscardBody;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @amendSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved.'**
+  String get amendSaved;
+
+  /// No description provided for @amendNoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this from the record and choose a reason first.'**
+  String get amendNoReason;
+
+  /// No description provided for @excludeParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude from the dataset'**
+  String get excludeParticipant;
+
+  /// No description provided for @excludeReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why should this participant be excluded?'**
+  String get excludeReasonTitle;
+
+  /// No description provided for @excludeReasonConsentWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'The participant withdrew consent'**
+  String get excludeReasonConsentWithdrawn;
+
+  /// No description provided for @excludeReasonNotEligible.
+  ///
+  /// In en, this message translates to:
+  /// **'Not eligible, or wrong study group'**
+  String get excludeReasonNotEligible;
+
+  /// No description provided for @excludeReasonDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'The same person was entered twice'**
+  String get excludeReasonDuplicate;
+
+  /// No description provided for @excludeReasonDataProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Serious problem with the data'**
+  String get excludeReasonDataProblem;
+
+  /// No description provided for @excludeConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude {studyId}?'**
+  String excludeConfirmTitle(String studyId);
+
+  /// No description provided for @excludeConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is deleted. The participant stays on the phone, marked as excluded, and is marked in the export. You can include them again later.'**
+  String get excludeConfirmBody;
+
+  /// No description provided for @exclude.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude'**
+  String get exclude;
+
+  /// No description provided for @excludedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded from the dataset: {reason}'**
+  String excludedBanner(String reason);
+
+  /// No description provided for @excludedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded {time} by {operator}'**
+  String excludedOn(String time, String operator);
+
+  /// No description provided for @includeParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'Include in the dataset again'**
+  String get includeParticipant;
+
+  /// No description provided for @includeReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why should this participant be included again?'**
+  String get includeReasonTitle;
+
+  /// No description provided for @includeReasonMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded by mistake'**
+  String get includeReasonMistake;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change history'**
+  String get historyTitle;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes since the visit was finished.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {before} → {after}'**
+  String historyAnswer(String label, String before, String after);
+
+  /// No description provided for @historyIdentifier.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: changed (protected, not shown)'**
+  String historyIdentifier(String label);
+
+  /// No description provided for @historyExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded from the dataset'**
+  String get historyExcluded;
+
+  /// No description provided for @historyIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included in the dataset again'**
+  String get historyIncluded;
+
+  /// No description provided for @historyRecordingAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'New recording: {file}'**
+  String historyRecordingAdded(String file);
+
+  /// No description provided for @historyRecordingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{file}: {before} → {after}'**
+  String historyRecordingStatus(String file, String before, String after);
+
+  /// No description provided for @historyXrayAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray file added: {file}'**
+  String historyXrayAdded(String file);
+
+  /// No description provided for @historyXraySetAside.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray file set aside: {file}'**
+  String historyXraySetAside(String file);
+
+  /// No description provided for @historyMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {operator} · {reason}'**
+  String historyMeta(String time, String operator, String reason);
+
+  /// No description provided for @historyEmptyValue.
+  ///
+  /// In en, this message translates to:
+  /// **'(empty)'**
+  String get historyEmptyValue;
+
+  /// No description provided for @statusSetAside.
+  ///
+  /// In en, this message translates to:
+  /// **'Set aside'**
+  String get statusSetAside;
 }
 
 class _AppLocalizationsDelegate
