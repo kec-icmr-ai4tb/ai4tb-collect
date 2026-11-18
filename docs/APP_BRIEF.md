@@ -51,6 +51,11 @@ Login (select worker + 4-digit PIN)
 
 Home shows simple counts: today's participants, incomplete visits, pending lab results, records not yet exported/uploaded.
 
+**Roles (agreed 2026-11-18; details in [STAGE5_PLAN.md](STAGE5_PLAN.md) §2):** two roles, **Worker** and **Admin**.
+- Workers collect data, enter lab results, see identifiers, and amend with a reason.
+- Only the admin can exclude participants, export, change settings and test mode, manage workers, and see the full activity log.
+- A first-time setup wizard creates the admin, registers the device, and shows a one-time recovery code for a forgotten admin PIN.
+
 ## 5. Participant visit flow
 
 One section per screen. A progress bar shows "Step 3 of 9". **Save & exit** is available on every screen, and every screen auto-saves.
@@ -197,6 +202,12 @@ export_<site>_<date>/
 - Works one-handed in portrait. Landscape is not needed.
 - Auto-lock after 5 minutes idle (PIN to return). The visit stays saved.
 - Clear empty states and plain error messages ("Microphone permission is off. Tap here to turn it on.").
+- **Look and feel (agreed 2026-11-18; details in [STAGE5_PLAN.md](STAGE5_PLAN.md) §4):**
+  - A friendly, modern look with one rounded icon set and bundled Noto Sans / Noto Sans Tamil fonts.
+  - Finished-looking flat-vector illustrations of Indian people, with no words inside pictures.
+  - Short animations (150–400 ms) that never slow the worker down and switch off with Android's "Remove animations" setting.
+  - An animated picture guide for the cough recording, with a "show to participant" view.
+  - No vibration or sounds while recording.
 
 ## 12. Languages
 
@@ -241,7 +252,7 @@ Each stage ends with the app running on the test phone and a short checklist the
 | 2 | Local database, form engine from JSON, Tamil/English switch, steps 1–7 of the visit, auto-save, resume. | A full test participant can be entered, closed mid-way and resumed. Language switch works on every screen. |
 | 3 | Full cough step with quality check and retries; X-ray step; review and finish screens. | A complete visit finishes; rejected attempts are kept; X-ray original bytes unchanged (checksum matches). |
 | 4 | Records list, lab results entry, final classification, **export ZIP**. | The export opens on the PC with the structure in section 10; no identifiers inside; checksums verify. |
-| 5 | Workers + PIN login, Settings, device registration, test mode, auto-lock, database encryption, audit log. | Test-mode data is excluded from export; changes appear in the audit log. |
+| 5 | Workers + PIN login (Worker/Admin roles), setup wizard, Settings, device registration, test mode, auto-lock, database encryption, screenshot block, and the **design upgrade** (new look, illustrations, animations, cough picture guide). Built in parts 5a–5e, see [STAGE5_PLAN.md](STAGE5_PLAN.md). | Test-mode data is excluded from export; changes appear in the audit log; workers can't reach admin actions; the database file can't be read without the key; every screen uses the new look. |
 | 6 | Cloud upload (after the destination is approved), natural-cough mode. | Upload queue survives no-internet and app restart; uploaded package matches the export. |
 
 ## 16. Open questions for the PI and clinicians
@@ -254,4 +265,5 @@ Each stage ends with the app running on the test phone and a short checklist the
 6. Final reference classification rules.
 7. Approved cloud/server destination for real data.
 8. Tamil translation reviewer.
+9. Should the export ZIP be password-protected? It would be safer if shared by WhatsApp or email, but the PC would need 7-Zip to open it. For now the ZIP has no password (decided 2026-11-18).
 9. Model of the project phone(s) to buy. Preferably one model for all sites, and verify it supports `UNPROCESSED` audio before buying.

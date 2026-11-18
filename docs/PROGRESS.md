@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-18 (Stage 4 installed on the phone and checked by Thiyagu: all working. Next: Stage 5)
+Last updated: 2026-11-18 (Stage 5 part 5a built: new theme, fonts, icons, movements, 13 people/scene pictures in a hidden Style gallery. Waiting for Thiyagu's go-ahead to install, then his approval of the pictures on the phone)
 
 ## Status
 
@@ -12,7 +12,7 @@ Last updated: 2026-11-18 (Stage 4 installed on the phone and checked by Thiyagu:
 | 2 | Database, form engine, EN/TA switch, visit steps 1–7, auto-save, resume | **Done**, checked on the phone by Thiyagu 2026-11-16 |
 | 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Done**, phone check by Thiyagu 2026-11-18 ("all is working") |
 | 4 | Records list, lab results, final classification, export ZIP | **Done**: 4a records, amend, exclude, audit log, add recording; 4b lab results + final classification; 4c export ZIP + PC check tool. Installed 2026-11-18 (database upgraded v2 → v4), phone check by Thiyagu: all working |
-| 5 | Workers + PIN, settings, device registration, test mode, auto-lock, encryption (audit log moved to 4a) | Not started |
+| 5 | Workers + PIN (Worker/Admin roles), setup wizard, settings, device registration, test mode, auto-lock, encryption, screenshot block, **design upgrade** (audit log moved to 4a) | **In progress** (plan: [STAGE5_PLAN.md](STAGE5_PLAN.md), parts 5a–5e). 5a built and tested on the PC 2026-11-18; not yet on the phone |
 | 6 | Cloud upload, natural-cough mode | Not started |
 
 ## Done
@@ -109,7 +109,19 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
 - 134 tests in total (20 new): lab form rules, lab entry/change/set-aside/classification logging, pending count, test-data delete (labs and exports), 4a → 4b database upgrade, the export (layout, byte-for-byte media, no identifiers, audio only with consent, set-aside X-rays left out, test vs study data, X-rays optional, changed/missing files reported, CSV quoting), the check tool catching a changed file, and 2 end-to-end screen tests (lab test → amend → final classification → history; export → save to Downloads → ZIP passes the check).
 
 ## In progress
-Nothing. Stages 1–4 are done and checked on the phone. Stage 5 starts after Thiyagu's go-ahead.
+
+### Stage 5a (design foundation and Style gallery), built 2026-11-18, waiting for the phone check
+- **Theme** ([app_theme.dart](../lib/core/theme/app_theme.dart)): all colour tokens from STAGE5_PLAN §4.2 in `AppColors` (old names kept, so every screen picks up the new look), `AppRadii` (cards 20, buttons 18, chips 18, fields 14, dialogs 24), buttons 60 dp tall, screen background `ground`, cards with a 1 px `line` border and no shadow, headings weight 800. Existing screens already use it; their layouts change in 5d/5e.
+- **Fonts:** Noto Sans (400/600/700/800) and Noto Sans Tamil (400/600/700) bundled in `assets/fonts/` with their OFL licence files. Tamil text falls back to Noto Sans Tamil automatically. Nothing is downloaded at runtime.
+- **Icons** ([app_icons.dart](../lib/core/ui/app_icons.dart)): one catalogue of rounded Material Symbols (`material_symbols_icons` 4.2960.0) under fixed names (visit steps, answers, vitals, risk factors, cough, places, X-ray/labs, app). Form files will refer to these names in 5d.
+- **Movements** ([motion.dart](../lib/core/ui/motion.dart)): `Rise`, `Pop`, `Reveal` (open), `Shake`, `Glow` (also scrolls to the item), `DrawTick`, `CountUp`, `PageSlide`, `Breathe`, made with Flutter's own animation widgets. Every one jumps to its end state when Android's "Remove animations" is on, and looping ones never start then.
+- **Pictures:** 13 pictures (29 layer files, 128 KB) in `assets/illustrations/`, drawn for the project in one flat style with two-tone shading, Indian people in side view with full faces (eye, brow, nose, mouth, ear), hands and footwear:
+  - a man in a kurta with a moustache (cough guide and results), an older woman in a saree with grey hair, jasmine, earrings and nose stud ("stay quiet", Home), a young nurse in a white coat over salwar with a plait and ID badge, and a doctor in a white coat with glasses and stethoscope (welcome);
+  - cough guide 1–4 (sit upright with mask off; phone one hand-span away; quiet room with fan, talking and TV crossed out; cough 5 times), results too loud / too quiet / noisy, quiet-room sample, X-ray pick file and photograph the film, finish (write the study ID), Home start scene, setup welcome.
+  - Moving parts are separate layers (mask, phone and hand, fan blades, slashes, cough lines, dots, ticks, pen hand…). [illustrations.dart](../lib/core/ui/illustrations.dart) stacks them and moves each layer (slide, fade, pop, wipe, spin, pulse, wobble, nudge, press).
+  - Made by a Dart drawing script ([tool/illustrations/](../tool/illustrations/)); sources and the search for free packs are in [design/ILLUSTRATION_SOURCES.md](design/ILLUSTRATION_SOURCES.md).
+- **Style gallery** (Home → tap the version 7 times → Developer tools → Style gallery), four tabs: Pictures (each plays by itself; tap to replay), Movements (each with "Try it"), Colours & text, Buttons & icons. All text in EN and TA.
+- **Tests:** widget tests now run with "Remove animations" on (`test/helpers/motion_off.dart`). 145 tests in total (11 new): every picture file is used and exists, is bundled, has no text or outside links, and matches the drawing script; every picture draws with animations off and on; movements end correctly with animations off and on; the gallery opens every tab in English and Tamil at double font size.
 
 ## Known issues
 - **Recording levels are low** with the raw microphone (cough peaks around −30 to −38 dBFS; quiet room around −65 to −71 dBFS by the frame measure). The quality-check limits in `QualityLimits` are a draft from three test files and must be tuned on real participant coughs. Soft coughs currently fail as "fewer than 3 coughs"; after 3 attempts the worker can use a flagged recording.
@@ -154,6 +166,19 @@ Nothing. Stages 1–4 are done and checked on the phone. Stage 5 starts after Th
 - The records list is cards with badges, not a wide table, because the phone is used in portrait.
 - An amendment's reason is chosen before the Amend screen opens and applies to everything done there (answers, recordings, X-rays).
 - Placeholders in the translation files must not be Dart words (e.g. `new`); use `before` / `after`.
+- **Stage 5 plan (Thiyagu, 2026-11-18):**
+  - Two roles: Worker and Admin. Thiyagu is currently the only staff and is the admin.
+  - Workers always see identifiers, can amend with a reason, and can't exclude or export.
+  - All data stays on one device for now.
+  - A recovery code covers a forgotten admin PIN; the export ZIP has no password until the PI/IEC decides.
+  - A full design upgrade, approved from a clickable preview ([design/preview/](design/preview/)), except that the people illustrations must look finished, Indian, and at least as clear as [design/reference/seated_person_style_reference.png](design/reference/seated_person_style_reference.png).
+  - Details and order of work are in [STAGE5_PLAN.md](STAGE5_PLAN.md).
+- **5a choices:**
+  - `flutter_animate` is not used: its last release was November 2024. The movements are built with Flutter's own animation widgets in `motion.dart`.
+  - No free illustration pack fitted (style, Indian people, poses, clear licence), so all pictures are drawn for the project by a script. People are drawn in side view (like the reference), which keeps one consistent style and makes the cough poses clear.
+  - Every picture file uses the same 360 × 260 canvas, so layers stack exactly. After changing a picture, run `dart run tool/illustrations/make_illustrations.dart` (a test checks the files are up to date).
+  - Picture captions and the text under pictures (e.g. "15–20 cm") are in the ARB files, never inside the SVGs.
+  - Icons are referenced by name in code only (never looked up from a string at runtime), so release builds keep only the icons used. Debug builds carry the full icon fonts (about 34 MB).
 - Don't edit source files with PowerShell `Get-Content`/`Set-Content`: it misreads UTF-8 (e.g. `–` became `â€“`) and adds a BOM. Use the editor tools.
 - Widget tests use stand-ins for the microphone, permission and file picker (`test/helpers/fake_devices.dart`). Real file reads/writes in widget tests need `_settleFiles` (they don't run on the test's fake clock). Live database queries (`watch…().first`) hang in widget tests; check the screen or use `get()` instead.
 - The generated database code `lib/core/db/app_database.g.dart` is committed. After changing `tables.dart`, run `dart run build_runner build`.
@@ -171,4 +196,4 @@ Nothing. Stages 1–4 are done and checked on the phone. Stage 5 starts after Th
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-Stage 5 after Thiyagu's go-ahead: workers + PIN login, Settings (admin PIN), device registration with study-ID ranges, test mode on/off, auto-lock after 5 minutes, database encryption (SQLCipher). Plan it with Thiyagu first. Still open outside the code: clinician review of both forms, Tamil review, the PI questions in APP_BRIEF §16, tuning `QualityLimits` on real coughs, and a release build.
+Install 5a on the phone after Thiyagu's go-ahead, get his verdict on the pictures in the Style gallery and change them until he approves, then update this file and commit 5a. Still to draw (in the same style, after the people are approved): empty-state pictures (no unfinished visits, no records, no lab results pending, nothing to export), microphone and camera permission pictures, and the small step pictures for the visit headers. Then 5b (workers, roles, setup, login, settings), 5c (encryption, auto-lock, screenshot block), 5d (visit and cough redesign), and 5e (remaining screens). Each part ends with checks, install after Thiyagu's go-ahead, a phone checklist and a commit. Still open outside the code: clinician review of both forms, Tamil review, the PI questions in APP_BRIEF §16, tuning `QualityLimits` on real coughs, and a release build.

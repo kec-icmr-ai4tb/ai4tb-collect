@@ -2298,6 +2298,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file is no longer on the phone.'**
   String get exportFileGone;
+
+  /// No description provided for @devStyleGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Style gallery'**
+  String get devStyleGallery;
+
+  /// No description provided for @styleTabPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures'**
+  String get styleTabPictures;
+
+  /// No description provided for @styleTabMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements'**
+  String get styleTabMovements;
+
+  /// No description provided for @styleTabLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours & text'**
+  String get styleTabLook;
+
+  /// No description provided for @styleTabControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons & icons'**
+  String get styleTabControls;
+
+  /// No description provided for @stylePicturesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These pictures will be used in the visit, cough and X-ray screens. Tap a picture to play it again.'**
+  String get stylePicturesHint;
+
+  /// No description provided for @styleAnimationsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Animations are switched off on this phone (Remove animations), so everything is shown in its final position.'**
+  String get styleAnimationsOff;
+
+  /// No description provided for @stylePlayAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get stylePlayAgain;
+
+  /// No description provided for @picCoughSit.
+  ///
+  /// In en, this message translates to:
+  /// **'Cough guide 1 · Sit upright, mask off'**
+  String get picCoughSit;
+
+  /// No description provided for @picCoughPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Cough guide 2 · Phone one hand-span (15–20 cm) from the mouth, microphone end toward the mouth'**
+  String get picCoughPhone;
+
+  /// No description provided for @picCoughQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Cough guide 3 · Make the room quiet: no fan, no talking, no TV'**
+  String get picCoughQuiet;
+
+  /// No description provided for @picCoughStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Cough guide 4 · Cough strongly toward the phone, 5 times'**
+  String get picCoughStrong;
+
+  /// No description provided for @picTooLoud.
+  ///
+  /// In en, this message translates to:
+  /// **'Result · Too loud: hold the phone a little further away'**
+  String get picTooLoud;
+
+  /// No description provided for @picTooQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Result · Too quiet: bring the phone closer'**
+  String get picTooQuiet;
+
+  /// No description provided for @picNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Result · Noisy background (fan, talking)'**
+  String get picNoise;
+
+  /// No description provided for @picSilence.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet-room sample · Please stay quiet'**
+  String get picSilence;
+
+  /// No description provided for @picXrayFile.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray · Pick the file on the phone'**
+  String get picXrayFile;
+
+  /// No description provided for @picXrayPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray · Photograph the film flat, with no glare and the whole film in the frame'**
+  String get picXrayPhoto;
+
+  /// No description provided for @picWriteId.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish · Write the study ID on the paper form'**
+  String get picWriteId;
+
+  /// No description provided for @picHomeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Home · Start new participant'**
+  String get picHomeStart;
+
+  /// No description provided for @picWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup · Welcome'**
+  String get picWelcome;
+
+  /// No description provided for @styleColours.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get styleColours;
+
+  /// No description provided for @styleTextSizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Text sizes'**
+  String get styleTextSizes;
+
+  /// No description provided for @styleSampleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The participant sits upright and takes off the mask.'**
+  String get styleSampleBody;
+
+  /// No description provided for @styleSampleSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. Works without internet.'**
+  String get styleSampleSmall;
+
+  /// No description provided for @styleButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons'**
+  String get styleButtons;
+
+  /// No description provided for @styleChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Choices'**
+  String get styleChoices;
+
+  /// No description provided for @styleIcons.
+  ///
+  /// In en, this message translates to:
+  /// **'Icons'**
+  String get styleIcons;
+
+  /// No description provided for @styleNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available yet'**
+  String get styleNotAvailable;
+
+  /// No description provided for @motionRise.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards appearing'**
+  String get motionRise;
+
+  /// No description provided for @motionPop.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing an answer'**
+  String get motionPop;
+
+  /// No description provided for @motionOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'A follow-up question opens'**
+  String get motionOpen;
+
+  /// No description provided for @motionShake.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN'**
+  String get motionShake;
+
+  /// No description provided for @motionGlow.
+  ///
+  /// In en, this message translates to:
+  /// **'A missing answer glows'**
+  String get motionGlow;
+
+  /// No description provided for @motionTick.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get motionTick;
+
+  /// No description provided for @motionCountUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers count up'**
+  String get motionCountUp;
+
+  /// No description provided for @motionPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving between steps'**
+  String get motionPage;
+
+  /// No description provided for @motionBreathe.
+  ///
+  /// In en, this message translates to:
+  /// **'Record button waiting'**
+  String get motionBreathe;
+
+  /// No description provided for @styleTryIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get styleTryIt;
+
+  /// No description provided for @styleSampleCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample card {n}'**
+  String styleSampleCard(String n);
+
+  /// No description provided for @styleShowFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the follow-up question'**
+  String get styleShowFollowUp;
+
+  /// No description provided for @styleFollowUpSample.
+  ///
+  /// In en, this message translates to:
+  /// **'For how many days?'**
+  String get styleFollowUpSample;
+
+  /// No description provided for @styleMissingSample.
+  ///
+  /// In en, this message translates to:
+  /// **'This question still needs an answer.'**
+  String get styleMissingSample;
+
+  /// No description provided for @styleStepSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n}'**
+  String styleStepSample(String n);
 }
 
 class _AppLocalizationsDelegate

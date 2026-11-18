@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/fake_devices.dart';
+import '../helpers/motion_off.dart';
 import '../helpers/test_db.dart';
 
 final _form = FormDefinition.parse(File(visitFormAsset).readAsStringSync());
@@ -132,6 +133,7 @@ Future<void> _start(WidgetTester t, AppDatabase db, {List<int> Function(double)?
   t.view.physicalSize = const Size(1000, 6000);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
+  turnOffAnimations(t);
   addTearDown(() => _close(t));
   await t.pumpWidget(_app(db, samples: samples));
   await t.pumpAndSettle();

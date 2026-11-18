@@ -24,6 +24,12 @@ class DevToolsScreen extends StatelessWidget {
             icon: const Icon(Icons.mic),
             label: Text(l10n.homeCoughTest),
           ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/dev/style'),
+            icon: const Icon(Icons.palette_rounded),
+            label: Text(l10n.devStyleGallery),
+          ),
         ],
       ),
     );

@@ -1351,4 +1351,148 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportFileGone => 'The file is no longer on the phone.';
+
+  @override
+  String get devStyleGallery => 'Style gallery';
+
+  @override
+  String get styleTabPictures => 'Pictures';
+
+  @override
+  String get styleTabMovements => 'Movements';
+
+  @override
+  String get styleTabLook => 'Colours & text';
+
+  @override
+  String get styleTabControls => 'Buttons & icons';
+
+  @override
+  String get stylePicturesHint =>
+      'These pictures will be used in the visit, cough and X-ray screens. Tap a picture to play it again.';
+
+  @override
+  String get styleAnimationsOff =>
+      'Animations are switched off on this phone (Remove animations), so everything is shown in its final position.';
+
+  @override
+  String get stylePlayAgain => 'Play again';
+
+  @override
+  String get picCoughSit => 'Cough guide 1 · Sit upright, mask off';
+
+  @override
+  String get picCoughPhone =>
+      'Cough guide 2 · Phone one hand-span (15–20 cm) from the mouth, microphone end toward the mouth';
+
+  @override
+  String get picCoughQuiet =>
+      'Cough guide 3 · Make the room quiet: no fan, no talking, no TV';
+
+  @override
+  String get picCoughStrong =>
+      'Cough guide 4 · Cough strongly toward the phone, 5 times';
+
+  @override
+  String get picTooLoud =>
+      'Result · Too loud: hold the phone a little further away';
+
+  @override
+  String get picTooQuiet => 'Result · Too quiet: bring the phone closer';
+
+  @override
+  String get picNoise => 'Result · Noisy background (fan, talking)';
+
+  @override
+  String get picSilence => 'Quiet-room sample · Please stay quiet';
+
+  @override
+  String get picXrayFile => 'X-ray · Pick the file on the phone';
+
+  @override
+  String get picXrayPhoto =>
+      'X-ray · Photograph the film flat, with no glare and the whole film in the frame';
+
+  @override
+  String get picWriteId => 'Finish · Write the study ID on the paper form';
+
+  @override
+  String get picHomeStart => 'Home · Start new participant';
+
+  @override
+  String get picWelcome => 'Setup · Welcome';
+
+  @override
+  String get styleColours => 'Colours';
+
+  @override
+  String get styleTextSizes => 'Text sizes';
+
+  @override
+  String get styleSampleBody =>
+      'The participant sits upright and takes off the mask.';
+
+  @override
+  String get styleSampleSmall => 'Saved on this phone. Works without internet.';
+
+  @override
+  String get styleButtons => 'Buttons';
+
+  @override
+  String get styleChoices => 'Choices';
+
+  @override
+  String get styleIcons => 'Icons';
+
+  @override
+  String get styleNotAvailable => 'Not available yet';
+
+  @override
+  String get motionRise => 'Cards appearing';
+
+  @override
+  String get motionPop => 'Choosing an answer';
+
+  @override
+  String get motionOpen => 'A follow-up question opens';
+
+  @override
+  String get motionShake => 'Wrong PIN';
+
+  @override
+  String get motionGlow => 'A missing answer glows';
+
+  @override
+  String get motionTick => 'Saved';
+
+  @override
+  String get motionCountUp => 'Numbers count up';
+
+  @override
+  String get motionPage => 'Moving between steps';
+
+  @override
+  String get motionBreathe => 'Record button waiting';
+
+  @override
+  String get styleTryIt => 'Try it';
+
+  @override
+  String styleSampleCard(String n) {
+    return 'Sample card $n';
+  }
+
+  @override
+  String get styleShowFollowUp => 'Show the follow-up question';
+
+  @override
+  String get styleFollowUpSample => 'For how many days?';
+
+  @override
+  String get styleMissingSample => 'This question still needs an answer.';
+
+  @override
+  String styleStepSample(String n) {
+    return 'Step $n';
+  }
 }

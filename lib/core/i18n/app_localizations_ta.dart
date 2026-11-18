@@ -1348,4 +1348,152 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get exportFileGone => 'இந்தக் கோப்பு இனி தொலைபேசியில் இல்லை.';
+
+  @override
+  String get devStyleGallery => 'வடிவமைப்புக் காட்சியகம்';
+
+  @override
+  String get styleTabPictures => 'படங்கள்';
+
+  @override
+  String get styleTabMovements => 'அசைவுகள்';
+
+  @override
+  String get styleTabLook => 'நிறங்கள் & எழுத்து';
+
+  @override
+  String get styleTabControls => 'பொத்தான்கள் & குறியீடுகள்';
+
+  @override
+  String get stylePicturesHint =>
+      'இந்தப் படங்கள் வருகை, இருமல் பதிவு மற்றும் எக்ஸ்-ரே திரைகளில் பயன்படுத்தப்படும். மீண்டும் இயக்க படத்தைத் தொடவும்.';
+
+  @override
+  String get styleAnimationsOff =>
+      'இந்தத் தொலைபேசியில் அசைவூட்டங்கள் அணைக்கப்பட்டுள்ளன, எனவே அனைத்தும் இறுதி நிலையில் காட்டப்படுகின்றன.';
+
+  @override
+  String get stylePlayAgain => 'மீண்டும் இயக்கு';
+
+  @override
+  String get picCoughSit =>
+      'இருமல் வழிகாட்டி 1 · நிமிர்ந்து உட்காருங்கள், முகக்கவசத்தைக் கழற்றுங்கள்';
+
+  @override
+  String get picCoughPhone =>
+      'இருமல் வழிகாட்டி 2 · கைபேசி வாயிலிருந்து ஒரு சாண் (15–20 செ.மீ.) தூரத்தில், மைக் முனை வாயை நோக்கி';
+
+  @override
+  String get picCoughQuiet =>
+      'இருமல் வழிகாட்டி 3 · அறையை அமைதியாக்குங்கள்: மின்விசிறி, பேச்சு, டிவி வேண்டாம்';
+
+  @override
+  String get picCoughStrong =>
+      'இருமல் வழிகாட்டி 4 · கைபேசியை நோக்கி 5 முறை வலுவாக இருமுங்கள்';
+
+  @override
+  String get picTooLoud =>
+      'முடிவு · சத்தம் அதிகம்: கைபேசியைச் சற்றுத் தள்ளிப் பிடியுங்கள்';
+
+  @override
+  String get picTooQuiet =>
+      'முடிவு · சத்தம் குறைவு: கைபேசியை அருகில் கொண்டு வாருங்கள்';
+
+  @override
+  String get picNoise => 'முடிவு · பின்னணியில் சத்தம் (மின்விசிறி, பேச்சு)';
+
+  @override
+  String get picSilence => 'அமைதி மாதிரி · தயவுசெய்து அமைதியாக இருங்கள்';
+
+  @override
+  String get picXrayFile => 'எக்ஸ்-ரே · கைபேசியில் கோப்பைத் தேர்ந்தெடுங்கள்';
+
+  @override
+  String get picXrayPhoto =>
+      'எக்ஸ்-ரே · படச்சுருளை நேராக, ஒளிக்கூச்சம் இல்லாமல், முழுவதும் சட்டத்துக்குள் வருமாறு படம் எடுங்கள்';
+
+  @override
+  String get picWriteId =>
+      'நிறைவு · ஆய்வு எண்ணைக் காகிதப் படிவத்தில் எழுதுங்கள்';
+
+  @override
+  String get picHomeStart => 'முகப்பு · புதிய பங்கேற்பாளரைத் தொடங்கு';
+
+  @override
+  String get picWelcome => 'அமைப்பு · வரவேற்பு';
+
+  @override
+  String get styleColours => 'நிறங்கள்';
+
+  @override
+  String get styleTextSizes => 'எழுத்து அளவுகள்';
+
+  @override
+  String get styleSampleBody =>
+      'பங்கேற்பாளர் நிமிர்ந்து உட்கார்ந்து முகக்கவசத்தைக் கழற்றுகிறார்.';
+
+  @override
+  String get styleSampleSmall =>
+      'இந்தத் தொலைபேசியில் சேமிக்கப்பட்டது. இணையம் இல்லாமலும் வேலை செய்யும்.';
+
+  @override
+  String get styleButtons => 'பொத்தான்கள்';
+
+  @override
+  String get styleChoices => 'தேர்வுகள்';
+
+  @override
+  String get styleIcons => 'குறியீடுகள்';
+
+  @override
+  String get styleNotAvailable => 'இன்னும் கிடைக்கவில்லை';
+
+  @override
+  String get motionRise => 'அட்டைகள் தோன்றுதல்';
+
+  @override
+  String get motionPop => 'பதிலைத் தேர்ந்தெடுத்தல்';
+
+  @override
+  String get motionOpen => 'தொடர் கேள்வி திறத்தல்';
+
+  @override
+  String get motionShake => 'தவறான PIN';
+
+  @override
+  String get motionGlow => 'விடுபட்ட பதில் ஒளிர்தல்';
+
+  @override
+  String get motionTick => 'சேமிக்கப்பட்டது';
+
+  @override
+  String get motionCountUp => 'எண்கள் ஏறுதல்';
+
+  @override
+  String get motionPage => 'படிகளுக்கு இடையே நகர்தல்';
+
+  @override
+  String get motionBreathe => 'பதிவு பொத்தான் காத்திருத்தல்';
+
+  @override
+  String get styleTryIt => 'முயன்று பாருங்கள்';
+
+  @override
+  String styleSampleCard(String n) {
+    return 'மாதிரி அட்டை $n';
+  }
+
+  @override
+  String get styleShowFollowUp => 'தொடர் கேள்வியைக் காட்டு';
+
+  @override
+  String get styleFollowUpSample => 'எத்தனை நாட்களாக?';
+
+  @override
+  String get styleMissingSample => 'இந்தக் கேள்விக்கு இன்னும் பதில் தேவை.';
+
+  @override
+  String styleStepSample(String n) {
+    return 'படி $n';
+  }
 }

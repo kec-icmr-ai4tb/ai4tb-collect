@@ -1,0 +1,21 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-18T10:00:00Z"},
+  "title": "AI4TB Collect — new look",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "1 · Login", "is_interactive": true, "radius": 28},
+    "Home.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "title": "2 · Home", "is_interactive": true, "radius": 28},
+    "Question.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "title": "3 · Visit step", "is_interactive": true, "radius": 28},
+    "CoughGuide.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "title": "4 · Cough how-to", "is_interactive": true, "radius": 28},
+    "CoughRecord.dc.html": {"x": 1880, "y": 0, "w": 390, "h": 844, "title": "5 · Cough recording", "is_interactive": true, "radius": 28}
+  },
+  "order": ["Main.dc.html", "Home.dc.html", "Question.dc.html", "CoughGuide.dc.html", "CoughRecord.dc.html"],
+  "notes": {
+    "title": {"x": 0, "y": -300, "text": "AI4TB Collect — proposed new look", "kind": "title1", "maxW": 2270},
+    "howto": {"x": 0, "y": 964, "w": 620, "size": "m", "fill": "blue", "text": "Press Play on a screen to try it. The screens link to each other.\n\nLogin: any 4-digit PIN lets you in; 0000 shows the wrong-PIN shake.\nVisit step: tap Next before answering to see the missing questions glow.\nCough: the first attempt comes back \"too loud\" so you can see a retry; the second passes.\n\nPictures are first drafts. Tamil lines need a native-speaker check."},
+    "rules": {"x": 700, "y": 964, "w": 620, "size": "m", "fill": "green", "text": "Rules the real app keeps:\n- All words come from the EN/TA files; pictures hold no text.\n- Animations last 0.2–0.4 s and switch off if the phone's \"Remove animations\" setting is on.\n- No vibration or sound while recording.\n- Big buttons (56 dp+), big text, colour never the only signal."}
+  },
+  "designSystems": []
+}
