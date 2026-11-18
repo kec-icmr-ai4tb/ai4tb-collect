@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-17 (all of Stage 4 built and tested on the PC; phone check pending, phone not available yet. Stage 3 phone checklist results still to come)
+Last updated: 2026-11-18 (Stage 4 installed on the phone and checked by Thiyagu: all working. Next: Stage 5)
 
 ## Status
 
@@ -10,8 +10,8 @@ Last updated: 2026-11-17 (all of Stage 4 built and tested on the PC; phone check
 |---|---|---|
 | 1 | Project setup + cough recorder prototype | **Done**, tested on the phone 2026-11-14 |
 | 2 | Database, form engine, EN/TA switch, visit steps 1–7, auto-save, resume | **Done**, checked on the phone by Thiyagu 2026-11-16 |
-| 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Built**, all PC tests pass, installed on the phone 2026-11-16. Waiting for Thiyagu's phone check |
-| 4 | Records list, lab results, final classification, export ZIP | **Built**, all PC tests pass 2026-11-17: **4a** records, amend, exclude, audit log, add recording; **4b** lab results + final classification; **4c** export ZIP + PC check tool. Thiyagu asked for all of Stage 4 to be finished before the phone install (phone not available). Phone check of 4a+4b+4c pending |
+| 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Done**, phone check by Thiyagu 2026-11-18 ("all is working") |
+| 4 | Records list, lab results, final classification, export ZIP | **Done**: 4a records, amend, exclude, audit log, add recording; 4b lab results + final classification; 4c export ZIP + PC check tool. Installed 2026-11-18 (database upgraded v2 → v4), phone check by Thiyagu: all working |
 | 5 | Workers + PIN, settings, device registration, test mode, auto-lock, encryption (audit log moved to 4a) | Not started |
 | 6 | Cloud upload, natural-cough mode | Not started |
 
@@ -109,7 +109,7 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
 - 134 tests in total (20 new): lab form rules, lab entry/change/set-aside/classification logging, pending count, test-data delete (labs and exports), 4a → 4b database upgrade, the export (layout, byte-for-byte media, no identifiers, audio only with consent, set-aside X-rays left out, test vs study data, X-rays optional, changed/missing files reported, CSV quoting), the check tool catching a changed file, and 2 end-to-end screen tests (lab test → amend → final classification → history; export → save to Downloads → ZIP passes the check).
 
 ## In progress
-Phone check of all of Stage 4 (install after Thiyagu's OK, when the phone is available; the database upgrades from v3 to v4). Stage 3 phone checklist results are also still to come.
+Nothing. Stages 1–4 are done and checked on the phone. Stage 5 starts after Thiyagu's go-ahead.
 
 ## Known issues
 - **Recording levels are low** with the raw microphone (cough peaks around −30 to −38 dBFS; quiet room around −65 to −71 dBFS by the frame measure). The quality-check limits in `QualityLimits` are a draft from three test files and must be tuned on real participant coughs. Soft coughs currently fail as "fewer than 3 coughs"; after 3 attempts the worker can use a flagged recording.
@@ -171,4 +171,4 @@ Phone check of all of Stage 4 (install after Thiyagu's OK, when the phone is ava
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-When the phone is available and Thiyagu says OK: install with `flutter run` (the database upgrades from v3 to v4 and keeps all data), then Thiyagu goes through the Stage 4 checklist (4a, 4b, 4c), makes a test export, copies it to the PC and runs `dart run tool/verify_export.dart <zip>`. Thiyagu also reports the Stage 3 checklist results; fix anything that fails. After the go-ahead: Stage 5 (workers + PIN, settings, device registration, test mode, auto-lock, encryption).
+Stage 5 after Thiyagu's go-ahead: workers + PIN login, Settings (admin PIN), device registration with study-ID ranges, test mode on/off, auto-lock after 5 minutes, database encryption (SQLCipher). Plan it with Thiyagu first. Still open outside the code: clinician review of both forms, Tamil review, the PI questions in APP_BRIEF §16, tuning `QualityLimits` on real coughs, and a release build.
