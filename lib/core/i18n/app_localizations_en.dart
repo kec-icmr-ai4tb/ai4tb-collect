@@ -513,7 +513,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flagFormat => 'The recording format is wrong. Tell the developer.';
 
   @override
-  String get acceptRecording => 'Accept this recording';
+  String get acceptRecording => 'Keep this recording';
 
   @override
   String get recordAgain => 'Record again';
@@ -1495,4 +1495,698 @@ class AppLocalizationsEn extends AppLocalizations {
   String styleStepSample(String n) {
     return 'Step $n';
   }
+
+  @override
+  String get roleAdmin => 'Admin';
+
+  @override
+  String get roleWorker => 'Worker';
+
+  @override
+  String get siteHub => 'Hub · Perundurai';
+
+  @override
+  String get siteOty => 'Ooty · GMCH';
+
+  @override
+  String get siteChn => 'Chennai · RGGGH';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get continueLabel => 'Continue';
+
+  @override
+  String get pinDelete => 'Delete last digit';
+
+  @override
+  String pinDigitsEntered(String count, String total) {
+    return '$count of $total digits entered';
+  }
+
+  @override
+  String pinChooseNew(String length) {
+    return 'Choose a $length-digit PIN';
+  }
+
+  @override
+  String get pinRepeat => 'Enter the same PIN again';
+
+  @override
+  String get pinMismatch => 'The two PINs were different. Please start again.';
+
+  @override
+  String get pinSet => 'PIN set';
+
+  @override
+  String get pinChangeIt => 'Choose again';
+
+  @override
+  String get pinCurrent => 'Enter your current PIN';
+
+  @override
+  String get pinChangeOwn => 'Change my PIN';
+
+  @override
+  String pinResetFor(String name) {
+    return 'New PIN for $name';
+  }
+
+  @override
+  String get pinResetBody =>
+      'Choose a new PIN together with the person, and let them type it themselves if possible. Any lockout is lifted.';
+
+  @override
+  String get pinSaved => '✓ The new PIN is saved.';
+
+  @override
+  String get loginWho => 'Who is collecting today?';
+
+  @override
+  String loginPinFor(String name) {
+    return 'PIN for $name';
+  }
+
+  @override
+  String loginEnterPin(String length) {
+    return 'Enter your $length-digit PIN';
+  }
+
+  @override
+  String get loginChecking => 'Checking…';
+
+  @override
+  String loginWrongPin(String tries) {
+    return 'Wrong PIN · $tries tries left';
+  }
+
+  @override
+  String loginLockedFor(String time) {
+    return 'Too many wrong PINs. Try again in $time.';
+  }
+
+  @override
+  String get loginForgot => 'Forgot your PIN? Ask the admin to reset it.';
+
+  @override
+  String get loginUseRecovery => 'Use recovery code';
+
+  @override
+  String loginWelcome(String name) {
+    return 'Welcome, $name';
+  }
+
+  @override
+  String get lockSwitch => 'Lock / switch person';
+
+  @override
+  String get recoveryEnter =>
+      'Type the recovery code from the study file (12 letters and numbers).';
+
+  @override
+  String get recoveryCheck => 'Check code';
+
+  @override
+  String recoveryWrong(String tries) {
+    return 'That is not the recovery code · $tries tries left';
+  }
+
+  @override
+  String get recoveryLocked =>
+      'Too many wrong tries. Please wait a few minutes and try again.';
+
+  @override
+  String get recoveryNewCode =>
+      'Your new recovery code. The old one no longer works.';
+
+  @override
+  String get recoveryCodeExplain =>
+      'Write this code in the study file now. It is shown only once. It is the only way back in if the admin PIN is forgotten.';
+
+  @override
+  String get recoveryCodeWritten => 'I have written it down';
+
+  @override
+  String get recoveryNewTitle => 'New recovery code';
+
+  @override
+  String get recoveryRenewExplain =>
+      'If the written recovery code is lost, make a new one. The old one stops working.';
+
+  @override
+  String get recoveryRenewConfirm =>
+      'The old recovery code will stop working. Have the study file ready to write the new one.';
+
+  @override
+  String get recoveryRenewAction => 'Make new code';
+
+  @override
+  String get setupTitle => 'Set up this phone';
+
+  @override
+  String setupStepOf(String step, String total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get setupStart => 'Start';
+
+  @override
+  String get setupFinish => 'Finish setup';
+
+  @override
+  String get setupWelcomeTitle => 'Welcome to AI4TB Collect';
+
+  @override
+  String get setupWelcomeBody =>
+      'Let\'s set up this phone. It takes about 2 minutes. You will need the study file to write down a code.';
+
+  @override
+  String get setupLanguageTitle => 'Choose the language';
+
+  @override
+  String get setupSiteTitle => 'Which site is this phone for?';
+
+  @override
+  String get setupSiteBody =>
+      'The site code starts every study ID made on this phone.';
+
+  @override
+  String get setupAdminTitle => 'Create the admin';
+
+  @override
+  String get setupAdminBody =>
+      'The admin can do everything, including collecting data, adding workers, exporting and changing settings.';
+
+  @override
+  String get setupDeviceTitle => 'Register this phone';
+
+  @override
+  String get setupDeviceBody =>
+      'Give this phone a short name and the study ID numbers it may use. Two phones at the same site must never share numbers.';
+
+  @override
+  String setupFirstId(String id) {
+    return 'The first study ID will be $id.';
+  }
+
+  @override
+  String get setupRecoveryTitle => 'Recovery code';
+
+  @override
+  String get setupTestTitle => 'Test mode is ON';
+
+  @override
+  String get setupTestBody =>
+      'The forms are still drafts, so everything entered now is marked TEST and kept out of normal exports. The admin turns test mode off in Settings when the study starts.';
+
+  @override
+  String get personName => 'Name';
+
+  @override
+  String get personNameHelp =>
+      'A staff name, e.g. Kavitha S. Not a participant\'s name.';
+
+  @override
+  String get personRole => 'Role';
+
+  @override
+  String get personRoleWorkerHelp =>
+      'Workers collect data, enter lab results and amend with a reason. They cannot exclude, export or change settings. 4-digit PIN.';
+
+  @override
+  String get personRoleAdminHelp => 'Admins can do everything. 6-digit PIN.';
+
+  @override
+  String get personAdd => 'Add a person';
+
+  @override
+  String personAdded(String name, String id) {
+    return '✓ $name added as $id.';
+  }
+
+  @override
+  String get personDeactivate => 'Deactivate';
+
+  @override
+  String personDeactivateTitle(String name) {
+    return 'Deactivate $name?';
+  }
+
+  @override
+  String get personDeactivateBody =>
+      'They will no longer be able to sign in. Nothing they entered is changed, and their ID stays on their records.';
+
+  @override
+  String personDeactivated(String name) {
+    return '$name can no longer sign in.';
+  }
+
+  @override
+  String get personInactive => 'deactivated';
+
+  @override
+  String get personYou => 'you';
+
+  @override
+  String get deviceIdLabel => 'Device ID';
+
+  @override
+  String get deviceIdHelp => '2–20 letters, numbers or dashes, e.g. HUB-01';
+
+  @override
+  String get studyIdRangeLabel => 'Study ID numbers for this phone';
+
+  @override
+  String get studyIdRangeHelp =>
+      'From and to: 1 to 9999. Ask the coordinator which numbers this phone may use.';
+
+  @override
+  String get rangeFrom => 'From';
+
+  @override
+  String get rangeTo => 'To';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsPeople => 'People';
+
+  @override
+  String get settingsPhone => 'This phone';
+
+  @override
+  String get settingsTestMode => 'Test mode';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsSecurity => 'Security';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingSite => 'Site';
+
+  @override
+  String get settingRangeFirst => 'First study ID number';
+
+  @override
+  String get settingRangeLast => 'Last study ID number';
+
+  @override
+  String get settingNextStudyId => 'Next real study ID';
+
+  @override
+  String get settingRangeFull => 'None left: give this phone new numbers';
+
+  @override
+  String get settingSaved => '✓ Saved.';
+
+  @override
+  String settingSiteConfirmTitle(String site) {
+    return 'Change the site to $site?';
+  }
+
+  @override
+  String get settingSiteConfirmBody =>
+      'New participants will get study IDs starting with the new site code. Participants already entered keep their IDs.';
+
+  @override
+  String get testModeBanner => 'TEST MODE · entries are practice data';
+
+  @override
+  String get testModeIsOn => 'Test mode is on';
+
+  @override
+  String get testModeIsOff =>
+      'Test mode is off: entries are real participant data';
+
+  @override
+  String get testModeExplain =>
+      'In test mode, new participants get TEST- study IDs and are kept out of normal exports.';
+
+  @override
+  String get testModeOnTitle => 'Turn test mode on?';
+
+  @override
+  String get testModeOnBody =>
+      'New entries will be practice data (TEST- study IDs) and kept out of normal exports.';
+
+  @override
+  String get testModeTurnOn => 'Turn on';
+
+  @override
+  String get testModeOffTitle => 'Turn test mode off?';
+
+  @override
+  String get testModeOffBody =>
+      'From now on, entries are real participant data. Only do this when the study has started and the forms are final.';
+
+  @override
+  String get testModeTurnOff => 'Turn off';
+
+  @override
+  String get homeAdminOnly => 'Admin only';
+
+  @override
+  String get activityTitle => 'Activity log';
+
+  @override
+  String get activityPeople => 'People';
+
+  @override
+  String get activitySettings => 'Settings';
+
+  @override
+  String get activityParticipants => 'Participants';
+
+  @override
+  String get activityEmpty => 'Nothing logged yet.';
+
+  @override
+  String durationMinutes(String n) {
+    return '$n min';
+  }
+
+  @override
+  String durationSeconds(String n) {
+    return '$n s';
+  }
+
+  @override
+  String historyMetaNoReason(String time, String operator) {
+    return '$time · $operator';
+  }
+
+  @override
+  String get historyLogin => 'Signed in';
+
+  @override
+  String get historyLoginFailed => 'Wrong PIN';
+
+  @override
+  String get historyRecoveryFailed => 'Wrong recovery code';
+
+  @override
+  String historyLockedOut(String time) {
+    return 'Sign-in blocked for $time after wrong tries';
+  }
+
+  @override
+  String get historyAutoLocked => 'Locked automatically';
+
+  @override
+  String historySwitched(String from) {
+    return 'Took over from $from';
+  }
+
+  @override
+  String historyWorkerAdded(String name, String id, String role) {
+    return 'Added $name ($id, $role)';
+  }
+
+  @override
+  String historyWorkerDeactivated(String name, String id) {
+    return 'Deactivated $name ($id)';
+  }
+
+  @override
+  String historyPinReset(String name, String id) {
+    return 'Reset the PIN of $name ($id)';
+  }
+
+  @override
+  String historyPinChanged(String id) {
+    return 'New PIN for $id';
+  }
+
+  @override
+  String get historyRecoveryUsed => 'Used the recovery code';
+
+  @override
+  String get historyRecoveryRenewed => 'Made a new recovery code';
+
+  @override
+  String get historyTestModeOn => 'Test mode turned on';
+
+  @override
+  String get historyTestModeOff =>
+      'Test mode turned off: entries are now real data';
+
+  @override
+  String historyTestDataDeleted(String visits, String files) {
+    return 'Deleted all test data ($visits visits, $files files)';
+  }
+
+  @override
+  String historyDeviceRegistered(String device, String detail) {
+    return 'Phone registered as $device ($detail)';
+  }
+
+  @override
+  String historyExportCreated(String file, String count) {
+    return 'Export file $file ($count participants)';
+  }
+
+  @override
+  String get startupFailed =>
+      'The app could not open its data. Nothing has been deleted. Please tell the developer and show this message:';
+
+  @override
+  String get autoLockNote =>
+      'The app locks itself after 5 minutes without a touch, and when you come back after 1 minute or more in another app. It never locks during a recording.';
+
+  @override
+  String get loginAutoLockNote => 'The app locks itself after 5 idle minutes.';
+
+  @override
+  String get guideHeading => 'How to record';
+
+  @override
+  String get guideSkip => 'Skip guide';
+
+  @override
+  String get guideSeeAgain => 'See the guide again';
+
+  @override
+  String guideStepOf(String n, String total) {
+    return '$n of $total';
+  }
+
+  @override
+  String get guidePrevious => 'Previous picture';
+
+  @override
+  String get guideNextPicture => 'Next picture';
+
+  @override
+  String get guidePlaysItself => 'Plays by itself';
+
+  @override
+  String get guideShowParticipant => 'Show to participant';
+
+  @override
+  String get guideBackToWorker => 'Back';
+
+  @override
+  String get guideDone => 'I\'ve explained it · Next';
+
+  @override
+  String get guideTitle1 => 'Sit upright, mask off';
+
+  @override
+  String get guideLine1 =>
+      'The participant sits straight on a chair and takes off the mask.';
+
+  @override
+  String get guideSay1 => 'Please sit up straight and take off your mask.';
+
+  @override
+  String get guideTitle2 => 'Hold the phone one hand-span away';
+
+  @override
+  String get guideLine2 =>
+      '15–20 cm from the mouth. The bottom of the phone (the microphone) points at the mouth.';
+
+  @override
+  String get guideSay2 =>
+      'The phone will be held one hand-span from your mouth.';
+
+  @override
+  String get guideTitle3 => 'Make the room quiet';
+
+  @override
+  String get guideLine3 =>
+      'Fan and AC off if possible. No talking, no TV, no phones ringing.';
+
+  @override
+  String get guideSay3 => 'Please stay quiet. Nobody should talk.';
+
+  @override
+  String get guideTitle4 => 'Cough strongly, 5 times';
+
+  @override
+  String get guideLine4 =>
+      'Take a deep breath and cough 5 times toward the phone. Recording stops after 10 seconds.';
+
+  @override
+  String get guideSay4 => 'Take a deep breath and cough strongly, 5 times.';
+
+  @override
+  String get coughBeforeStart => 'Before you start';
+
+  @override
+  String get coughTapToStart => 'Tap to start';
+
+  @override
+  String coughTapExplain(String ambient, String cough) {
+    return 'First $ambient seconds of silence, then $cough seconds for the coughs';
+  }
+
+  @override
+  String get coughStayQuiet => 'Please stay quiet';
+
+  @override
+  String get coughStayQuietHint => 'Recording the room\'s background sound';
+
+  @override
+  String get coughRecordingNow => 'Recording';
+
+  @override
+  String get coughAskFive => 'Ask for 5 strong coughs';
+
+  @override
+  String get coughStopEarly => 'Stop early';
+
+  @override
+  String get coughChecking => 'Checking the recording…';
+
+  @override
+  String get secondsWord => 'seconds';
+
+  @override
+  String get verdictGood => 'GOOD';
+
+  @override
+  String get verdictCheck => 'CHECK';
+
+  @override
+  String get verdictRetry => 'RETRY';
+
+  @override
+  String get resGoodTitle => 'Good recording';
+
+  @override
+  String get resGoodMsg => 'Listen once if you like, then keep it.';
+
+  @override
+  String get resLoudTitle => 'Too loud';
+
+  @override
+  String get resLoudMsg =>
+      'Hold the phone a little further away and record again.';
+
+  @override
+  String get resQuietTitle => 'Too quiet';
+
+  @override
+  String get resQuietMsg =>
+      'Bring the phone closer, or ask for stronger coughs, and record again.';
+
+  @override
+  String get resFewTitle => 'Not enough coughs';
+
+  @override
+  String get resFewMsg =>
+      'Ask for 5 strong coughs within the 10 seconds and record again.';
+
+  @override
+  String get resNoisyTitle => 'Noisy background';
+
+  @override
+  String get resNoisyMsg =>
+      'Turn off the fan and ask people nearby to stop talking. You may keep it, or record again.';
+
+  @override
+  String get resFormatTitle => 'Recording problem';
+
+  @override
+  String get resFormatMsg =>
+      'The file is not in the right format. Record again, and tell the developer if this keeps happening.';
+
+  @override
+  String get attemptKeptRejected =>
+      'This attempt is kept and marked \"rejected\".';
+
+  @override
+  String get coughSavedTitle => 'Cough recording saved';
+
+  @override
+  String coughSavedCounts(String total, String rejected) {
+    return '$total attempts kept · $rejected marked rejected';
+  }
+
+  @override
+  String get greetingMorning => 'Good morning,';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon,';
+
+  @override
+  String get greetingEvening => 'Good evening,';
+
+  @override
+  String get homeStartHint => 'Consent, questions, cough, X-ray';
+
+  @override
+  String get exportStepCheck =>
+      'Checking every recording and X-ray against its checksum';
+
+  @override
+  String get exportStepPack => 'Packing the files';
+
+  @override
+  String get exportStepVerify => 'Checking the ZIP file';
+
+  @override
+  String get finishWriteId => 'Write this study ID on the paper form now.';
+
+  @override
+  String get picEmptyUnfinished => 'Empty · No unfinished visits';
+
+  @override
+  String get picEmptyRecords => 'Empty · No records yet';
+
+  @override
+  String get picEmptyLabs => 'Empty · No lab results pending';
+
+  @override
+  String get picEmptyExport => 'Empty · Nothing to export';
+
+  @override
+  String get picMicOff => 'Permission · Microphone is off';
+
+  @override
+  String get picCameraOff => 'Permission · Camera is off';
+
+  @override
+  String get permissionTurnOn => 'Turn on';
+
+  @override
+  String get permissionOpenSettings => 'Open settings';
+
+  @override
+  String get cameraBlocked =>
+      'The camera is off for this app. Open the phone\'s settings and allow the camera, then try again.';
 }

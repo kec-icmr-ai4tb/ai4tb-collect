@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-18 (Stage 5 part 5a built: new theme, fonts, icons, movements, 13 people/scene pictures in a hidden Style gallery. Waiting for Thiyagu's go-ahead to install, then his approval of the pictures on the phone)
+Last updated: 2026-11-20 (Stage 5 installed and checked on the phone by Thiyagu: "ALL GOOD", including the pictures. Next: Stage 6 when the upload destination is approved; see Next step)
 
 ## Status
 
@@ -12,7 +12,7 @@ Last updated: 2026-11-18 (Stage 5 part 5a built: new theme, fonts, icons, moveme
 | 2 | Database, form engine, EN/TA switch, visit steps 1–7, auto-save, resume | **Done**, checked on the phone by Thiyagu 2026-11-16 |
 | 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Done**, phone check by Thiyagu 2026-11-18 ("all is working") |
 | 4 | Records list, lab results, final classification, export ZIP | **Done**: 4a records, amend, exclude, audit log, add recording; 4b lab results + final classification; 4c export ZIP + PC check tool. Installed 2026-11-18 (database upgraded v2 → v4), phone check by Thiyagu: all working |
-| 5 | Workers + PIN (Worker/Admin roles), setup wizard, settings, device registration, test mode, auto-lock, encryption, screenshot block, **design upgrade** (audit log moved to 4a) | **In progress** (plan: [STAGE5_PLAN.md](STAGE5_PLAN.md), parts 5a–5e). 5a built and tested on the PC 2026-11-18; not yet on the phone |
+| 5 | Workers + PIN (Worker/Admin roles), setup wizard, settings, device registration, test mode, auto-lock, encryption, screenshot block, **design upgrade** (audit log moved to 4a) | **Done** (plan: [STAGE5_PLAN.md](STAGE5_PLAN.md), parts 5a–5e). Installed 2026-11-20 (database moved to the encrypted file, row counts checked against the PC backup), phone check by Thiyagu: all good, pictures approved |
 | 6 | Cloud upload, natural-cough mode | Not started |
 
 ## Done
@@ -109,8 +109,63 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
 - 134 tests in total (20 new): lab form rules, lab entry/change/set-aside/classification logging, pending count, test-data delete (labs and exports), 4a → 4b database upgrade, the export (layout, byte-for-byte media, no identifiers, audio only with consent, set-aside X-rays left out, test vs study data, X-rays optional, changed/missing files reported, CSV quoting), the check tool catching a changed file, and 2 end-to-end screen tests (lab test → amend → final classification → history; export → save to Downloads → ZIP passes the check).
 
 ## In progress
+Nothing. Stages 1–5 are done and checked on the phone.
 
-### Stage 5a (design foundation and Style gallery), built 2026-11-18, waiting for the phone check
+## Stage 5 details
+
+Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of one part at a time. Installed 2026-11-20: the phone's database was backed up first (`C:/dev/ai4tb_backups/2026-11-20/`, 3 visits, 1 participant, 48 answers, 2 recordings, schema v4); on first start the app moved it into `ai4tb_secure.sqlite` and removed the plain file; a copy of the new file pulled to the PC has no readable text. Phone check by Thiyagu: "ALL GOOD", including the 19 pictures.
+
+### Stage 5e (remaining screens), built 2026-11-19
+- **Home** (preview `Home.dc.html`): blue header with the person's avatar (tap to lock / switch person), "Good morning," and the name, chips for site, date and worker ID; four count tiles with icons that count up; the "Start new participant" card with the nurse-and-participant picture and the only soft shadow; rows for Continue unfinished, Add lab results and Records with count badges; "Admin only" rows (Export, Settings, Activity log, with the not-exported count).
+- **Test banner** has slowly moving diagonal stripes (still when animations are off), on every screen.
+- **Empty states** with a picture, one sentence and a button: no unfinished visits, no records, no finished visits for labs, no lab results pending, nothing to export.
+- **Permissions:** microphone off (cough step) and camera off (X-ray photo) show a picture with "Turn on" / "Open settings".
+- **X-ray:** the picture for the chosen way (pick the file / photograph the film) above the tips and buttons; each copied file shows a green shield "Copied exactly (checksum matches)".
+- **Review:** each step card has its step icon; cards rise in. **Finish:** a drawn tick with a short burst, the study ID large, the "write the ID on the paper form" picture and sentence.
+- **Records and labs** lists rise in; lab tests show their type icon (cartridge test, microscope, culture tube); results (lab result, culture, rifampicin, smear grade, X-ray reading) are coloured chips with an icon and the words.
+- **Export:** while working, the three phases are listed (checking every file's checksum, packing, checking the ZIP) with a spinner; the result has a drawn tick and a shield. The exporter does not report which phase it is in, so no step-by-step ticks are faked.
+- Error banners have the new look and slide in.
+- 6 more pictures (19 in total, 35 files): empty states (clipboard all ticked, empty folder, test-tube rack, empty box), microphone off, camera off. All in the Style gallery.
+- **Stage 5 tests: 169 in total, all passing; `flutter analyze` clean (2026-11-19).** The screens were also checked as phone-size screenshots with the real fonts on the PC (setup, login, Home, every visit step, the cough guide, record button, result, saved, X-ray, review, finish, Settings).
+
+### Stage 5d (visit flow and cough redesign), built 2026-11-19
+- **Form icons:** steps, questions and choices may name an `icon` from the app's catalogue (`AppIcons`). Visit form now `1.2.0-draft` (102 icons), lab form `1.1.0-draft` (28 icons); only icons were added. A test checks every name exists and every step has one.
+- **Visit steps** (preview `Question.dc.html`): step icons joined by a line at the top (done = green tick, current = breathing, skipped = faded), "Step N of 11", the study ID chip; each question is a card with its icon; Yes / No / Don't know are three big buttons with ✓ ✕ ? (the chosen one fills blue and pops; the same colour for every answer); choices with icons are picture cards with a tick badge; follow-up questions slide open under their parent; number boxes are big with a unit badge; range warnings slide in with an icon; pages slide in the direction of travel. Tapping the greyed-out Next scrolls to the first missing answer and makes it glow amber. The same cards are used in Amend and lab entry.
+- **Cough step** (previews `CoughGuide` / `CoughRecord`):
+  1. Picture guide before the first attempt: 4 animated pictures with story bars (5 s each, only by arrow when animations are off), title and line, "Skip guide", "Show to participant" (dark full-screen view, large text, Tamil or English chosen there), "I've explained it · Next"; "See the guide again" later.
+  2. "Before you start": the checklist questions as cards (a tick is drawn on Yes; No stays a separate answer) and "Where are you?" as picture cards.
+  3. **One "Tap to start" button** (big, red, breathing) records the 3 s quiet-room sample and then, straight away, the 10 s cough. Every cough attempt therefore gets its own fresh quiet-room sample. "Stop early" during the sample cancels the cough.
+  4. Quiet-room sample: blue ring, muted-speaker icon, "Please stay quiet". Cough: red 10 s ring, "Recording", "Ask for 5 strong coughs", live sound bars from the real microphone level, "Stop early". No vibration or sound.
+  5. Result card: GOOD / CHECK / RETRY with icon and colour, a plain title and message (too loud, too quiet, not enough coughs, noisy, format problem, good), the matching small animation, "N coughs detected" with dots, play, details; failed: "This attempt is kept and marked rejected" + Record again; passed: Keep this recording + Record again; after 3 attempts the flagged-recording path as before.
+  6. Saved: drawn tick, "Cough recording saved", attempts kept / marked rejected, play, Record again.
+  7. "All recordings (n)" folds open.
+- The live "coughs heard" dots from the preview are **left out**: live cough detection has not been shown to be reliable on the phone (STAGE5_PLAN §4.5).
+
+### Stage 5c (security), built 2026-11-19
+- **Encrypted database:** SQLite3MultipleCiphers through the `sqlite3` package's build hook (`hooks: user_defines: sqlite3: source: sqlite3mc` in pubspec, as drift's documentation now recommends; no extra package). The key is 256 random bits made on first run and kept with `flutter_secure_storage` 11.2.0 (Android Keystore); never shown or exported. A key missing while the encrypted file exists is an error, never "make a new key".
+- **Moving the existing data** ([secure_database.dart](../lib/core/db/secure_database.dart)), once, on the first start of this version: the plain `ai4tb.sqlite` is copied with `VACUUM INTO`, the copy is encrypted (`PRAGMA rekey`), every table's row count and the schema version are compared, and only then is the copy renamed to `ai4tb_secure.sqlite` and the plain file removed. If anything fails, the plain file stays and the app shows "could not open its data … nothing has been deleted" with the error.
+- **Auto-lock** ([auto_lock.dart](../lib/core/auth/auto_lock.dart)): after 5 minutes without a touch, and on return after 1 minute or more in another app; never while a recording runs (from "Tap to start" until the recording is checked) or while the X-ray file picker / camera is open. Logged as `auto_locked`. The screen underneath stays as it was.
+- **Screenshots blocked** (`FLAG_SECURE` in `MainActivity.kt`): no screenshots, screen recording or recent-apps preview. (adb screenshots of the app are black from now on.)
+- **Android backup and device-to-device transfer turned off** (`allowBackup=false`, data-extraction rules excluding everything), so participant data and the key never leave the phone that way.
+- Settings → Security and the login tick explain the auto-lock.
+- Tests: the move on the PC with the real cipher (row counts, schema version, no readable text in the file, wrong or no key fails, runs once, leftover plain file removed), key handling, and a screen test for auto-lock (idle 5 min, recording hold, 30 s vs 2 min away, back on the same screen).
+
+### Stage 5b (workers, roles, setup, login, Settings), built 2026-11-19
+- **Database schema v5** (upgrade from v4 tested; [schema_v4.sql](../test/core/db/schema_v4.sql) is the Stage 4 layout): new `workers` table (ID `W-01`, `W-02`…, name, role, PIN hash + salt + rounds, active, created by/at, deactivated by/at, wrong-PIN count, locked-until) and `answers.saved_by`. Workers are never deleted, only deactivated.
+- **PINs** ([pin_hasher.dart](../lib/core/auth/pin_hasher.dart)): PBKDF2-HMAC-SHA256, 120,000 rounds, random 16-byte salt per person, run in a background isolate (about 0.25 s on the PC). Checked against the RFC 7914 test vectors. Admin PIN 6 digits, worker PIN 4.
+- **Lockout:** 4 wrong PINs are free; the 5th blocks sign-in for 30 s, each further wrong one doubles the wait, up to 15 min. Stored in the database, so restarting the app doesn't reset it. A correct PIN or an admin PIN reset clears it. Every wrong PIN and every block is logged.
+- **Recovery code** ([recovery_code.dart](../lib/core/auth/recovery_code.dart)): 12 characters in groups of 4 (`ABCD-EFGH-JKMN`, no 0/O/1/I/L), hashed like a PIN, shown once at setup with a required "I have written it down" tick. On the login screen the admin card offers "Use recovery code" → new admin PIN twice → a new code is shown (the used one stops working). Wrong codes lock out like PINs. Settings → Security can also make a new code.
+- **Setup wizard** ([setup_wizard.dart](../lib/features/setup/setup_wizard.dart)), runs when there are no workers (fresh install, or the Stage 4 app being upgraded): welcome picture → language → site (HUB / OTY / CHN) → admin name and 6-digit PIN twice → device ID (suggested `<SITE>-01`) and study-ID range (default 1–999, shows the first real ID) → recovery code → "Test mode is ON". One transaction writes the settings, the admin and the recovery hash, and logs `device_registered`, `worker_added`, `test_mode_on`.
+- **Login** ([login_screen.dart](../lib/features/login/login_screen.dart)), following the preview `Main.dc.html`: app mark and site, language switch, "Who is collecting today?" name cards (initials circle, role badge), PIN dots that pop, 3×4 keypad, shake + "Wrong PIN · N tries left", countdown while blocked, drawn tick + "Welcome, name", then the app.
+- **Lock / switch person:** the avatar in Home's top bar locks the app. The login screen is drawn **over** the app, which stays underneath unchanged ([auth_gate.dart](../lib/features/login/auth_gate.dart)), so the 5c auto-lock will return to exactly where the work was. The last person is preselected; anyone else can sign in, logged as `switched_person`. Android's back button does nothing while locked.
+- **Roles:** the signed-in worker's ID is now the operator ID on everything saved (visits, answers via `saved_by`, consent, recordings, X-rays, lab entries, exports). Workers don't see Home's "Admin only" section (Export dataset, Settings, Activity log) or the Exclude / Include button; the routes `/export`, `/settings`, `/activity`, `/dev` send a worker back to Home. Repositories refuse too (`NotAllowed`): exclude/include, export, delete all test data, test mode, phone settings, adding people, PIN resets, deactivating, new recovery code.
+- **Settings** (admin; [settings_screen.dart](../lib/features/settings/settings_screen.dart)): People (list; add a person with name, role and PIN twice; reset someone's PIN; change my PIN; deactivate, but never yourself or the last admin), This phone (site, device ID, study-ID range, next real study ID), Test mode (switch with a confirmation each way; "Delete all test data" moved here from Home), Language, Security (new recovery code), About (version; tap 7 times for Developer tools, which moved here from Home). Every change is logged as old → new.
+- **Test mode:** a separate setting now (`test_mode`), on after setup. Entries are test data while the phone is unregistered **or** test mode is on. The banner reads "TEST MODE · entries are practice data" once registered.
+- **Real study IDs** come from the phone's range: `<SITE>-<NNNN>` starting at the range's first number, never reusing a number; when the range is used up, a new ID is refused (`StudyIdRangeFull`). Test IDs keep their own `TEST-<SITE>-NNNN` numbering.
+- **Activity log** (admin; [activity_screen.dart](../lib/features/settings/activity_screen.dart)): everything in the audit log, newest first, with filters All / People / Settings / Participants, in plain words (e.g. "Added Ravi K (W-03, Worker)", "Test mode turned off: entries are now real data"). Exports are now also logged (`export_created`).
+- 163 tests in total (18 new): PBKDF2 test vectors, salted hashes, lockout timing, recovery codes; setup, logins, switching, lockout and its reset, admin-only actions, last-admin and self-deactivation rules, changing your own PIN, recovery; real study IDs from the range, settings changes logged old → new, a worker refused for exclude/export/delete-all, `saved_by`; the v4 → v5 upgrade; and 3 screen tests (fresh install → setup → Home as admin in test mode; worker sees no admin actions → admin takes over → 5 wrong PINs block; admin adds a person and turns test mode off → both in the Activity log). Existing screen tests now start signed in as an admin.
+
+### Stage 5a (design foundation and Style gallery), installed 2026-11-18, waiting for Thiyagu's verdict on the pictures
 - **Theme** ([app_theme.dart](../lib/core/theme/app_theme.dart)): all colour tokens from STAGE5_PLAN §4.2 in `AppColors` (old names kept, so every screen picks up the new look), `AppRadii` (cards 20, buttons 18, chips 18, fields 14, dialogs 24), buttons 60 dp tall, screen background `ground`, cards with a 1 px `line` border and no shadow, headings weight 800. Existing screens already use it; their layouts change in 5d/5e.
 - **Fonts:** Noto Sans (400/600/700/800) and Noto Sans Tamil (400/600/700) bundled in `assets/fonts/` with their OFL licence files. Tamil text falls back to Noto Sans Tamil automatically. Nothing is downloaded at runtime.
 - **Icons** ([app_icons.dart](../lib/core/ui/app_icons.dart)): one catalogue of rounded Material Symbols (`material_symbols_icons` 4.2960.0) under fixed names (visit steps, answers, vitals, risk factors, cough, places, X-ray/labs, app). Form files will refer to these names in 5d.
@@ -120,7 +175,7 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
   - cough guide 1–4 (sit upright with mask off; phone one hand-span away; quiet room with fan, talking and TV crossed out; cough 5 times), results too loud / too quiet / noisy, quiet-room sample, X-ray pick file and photograph the film, finish (write the study ID), Home start scene, setup welcome.
   - Moving parts are separate layers (mask, phone and hand, fan blades, slashes, cough lines, dots, ticks, pen hand…). [illustrations.dart](../lib/core/ui/illustrations.dart) stacks them and moves each layer (slide, fade, pop, wipe, spin, pulse, wobble, nudge, press).
   - Made by a Dart drawing script ([tool/illustrations/](../tool/illustrations/)); sources and the search for free packs are in [design/ILLUSTRATION_SOURCES.md](design/ILLUSTRATION_SOURCES.md).
-- **Style gallery** (Home → tap the version 7 times → Developer tools → Style gallery), four tabs: Pictures (each plays by itself; tap to replay), Movements (each with "Try it"), Colours & text, Buttons & icons. All text in EN and TA.
+- **Style gallery** (from 5b: Settings → About → tap the version 7 times → Developer tools → Style gallery), four tabs: Pictures (each plays by itself; tap to replay), Movements (each with "Try it"), Colours & text, Buttons & icons. All text in EN and TA.
 - **Tests:** widget tests now run with "Remove animations" on (`test/helpers/motion_off.dart`). 145 tests in total (11 new): every picture file is used and exists, is bundled, has no text or outside links, and matches the drawing script; every picture draws with animations off and on; movements end correctly with animations off and on; the gallery opens every tab in English and Tamil at double font size.
 
 ## Known issues
@@ -140,7 +195,13 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
 - The data-dictionary descriptions of app-made columns (e.g. `cough_status`) are English only; question labels have EN and TA.
 - **Tamil text is an unreviewed draft.** It needs a native Tamil-speaking clinician or staff member (APP_BRIEF §12).
 - **The visit form is a draft.** Questions, choices and limits came from APP_BRIEF §5 and need clinician review. Temperature is in °F and socioeconomic status is one placeholder question (lower / middle / upper / don't know), both chosen by Thiyagu for now.
-- **Everything entered now is test data.** Until Settings/device registration (Stage 5) exists, the site is `HUB`, the operator is `DEV`, and all participants are flagged test with IDs `TEST-HUB-0001`, …
+- **Everything entered now is test data.** Test mode starts on after setup and stays on until the admin turns it off. Entries made before 5b keep operator `DEV` and their old random device ID.
+- When a phone's study-ID range is used up, the visit can't get its study ID and the worker only sees the general "could not be saved" message; the admin must give the phone a new range in Settings.
+- **Before installing Stage 5 on a phone with data, back it up** (`adb exec-out run-as icmr.ai4tb.app cat app_flutter/ai4tb.sqlite > backup.sqlite`, as in earlier stages). After 5c the database file on the phone is encrypted and the PC can no longer read a copy of it; `tool/pull_recordings.dart` and `pull_exports.dart` only copy WAV and ZIP files and are not affected.
+- Each cough attempt now records its own 3 s quiet-room sample (more ambient files than before; nothing is deleted).
+- Unused translation keys from the old cough screen (e.g. "Record quiet sample") are still in the ARB files; they are used by the hidden recorder test or can be removed later.
+- Worker names are staff names and may appear on screens and in the Activity log; exports use only worker IDs (`operator_id`, `exported_by`), as before.
+- The phone's 120,000 hashing rounds take about 1 s per PIN check on the phone in a debug build (estimated); a release build is faster. Check this on the phone.
 - Answers are updated in place while a visit is open (not logged, see above).
 - If the form version changes in a later app update, an unfinished visit continues with the new form. Each answer still stores the version it was saved with. Keeping old form files to reopen old visits may be needed later.
 - The hidden cough recorder test still saves its WAVs as `PROTO_…` with JSON sidecars. These are practice files and are removed by "Delete all test data".
@@ -173,6 +234,21 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
   - A recovery code covers a forgotten admin PIN; the export ZIP has no password until the PI/IEC decides.
   - A full design upgrade, approved from a clickable preview ([design/preview/](design/preview/)), except that the people illustrations must look finished, Indian, and at least as clear as [design/reference/seated_person_style_reference.png](design/reference/seated_person_style_reference.png).
   - Details and order of work are in [STAGE5_PLAN.md](STAGE5_PLAN.md).
+- **5c–5e choices (made by Claude, Thiyagu can change them):**
+  - Encryption with SQLite3MultipleCiphers (default cipher) through the `sqlite3` build hook, as drift now recommends; `sqlcipher_flutter_libs` is end-of-life and not used.
+  - Android backup and device transfer are off for the whole app (the Keystore key cannot be restored, and patient data must not go to Google Drive).
+  - One "Tap to start" records the quiet-room sample and the cough together, so every cough is compared with a fresh sample of the same room.
+  - The checklist stays Yes / No buttons (with a drawn tick on Yes) rather than tick-only chips, so "No" (e.g. the fan could not be turned off) is still stored as No, not as "not answered".
+  - The step pictures for the visit headers are the step icons in the progress row.
+  - Lab result chips: red ＋ for found / positive, green − for not found / negative, amber hourglass for not ready / invalid / error. They describe the lab result only; the app still makes no diagnosis.
+- **5b choices (made by Claude, Thiyagu can change them):**
+  - The login screen covers the app instead of replacing it, so the screen underneath (e.g. an open visit) is never lost on lock.
+  - After a correct PIN the app goes straight on after the tick (the preview's extra "Open Home" button is left out to save a tap).
+  - Worker IDs are `W-01`, `W-02`… in the order people are added (the setup admin is `W-01`).
+  - The admin can add other admins (6-digit PIN). Nobody can deactivate themselves, and the last active admin can't be deactivated.
+  - People and settings log entries are never test data (`is_test = 0`), so "Delete all test data" keeps them.
+  - "Delete all test data" is allowed whenever test data exists (it only ever touches `TEST-`/`PROTO_` data); it is admin-only and logged. Deleting a single test visit or recording is still open to everyone.
+  - Device ID is now a short name chosen at setup (e.g. `HUB-01`), replacing the random ID; the change is logged.
 - **5a choices:**
   - `flutter_animate` is not used: its last release was November 2024. The movements are built with Flutter's own animation widgets in `motion.dart`.
   - No free illustration pack fitted (style, Indian people, poses, clear licence), so all pictures are drawn for the project by a script. People are drawn in side view (like the reference), which keeps one consistent style and makes the cough poses clear.
@@ -191,9 +267,10 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
 - `lib/core/export/export_check.dart` and `export_files.dart` must stay pure Dart (no Flutter imports), because `tool/verify_export.dart` runs with plain `dart run`.
 
 ## Dev environment notes
+- Windows on this PC (Smart App Control) blocks a newly downloaded native file the first time it loads (seen with `sqlite3mc.dll`: "An Application Control policy has blocked this file"); running the tests again works. Compiled `.exe` files in the project or scratch folders are also blocked, so PC tools run with `dart run`.
 - Gradle needs IPv4 on this PC: `-Djava.net.preferIPv4Stack=true` is set in `android/gradle.properties`. Without it, downloads time out.
 - Android NDK 28.2.13676358 was installed by hand into `Sdk/ndk/` from the official r28c zip, because the new Android CLI (`android sdk install`) stalled.
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-Install 5a on the phone after Thiyagu's go-ahead, get his verdict on the pictures in the Style gallery and change them until he approves, then update this file and commit 5a. Still to draw (in the same style, after the people are approved): empty-state pictures (no unfinished visits, no records, no lab results pending, nothing to export), microphone and camera permission pictures, and the small step pictures for the visit headers. Then 5b (workers, roles, setup, login, settings), 5c (encryption, auto-lock, screenshot block), 5d (visit and cough redesign), and 5e (remaining screens). Each part ends with checks, install after Thiyagu's go-ahead, a phone checklist and a commit. Still open outside the code: clinician review of both forms, Tamil review, the PI questions in APP_BRIEF §16, tuning `QualityLimits` on real coughs, and a release build.
+Stage 6 (cloud upload and natural-cough mode) once the PI/IEC approve an upload destination (APP_BRIEF §10, §16.7). Before real participants: clinician review of both forms (then freeze them as v1), native-speaker review of the Tamil, the other PI questions in APP_BRIEF §16 (identifiers allowed, X-ray de-identification, classification rules, export ZIP password), tuning `QualityLimits` on real coughs, buying and checking the project phones (UNPROCESSED audio), a signed release build, then turning test mode off and deleting the test data. Optional check: pull a Stage 5 cough recording (`dart run tool/pull_recordings.dart`) and confirm the WAV header again.

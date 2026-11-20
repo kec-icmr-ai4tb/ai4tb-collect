@@ -61,7 +61,7 @@ class AmendRepository {
       if (c.isIdentifier) {
         await _visits.saveIdentifier(visitId: visitId, studyId: studyId, key: c.key, value: c.newValue);
       } else {
-        await _visits.saveAnswer(visitId: visitId, key: c.key, value: c.newValue, formVersion: formVersion);
+        await _visits.saveAnswer(visitId: visitId, key: c.key, value: c.newValue, formVersion: formVersion, savedBy: stamp.operatorId);
       }
       if (c.isCohort) await _visits.updateCohort(studyId, c.newValue);
       await audit.add(
@@ -87,6 +87,7 @@ class AmendRepository {
   Future<void> include(String studyId, AuditStamp stamp) => _setExcluded(studyId, false, stamp);
 
   Future<void> _setExcluded(String studyId, bool excluded, AuditStamp stamp) => _db.transaction(() async {
+    stamp.requireAdmin(excluded ? 'exclude participants' : 'include participants again');
     final participant = await _visits.participant(studyId);
     if (participant == null) throw NotAmendable('no participant $studyId');
     if (participant.excluded == excluded) return;

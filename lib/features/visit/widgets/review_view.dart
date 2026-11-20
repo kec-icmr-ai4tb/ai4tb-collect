@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,9 @@ import '../../../core/db/audio_repository.dart';
 import '../../../core/forms/form_definition.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/illustrations.dart';
+import '../../../core/ui/motion.dart';
 import '../../cough/widgets/cough_step_section.dart';
 import '../visit_controller.dart';
 import 'question_tile.dart';
@@ -66,13 +71,16 @@ class ReviewView extends StatelessWidget {
           const SizedBox(height: 16),
         ],
         for (var i = 0; i < count; i++)
-          _StepCard(
+          Rise(
+            index: i,
+            child: _StepCard(
             state: state,
             index: i,
             shown: shown[i],
             incomplete: incomplete.contains(i),
             editLabel: editLabel ?? l10n.edit,
             onEdit: onEdit == null ? null : () => onEdit(i),
+          ),
           ),
       ],
     );
@@ -124,16 +132,26 @@ class _StepCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: incomplete ? AppColors.bad : Colors.black26, width: incomplete ? 2 : 1),
-        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: incomplete ? AppColors.bad : AppColors.line, width: incomplete ? 2 : 1),
+        borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
+        padding: const EdgeInsets.fromLTRB(14, 8, 4, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: incomplete ? AppColors.badSoft : AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(AppIcons.named(step.icon ?? 'info'), size: 20, color: incomplete ? AppColors.bad : AppColors.primary),
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     '${index + 1}. ${step.title.of(lang)}',
@@ -141,7 +159,7 @@ class _StepCard extends StatelessWidget {
                   ),
                 ),
                 if (shown && onEdit != null)
-                  TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.edit), label: Text(editLabel)),
+                  TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.edit_rounded), label: Text(editLabel)),
               ],
             ),
             if (!shown) const SizedBox(height: 8),
@@ -223,7 +241,8 @@ class _StatusText extends StatelessWidget {
   }
 }
 
-/// Step 11: the visit is finished and locked.
+/// Step 11: the visit is finished and locked. The study ID is revealed with a short
+/// tick-and-burst, and a picture reminds the worker to write it on the paper form.
 class FinishView extends StatelessWidget {
   const FinishView({super.key, required this.state});
 
@@ -237,12 +256,19 @@ class FinishView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 12),
-        const Icon(Icons.check_circle, color: AppColors.good, size: 80),
         const SizedBox(height: 8),
-        Text('✓ ${l10n.finishedTitle}', textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
-        const SizedBox(height: 20),
-        if (state.visit.studyId case final studyId?) StudyIdCard(studyId: studyId, showHint: false),
+        const Center(child: _Burst(child: DrawTick(size: 96))),
+        const SizedBox(height: 8),
+        Text(l10n.finishedTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 16),
+        if (state.visit.studyId case final studyId?) Rise(index: 2, child: StudyIdCard(studyId: studyId, showHint: false)),
+        Rise(
+          index: 3,
+          child: IllustrationCard(child: IllustrationView(Illustrations.writeId, semanticLabel: l10n.picWriteId)),
+        ),
+        const SizedBox(height: 12),
+        Text(l10n.finishWriteId, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
         Text(l10n.finishedBody, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
         if (completedAt != null) ...[
           const SizedBox(height: 8),
@@ -255,4 +281,67 @@ class FinishView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A short burst of rays around [child], once (about 1 s).
+class _Burst extends StatefulWidget {
+  const _Burst({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Burst> createState() => _BurstState();
+}
+
+class _BurstState extends State<_Burst> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.off(context)) {
+      _c.value = 1;
+    } else if (_c.isDismissed) {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    child: widget.child,
+    builder: (context, child) => CustomPaint(painter: _Rays(Curves.easeOut.transform(_c.value)), child: child),
+  );
+}
+
+class _Rays extends CustomPainter {
+  _Rays(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0.3 || t >= 1) return;
+    final p = (t - 0.3) / 0.7;
+    final centre = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    final paint = Paint()
+      ..color = AppColors.good.withValues(alpha: 1 - p)
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 10; i++) {
+      final a = i * math.pi / 5;
+      final d = Offset(math.cos(a), math.sin(a));
+      canvas.drawLine(centre + d * (r + 8 + 20 * p), centre + d * (r + 20 + 30 * p), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Rays old) => old.t != t;
 }

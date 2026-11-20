@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../storage/media_dirs.dart';
 import 'app_database.dart';
+import 'audit_repository.dart';
 import 'visit_repository.dart';
 
 /// File names that belong to practice data: test participants and the Stage 1 recorder test.
@@ -43,7 +44,8 @@ class TestDataCleaner {
 
   /// Deletes every test visit and participant, their recordings and X-rays,
   /// and the Stage 1 recorder-test files.
-  Future<CleanupResult> deleteAllTestData() async {
+  Future<CleanupResult> deleteAllTestData(AuditStamp by) async {
+    by.requireAdmin('delete all test data');
     final visitIds = await (_db.select(_db.visits)..where((t) => t.isTest.equals(true))).map((v) => v.id).get();
     final files = await _filesOf(visitIds);
     await _db.transaction(() async {
@@ -62,7 +64,11 @@ class TestDataCleaner {
         if (entity is File && isTestFileName(p.basename(entity.path))) files.add(entity);
       }
     }
-    return CleanupResult(visits: visitIds.length, files: await _deleteFiles(files) + await _deleteTestExports());
+    final result = CleanupResult(visits: visitIds.length, files: await _deleteFiles(files) + await _deleteTestExports());
+    await AuditRepository(_db).add(
+      by.entry(at: DateTime.now(), action: AuditActions.testDataDeleted, isTest: false, newValue: '${result.visits}', note: '${result.files}'),
+    );
+    return result;
   }
 
   /// Test export files (`TEST_export_….zip`) and their rows. Study-data exports are never touched.

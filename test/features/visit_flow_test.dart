@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ai4tb_collect/app.dart';
+import 'package:ai4tb_collect/core/auth/auth_controller.dart';
 import 'package:ai4tb_collect/core/audio/audio_providers.dart';
 import 'package:ai4tb_collect/core/context/app_context.dart';
 import 'package:ai4tb_collect/core/db/app_database.dart';
@@ -39,6 +40,8 @@ Widget _app(AppDatabase db, {List<int> Function(double)? samples}) => ProviderSc
     appDatabaseProvider.overrideWithValue(db),
     initialLanguageProvider.overrideWithValue('en'),
     appContextProvider.overrideWith((ref) async => testAppContext),
+    authProvider.overrideWith(() => AuthController(SignedIn(testAdmin))),
+    pinHasherProvider.overrideWithValue(fastHasher),
     visitFormProvider.overrideWith((ref) async => _form),
     mediaDirsProvider.overrideWith((ref) async => MediaDirs.under(_media.path)),
     nativeRecorderProvider.overrideWithValue(FakeRecorder(samples ?? goodCoughs)),
@@ -218,6 +221,7 @@ Future<void> _toCoughStep(WidgetTester t, AppDatabase db, {List<int> Function(do
 }
 
 Future<void> _checklist(WidgetTester t) async {
+  if (find.text('Skip guide').evaluate().isNotEmpty) await _tap(t, 'Skip guide');
   for (final key in ['env_room_quiet', 'env_fan_off', 'env_mask_removed', 'env_no_talking']) {
     await _choose(t, key, 'Yes');
   }
@@ -238,9 +242,8 @@ Finder _inDialog(String text) => find.descendant(of: find.byType(AlertDialog), m
 Future<void> _finishVisit(WidgetTester t, AppDatabase db) async {
   await _toCoughStep(t, db);
   await _checklist(t);
-  await _tapAndWaitForFiles(t, find.text('Record quiet sample (3 s)'));
-  await _tapAndWaitForFiles(t, find.text('Record cough (10 s)'));
-  await _tapAndWaitForFiles(t, find.text('Accept this recording'));
+  await _tapAndWaitForFiles(t, find.text('Tap to start'));
+  await _tapAndWaitForFiles(t, find.text('Keep this recording'));
   await _tap(t, 'Next');
   await _choose(t, 'xray_available', 'No');
   await _tap(t, 'Next');
@@ -337,18 +340,18 @@ void main() {
 
   testWidgets('a full visit: cough recording, X-ray, review, finish and lock', (t) async {
     await _toCoughStep(t, db);
+    expect(find.text('Sit upright, mask off'), findsOneWidget, reason: 'the picture guide comes first');
+    await _tap(t, 'Skip guide');
     expect(find.text('Answer the questions above first, then record.'), findsOneWidget);
     await _checklist(t);
-
-    await _tapAndWaitForFiles(t, find.text('Record quiet sample (3 s)'));
-    expect(find.text('✓ Quiet-room sample recorded'), findsOneWidget);
     expect(_nextEnabled(t), isFalse);
-    expect(find.text('Record and accept a cough recording.'), findsOneWidget);
 
-    await _tapAndWaitForFiles(t, find.text('Record cough (10 s)'));
-    expect(find.text('✓ Good'), findsWidgets);
-    expect(find.text('5 coughs detected'), findsWidgets);
-    await _tapAndWaitForFiles(t, find.text('Accept this recording'));
+    await _tapAndWaitForFiles(t, find.text('Tap to start'));
+    expect(find.text('GOOD'), findsOneWidget);
+    expect(find.text('5 coughs detected'), findsOneWidget);
+    final recorded = await db.select(db.audioAttempts).get();
+    expect(recorded.map((a) => a.type), unorderedEquals([AttemptType.ambient, AttemptType.solicited]), reason: 'silence, then the cough');
+    await _tapAndWaitForFiles(t, find.text('Keep this recording'));
     expect(find.text('✓ Cough recording accepted'), findsOneWidget);
     expect(_nextEnabled(t), isTrue);
     await _tap(t, 'Next');
@@ -371,7 +374,7 @@ void main() {
     expect(find.text('Finish and lock this visit?'), findsOneWidget);
     await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Finish visit')));
     await t.pumpAndSettle();
-    expect(find.text('✓ Visit finished'), findsOneWidget);
+    expect(find.text('Visit finished'), findsOneWidget);
     expect(find.text('Step 11 of 11'), findsOneWidget);
 
     final visit = await _onlyVisit(db);
@@ -425,12 +428,12 @@ void main() {
   testWidgets('failed recordings are kept, and after 3 tries one can be used with a reason', (t) async {
     await _toCoughStep(t, db, samples: softCoughs);
     await _checklist(t);
-    await _tapAndWaitForFiles(t, find.text('Record quiet sample (3 s)'));
 
     for (var attempt = 1; attempt <= 3; attempt++) {
-      await _tapAndWaitForFiles(t, find.text('Record cough (10 s)'));
-      expect(find.text('✕ Retry'), findsWidgets);
-      expect(find.text('Accept this recording'), findsNothing);
+      await _tapAndWaitForFiles(t, find.text('Tap to start'));
+      expect(find.text('RETRY'), findsOneWidget);
+      expect(find.text('This attempt is kept and marked "rejected".'), findsOneWidget);
+      expect(find.text('Keep this recording'), findsNothing);
       expect(find.text('Use this recording anyway'), attempt < 3 ? findsNothing : findsOneWidget);
       if (attempt < 3) await _tapAndWaitForFiles(t, find.text('Record again'));
     }
@@ -445,12 +448,13 @@ void main() {
     expect(coughs.first.statusReason, 'too_quiet,few_coughs');
     expect(coughs.last.statusReason, 'cannot_cough_more');
 
-    // Test recordings can be deleted for good.
-    await t.tap(find.byTooltip('Delete (test data)').at(2));
+    // Each attempt has its own quiet-room sample. Test recordings can be deleted for good.
+    await _tap(t, 'All recordings for this participant (6)');
+    await t.tap(find.byTooltip('Delete (test data)').at(4));
     await t.pumpAndSettle();
     await _tapAndWaitForFiles(t, find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
     final left = await db.select(db.audioAttempts).get();
-    expect(left, hasLength(3));
+    expect(left, hasLength(5));
     expect(left.any((a) => a.fileName == 'TEST-HUB-0001_solicited_a1.wav'), isFalse);
     expect(File(p.join(_media.path, 'recordings', 'TEST-HUB-0001_solicited_a1.wav')).existsSync(), isFalse);
     await _close(t);
@@ -538,6 +542,7 @@ void main() {
 
     await t.pageBack();
     await t.pumpAndSettle();
+    await _tap(t, 'Settings');
     await _tap(t, 'Delete all test data');
     expect(find.text('Delete all test data?'), findsOneWidget);
     await _tapAndWaitForFiles(t, find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
@@ -579,13 +584,13 @@ void main() {
     await _type(t, 'respiratory_rate', '18');
 
     await _type(t, 'weight_kg', '400');
-    expect(find.text('✕ Allowed: 2 to 300 kg'), findsOneWidget);
+    expect(find.text('Allowed: 2 to 300 kg'), findsOneWidget);
     expect(find.textContaining('Please correct: Weight'), findsOneWidget);
     expect(_nextEnabled(t), isFalse);
     expect((await VisitRepository(db).answers((await _onlyVisit(db)).id))['weight_kg'], isNull);
 
     await _type(t, 'weight_kg', '250');
-    expect(_in('weight_kg', find.text('⚠ Unusual value. Please check it is correct.')), findsOneWidget);
+    expect(_in('weight_kg', find.text('Unusual value. Please check it is correct.')), findsOneWidget);
     expect(_nextEnabled(t), isTrue);
 
     await _tap(t, 'Next');
@@ -702,7 +707,8 @@ void main() {
     expect(find.text('✓ Cough recording accepted'), findsOneWidget);
 
     await _tapAndWaitForFiles(t, find.text('Record again').first);
-    await _tapAndWaitForFiles(t, find.text('Accept this recording'));
+    await _tapAndWaitForFiles(t, find.text('Tap to start'));
+    await _tapAndWaitForFiles(t, find.text('Keep this recording'));
     expect(find.text('✓ Cough recording accepted'), findsOneWidget);
     await _tap(t, 'Done');
 
@@ -718,7 +724,13 @@ void main() {
     expect(a1.statusReason, RejectReasons.replaced);
     expect(a2.status, AttemptStatus.accepted);
     final log = await db.select(db.auditLog).get();
-    expect(log, hasLength(3));
+    printOnFailure('${log.map((e) => (e.action, e.target, e.oldValue, e.newValue)).toList()}');
+    expect(
+      log.where((e) => e.action == 'recording_added').map((e) => e.target),
+      ['TEST-HUB-0001_ambient_a2.wav', 'TEST-HUB-0001_solicited_a2.wav'],
+      reason: 'a fresh quiet-room sample is recorded before the new cough',
+    );
+    expect(log, hasLength(5));
     expect(log.every((e) => e.reason == 'recording_needed'), isTrue);
     expect((await _onlyVisit(db)).status, VisitStatus.completed);
     await _close(t);
@@ -795,8 +807,8 @@ void main() {
     expect(find.text('1 participant with a finished visit will be exported.'), findsOneWidget);
 
     await t.tap(find.text('Create export file'));
-    await _waitFor(t, find.text('✓ Export file ready'));
-    expect(find.text('✓ Export file ready'), findsOneWidget);
+    await _waitFor(t, find.text('Export file ready'));
+    expect(find.text('Export file ready'), findsOneWidget);
     expect(find.textContaining('TEST_export_HUB_'), findsWidgets);
 
     await t.tap(find.text('Save to Downloads (for USB)').first);

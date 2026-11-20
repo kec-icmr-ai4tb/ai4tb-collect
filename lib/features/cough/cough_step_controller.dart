@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
+import '../../core/auth/auto_lock.dart';
 import '../../core/audio/audio_providers.dart';
 import '../../core/audio/native_recorder.dart';
 import '../../core/context/app_context.dart';
@@ -36,6 +37,7 @@ class CoughStepState {
     this.elapsedSeconds = 0,
     this.level = 0,
     this.errorCode,
+    this.chained = false,
   });
 
   final MicPermission permission;
@@ -48,7 +50,10 @@ class CoughStepState {
   final double level;
   final String? errorCode;
 
-  bool get busy => phase != CoughPhase.idle;
+  /// Between the quiet-room sample and the cough of one "Tap to start".
+  final bool chained;
+
+  bool get busy => phase != CoughPhase.idle || chained;
 
   CoughStepState copyWith({
     MicPermission? permission,
@@ -58,6 +63,7 @@ class CoughStepState {
     double? elapsedSeconds,
     double? level,
     Object? errorCode = _keep,
+    bool? chained,
   }) => CoughStepState(
     permission: permission ?? this.permission,
     phase: phase ?? this.phase,
@@ -66,6 +72,7 @@ class CoughStepState {
     elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
     level: level ?? this.level,
     errorCode: identical(errorCode, _keep) ? this.errorCode : errorCode as String?,
+    chained: chained ?? this.chained,
   );
 }
 
@@ -93,6 +100,9 @@ class _Active {
   final KeepAliveLink keepAlive;
   final AudioAttemptRow? ambient;
   final start = Completer<RecordingStart?>();
+
+  /// True once the recording is saved without an error.
+  final saved = Completer<bool>();
 }
 
 class CoughStepController extends Notifier<CoughStepState> {
@@ -108,6 +118,14 @@ class CoughStepController extends Notifier<CoughStepState> {
   CoughStepState build() {
     final sub = _recorder.events.listen(_onEvent);
     ref.onDispose(sub.cancel);
+    // Never lock while recording or checking a recording.
+    final holds = ref.read(autoLockHoldsProvider.notifier);
+    final hold = 'recording_$visitId';
+    listenSelf((previous, next) {
+      if ((previous?.busy ?? false) == next.busy) return;
+      Future.microtask(() => next.busy ? holds.hold(hold) : holds.release(hold));
+    });
+    ref.onDispose(() => Future.microtask(() => holds.release(hold)));
     Future.microtask(_init);
     return const CoughStepState();
   }
@@ -135,9 +153,17 @@ class CoughStepController extends Notifier<CoughStepState> {
     required Map<String, String?> environment,
     required String formVersion,
   }) async {
-    if (state.busy) return;
+    if (state.phase != CoughPhase.idle) return;
+    _lastSaved = null;
     if (state.permission != MicPermission.granted && !await requestPermission()) return;
-    state = state.copyWith(phase: CoughPhase.starting, activeType: type, errorCode: null, elapsedSeconds: 0, level: 0);
+    state = state.copyWith(
+      phase: CoughPhase.starting,
+      activeType: type,
+      maxSeconds: maxSeconds,
+      errorCode: null,
+      elapsedSeconds: 0,
+      level: 0,
+    );
 
     final keepAlive = ref.keepAlive();
     try {
@@ -164,6 +190,7 @@ class CoughStepController extends Notifier<CoughStepState> {
         ambient: ambient,
       );
       _active = active;
+      _lastSaved = active.saved.future;
       state = state.copyWith(maxSeconds: maxSeconds);
 
       try {
@@ -183,7 +210,34 @@ class CoughStepController extends Notifier<CoughStepState> {
     }
   }
 
-  Future<void> stop() => _recorder.stop();
+  /// "Tap to start": the quiet-room sample, then straight away the cough recording. The
+  /// cough is compared with this fresh sample. Stopping during the sample cancels the cough.
+  Future<void> recordBoth({
+    required double ambientSeconds,
+    required double coughSeconds,
+    required Map<String, String?> environment,
+    required String formVersion,
+  }) async {
+    if (state.busy) return;
+    _cancelled = false;
+    state = state.copyWith(chained: true);
+    try {
+      await record(type: AttemptType.ambient, maxSeconds: ambientSeconds, environment: environment, formVersion: formVersion);
+      final ok = await _lastSaved ?? false;
+      if (!ok || _cancelled || !ref.mounted) return;
+      await record(type: AttemptType.solicited, maxSeconds: coughSeconds, environment: environment, formVersion: formVersion);
+    } finally {
+      if (ref.mounted) state = state.copyWith(chained: false);
+    }
+  }
+
+  bool _cancelled = false;
+  Future<bool>? _lastSaved;
+
+  Future<void> stop() {
+    if (state.activeType == AttemptType.ambient) _cancelled = true;
+    return _recorder.stop();
+  }
 
   void _onEvent(RecorderEvent event) {
     switch (event) {
@@ -234,6 +288,7 @@ class CoughStepController extends Notifier<CoughStepState> {
       _active = null;
       active.keepAlive.close();
       if (ref.mounted) state = state.copyWith(phase: CoughPhase.idle, activeType: null, errorCode: error);
+      if (!active.saved.isCompleted) active.saved.complete(error == null);
     }
   }
 

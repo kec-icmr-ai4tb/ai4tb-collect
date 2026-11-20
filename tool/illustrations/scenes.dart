@@ -61,7 +61,9 @@ final _slash = Layer('common/slash.svg', g(slash(46), x: 66, y: 110));
 final _dotGrey = Layer('cough/dots.svg', [for (var i = 0; i < 5; i++) g(dot('#D5DEE8'), x: 236.0 + i * 26, y: 206)].join());
 final _dotLit = Layer('cough/dot_lit.svg', g(dot('#0B4F8A'), x: 236, y: 206));
 
-List<Scene> allScenes() => [
+List<Scene> allScenes() => [...peopleScenes(), ...moreScenes()];
+
+List<Scene> peopleScenes() => [
   Scene('cough_sit', [
     Layer('cough/sit_base.svg', _floor(238) + g(seatedPerson(skin: skinMedium, headSvg: _man, outfit: Outfit.kurta), x: 160, y: 76, s: 0.92)),
     Layer('cough/sit_mask.svg', g(g(mask(), x: 2, y: seatedHeadY), x: 160, y: 76, s: 0.92)),
@@ -153,4 +155,16 @@ List<Scene> allScenes() => [
           ),
     ),
   ]),
+];
+
+List<Scene> moreScenes() => [
+  Scene('empty_unfinished', [
+    Layer('empty/all_done.svg', g(clipboardAllDone(), x: 116, y: 50)),
+    tick.at(-50, 20),
+  ]),
+  Scene('empty_records', [Layer('empty/no_records.svg', g(emptyFolder(), x: 92, y: 60))]),
+  Scene('empty_labs', [Layer('empty/no_labs.svg', g(tubeRack(), x: 105, y: 90)), tick.at(-40, 26)]),
+  Scene('empty_export', [Layer('empty/nothing_to_export.svg', g(emptyBox(), x: 110, y: 84))]),
+  Scene('permission_mic', [Layer('permission/mic_off.svg', g(disc(90), x: 180, y: 130) + g(micOff(), x: 180, y: 130))]),
+  Scene('permission_camera', [Layer('permission/camera_off.svg', g(disc(90), x: 180, y: 130) + g(cameraOff(), x: 180, y: 120))]),
 ];

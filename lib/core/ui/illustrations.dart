@@ -196,6 +196,24 @@ abstract final class Illustrations {
 
   static const welcome = Illustration('setup_welcome', [IllustrationLayer('scenes/welcome.svg')]);
 
+  static const allDone = Illustration('empty_unfinished', [
+    IllustrationLayer('empty/all_done.svg'),
+    IllustrationLayer(_tick, offset: Offset(-50, 20), move: Move.popIn(_tickAt, start: 0.4)),
+  ]);
+
+  static const noRecords = Illustration('empty_records', [IllustrationLayer('empty/no_records.svg', move: Move.fadeIn())]);
+
+  static const noLabsPending = Illustration('empty_labs', [
+    IllustrationLayer('empty/no_labs.svg'),
+    IllustrationLayer(_tick, offset: Offset(-40, 26), move: Move.popIn(_tickAt, start: 0.4)),
+  ]);
+
+  static const nothingToExport = Illustration('empty_export', [IllustrationLayer('empty/nothing_to_export.svg', move: Move.fadeIn())]);
+
+  static const micOff = Illustration('permission_mic', [IllustrationLayer('permission/mic_off.svg')]);
+
+  static const cameraOff = Illustration('permission_camera', [IllustrationLayer('permission/camera_off.svg')]);
+
   static const all = [
     coughSit,
     coughPhone,
@@ -210,6 +228,12 @@ abstract final class Illustrations {
     writeId,
     homeStart,
     welcome,
+    allDone,
+    noRecords,
+    noLabsPending,
+    nothingToExport,
+    micOff,
+    cameraOff,
   ];
 }
 

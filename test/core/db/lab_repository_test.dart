@@ -149,7 +149,7 @@ void main() {
 
     await AmendRepository(db).exclude(
       b.studyId!,
-      const AuditStamp(operatorId: 'DEV', deviceId: 'd', appVersion: '1', reason: 'duplicate'),
+      const AuditStamp(operatorId: 'DEV', deviceId: 'd', appVersion: '1', reason: 'duplicate', isAdmin: true),
     );
     expect(await labs.watchPendingCount().first, 0, reason: 'excluded participants are not waiting for results');
 
@@ -174,7 +174,7 @@ void main() {
     }
     final root = Directory.systemTemp.createTempSync('ai4tb_labs');
     addTearDown(() => root.deleteSync(recursive: true));
-    await TestDataCleaner(db, MediaDirs.under(root.path)).deleteAllTestData();
+    await TestDataCleaner(db, MediaDirs.under(root.path)).deleteAllTestData(adminStamp);
 
     expect((await db.select(db.labResults).get()).map((r) => r.studyId), [real.studyId]);
     expect((await db.select(db.finalClassifications).get()).map((r) => r.studyId), [real.studyId]);

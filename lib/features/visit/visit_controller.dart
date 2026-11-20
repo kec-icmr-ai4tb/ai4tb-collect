@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/auth_controller.dart';
 import '../../core/db/app_database.dart';
 import '../../core/db/audio_repository.dart';
 import '../../core/db/db_providers.dart';
@@ -139,6 +140,9 @@ class VisitController extends AsyncNotifier<VisitState> {
 
   VisitState get _s => state.requireValue;
 
+  /// Whoever is signed in now (the person may change mid-visit with "Switch person").
+  String? get _savedBy => ref.read(signedInWorkerProvider)?.id;
+
   @override
   Future<VisitState> build() async {
     final form = await ref.watch(visitFormProvider.future);
@@ -200,7 +204,7 @@ class VisitController extends AsyncNotifier<VisitState> {
     return _enqueue(() async {
       await _store(q, value, studyId, s.form.version);
       for (final e in computed.entries) {
-        await _repo.saveAnswer(visitId: visitId, key: e.key, value: e.value, formVersion: s.form.version);
+        await _repo.saveAnswer(visitId: visitId, key: e.key, value: e.value, formVersion: s.form.version, savedBy: _savedBy);
       }
       if (q.role == QuestionRoles.cohort && studyId != null) await _repo.updateCohort(studyId, value);
     });
@@ -232,10 +236,16 @@ class VisitController extends AsyncNotifier<VisitState> {
     var visit = s.visit;
     final ok = await _enqueue(() async {
       for (final q in skipped) {
-        await _repo.saveAnswer(visitId: visitId, key: q.key, value: AnswerCodes.notAnswered, formVersion: s.form.version);
+        await _repo.saveAnswer(
+          visitId: visitId,
+          key: q.key,
+          value: AnswerCodes.notAnswered,
+          formVersion: s.form.version,
+          savedBy: _savedBy,
+        );
       }
       if (consentQuestion != null && values[consentQuestion.key] == consentQuestion.mustEqual) {
-        await _repo.recordConsent(visitId: visitId, formVersion: s.form.version, operatorId: visit.operatorId);
+        await _repo.recordConsent(visitId: visitId, formVersion: s.form.version, operatorId: _savedBy ?? visit.operatorId);
       }
       if (assignId) {
         final studyId = await _repo.assignStudyId(visitId, cohort: _cohort(s.form, values));
@@ -306,7 +316,7 @@ class VisitController extends AsyncNotifier<VisitState> {
       if (studyId == null) throw StateError('identifier ${q.key} before the study ID exists');
       return _repo.saveIdentifier(visitId: visitId, studyId: studyId, key: q.key, value: value);
     }
-    return _repo.saveAnswer(visitId: visitId, key: q.key, value: value, formVersion: formVersion);
+    return _repo.saveAnswer(visitId: visitId, key: q.key, value: value, formVersion: formVersion, savedBy: _savedBy);
   }
 
   Future<bool> _enqueue(Future<void> Function() job) {

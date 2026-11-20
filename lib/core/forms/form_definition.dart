@@ -55,9 +55,12 @@ enum AnswerStore { answers, identifiers }
 enum TextKeyboard { text, phone }
 
 class Choice {
-  const Choice(this.value, this.label);
+  const Choice(this.value, this.label, {this.icon});
 
   final String value;
+
+  /// Name of a picture-card icon from the app's icon catalogue (lib/core/ui/app_icons.dart).
+  final String? icon;
 
   /// Null for the built-in Yes / No / Don't know choices, whose text comes from the translation files.
   final LocalizedText? label;
@@ -90,10 +93,14 @@ class Question {
     this.inputs = const {},
     this.minDate,
     this.softMaxDaysAgo,
+    this.icon,
   });
 
   final String key;
   final QuestionType type;
+
+  /// Icon name from the app's icon catalogue, shown on the question card.
+  final String? icon;
   final LocalizedText label;
   final int stepIndex;
   final LocalizedText? hint;
@@ -189,10 +196,14 @@ class FormStep {
     this.showIf,
     this.skipMessage,
     this.cough,
+    this.icon,
   });
 
   final String key;
   final LocalizedText title;
+
+  /// Icon name from the app's icon catalogue, shown in the step progress row.
+  final String? icon;
   final List<Question> questions;
   final StepKind kind;
   final String? role;
@@ -301,6 +312,7 @@ class _Parser {
       skipMessage: map['skipMessage'] == null ? null : LocalizedText.fromJson(map['skipMessage'], '$where skipMessage'),
       cough: kind == StepKind.cough ? _coughSettings(map['settings'], where) : null,
       questions: questions,
+      icon: _icon(map, where),
     );
   }
 
@@ -425,6 +437,7 @@ class _Parser {
       inputs: inputs,
       minDate: minDate,
       softMaxDaysAgo: softMaxDaysAgo,
+      icon: _icon(map, where),
     );
   }
 
@@ -438,7 +451,7 @@ class _Parser {
           final value = _string(map, 'value', '$where choice');
           if (AnswerCodes.reserved.contains(value)) throw FormatException('$where: "$value" is a reserved code');
           if (!values.add(value)) throw FormatException('$where: choice "$value" appears twice');
-          return Choice(value, LocalizedText.fromJson(map['label'], '$where choice "$value"'));
+          return Choice(value, LocalizedText.fromJson(map['label'], '$where choice "$value"'), icon: _icon(map, '$where choice "$value"'));
         }(),
     ];
   }
@@ -446,6 +459,13 @@ class _Parser {
   static Map<String, Object?> _map(Object? json, String where) {
     if (json is Map<String, Object?>) return json;
     throw FormatException('$where must be an object');
+  }
+
+  static String? _icon(Map<String, Object?> map, String where) {
+    final icon = map['icon'];
+    if (icon == null) return null;
+    if (icon is String && RegExp(_keyPattern).hasMatch(icon)) return icon;
+    throw FormatException('$where: "icon" must be a lower_snake_case name');
   }
 
   static String _string(Map<String, Object?> map, String field, String where) {

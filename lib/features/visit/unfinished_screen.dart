@@ -7,6 +7,8 @@ import '../../core/db/app_database.dart';
 import '../../core/db/db_providers.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
+import '../../core/ui/empty_state.dart';
+import '../../core/ui/illustrations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
 import 'visit_lists.dart';
@@ -39,9 +41,17 @@ class UnfinishedScreen extends ConsumerWidget {
     if (visits == null || form == null) {
       body = const Center(child: CircularProgressIndicator());
     } else if (visits.isEmpty) {
-      body = Padding(
+      body = ListView(
         padding: const EdgeInsets.all(AppSizes.gutter),
-        child: Text(l10n.unfinishedEmpty, style: theme.textTheme.bodyLarge),
+        children: [
+          EmptyState(
+            picture: Illustrations.allDone,
+            message: l10n.unfinishedEmpty,
+            action: l10n.backToHome,
+            actionIcon: Icons.home_rounded,
+            onAction: () => context.go('/'),
+          ),
+        ],
       );
     } else {
       final total = form.steps.length;

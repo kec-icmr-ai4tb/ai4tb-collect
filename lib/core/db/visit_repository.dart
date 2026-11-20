@@ -15,6 +15,24 @@ abstract final class VisitStatus {
 
 const testIdPrefix = 'TEST-';
 
+/// The serial numbers this phone may use for real study IDs (set at registration).
+typedef StudyIdRange = ({int first, int last});
+
+Future<StudyIdRange> studyIdRange(SettingsStore settings) async => (
+  first: int.tryParse(await settings.get(SettingKeys.studyIdFirst) ?? '') ?? 1,
+  last: int.tryParse(await settings.get(SettingKeys.studyIdLast) ?? '') ?? 9999,
+);
+
+/// Every serial number in this phone's range has been used; the admin must give it a new range.
+class StudyIdRangeFull implements Exception {
+  const StudyIdRangeFull(this.last);
+
+  final int last;
+
+  @override
+  String toString() => 'StudyIdRangeFull: all study IDs up to $last are used';
+}
+
 class VisitRepository {
   VisitRepository(this._db, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
@@ -66,6 +84,7 @@ class VisitRepository {
     required String key,
     required String? value,
     required String formVersion,
+    String? savedBy,
   }) async {
     final now = _now();
     await _db.into(_db.answers).insert(
@@ -76,12 +95,14 @@ class VisitRepository {
         formVersion: formVersion,
         createdAt: now,
         updatedAt: now,
+        savedBy: Value(savedBy),
       ),
       onConflict: DoUpdate(
         (old) => AnswersCompanion(
           value: Value(value),
           formVersion: Value(formVersion),
           updatedAt: Value(now),
+          savedBy: Value(savedBy),
         ),
         target: [_db.answers.visitId, _db.answers.key],
       ),
@@ -121,7 +142,9 @@ class VisitRepository {
     final prefix = visit.isTest ? '$testIdPrefix${visit.siteCode}' : visit.siteCode;
     final settings = SettingsStore(_db);
     final counterKey = SettingKeys.nextSerial(prefix);
-    var serial = int.parse(await settings.get(counterKey) ?? '1');
+    final range = visit.isTest ? null : await studyIdRange(settings);
+    var serial = int.parse(await settings.get(counterKey) ?? '${range?.first ?? 1}');
+    if (range != null && serial < range.first) serial = range.first;
 
     final maxSerial = _db.participants.serial.max();
     final highest = await (_db.selectOnly(_db.participants)
@@ -130,6 +153,7 @@ class VisitRepository {
         .map((r) => r.read(maxSerial))
         .getSingle();
     if (highest != null && highest >= serial) serial = highest + 1;
+    if (range != null && serial > range.last) throw StudyIdRangeFull(range.last);
 
     final studyId = '$prefix-${serial.toString().padLeft(4, '0')}';
     final now = _now();

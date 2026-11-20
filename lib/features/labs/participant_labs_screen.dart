@@ -12,6 +12,7 @@ import '../../core/forms/form_logic.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_icons.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/message_banner.dart';
 import '../records/history_tile.dart';
@@ -166,6 +167,7 @@ class ParticipantLabsScreen extends ConsumerWidget {
               _AnswersCard(
                 key: ValueKey(t.id),
                 title: labTestName(l10n, lang, labForm, t),
+                icon: labTestIcon(labForm, t),
                 form: labForm,
                 steps: [testStep],
                 values: decodeAnswers(t.answers),
@@ -220,9 +222,11 @@ class _AnswersCard extends StatelessWidget {
     required this.footer,
     required this.actions,
     this.setAside,
+    this.icon,
   });
 
   final String title;
+  final IconData? icon;
   final FormDefinition form;
   final List<int> steps;
   final Map<String, String?> values;
@@ -243,16 +247,31 @@ class _AnswersCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: aside ? Colors.black26 : AppColors.primary.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: aside ? AppColors.lineStrong : AppColors.line),
+        borderRadius: BorderRadius.circular(AppRadii.card),
       ),
-      color: aside ? const Color(0xFFF1F1F1) : null,
+      color: aside ? AppColors.ground : null,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 8, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: theme.textTheme.titleMedium?.copyWith(decoration: aside ? TextDecoration.lineThrough : null)),
+            Row(
+              children: [
+                if (icon != null) ...[
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(color: AppColors.labsSoft, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(icon, color: AppColors.labs, size: 22),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Text(title, style: theme.textTheme.titleMedium?.copyWith(decoration: aside ? TextDecoration.lineThrough : null)),
+                ),
+              ],
+            ),
             if (aside)
               Text(
                 '⊘ ${l10n.xraySetAsideLabel(setAside!)}',
@@ -272,10 +291,16 @@ class _AnswersCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(q.label.of(lang), style: theme.textTheme.bodySmall),
-                        Text(
-                          displayAnswer(l10n, lang, q, values[q.key]) ?? '–',
-                          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-                        ),
+                        if (resultKeys.contains(q.key) && isAnswered(values[q.key]))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: ResultChip(value: values[q.key]!, label: displayAnswer(l10n, lang, q, values[q.key]) ?? '–'),
+                          )
+                        else
+                          Text(
+                            displayAnswer(l10n, lang, q, values[q.key]) ?? '–',
+                            style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                          ),
                       ],
                     ),
                   ),
@@ -285,6 +310,48 @@ class _AnswersCard extends StatelessWidget {
             if (actions.isNotEmpty) Wrap(alignment: WrapAlignment.end, children: actions),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Lab answers shown as coloured result chips.
+const resultKeys = {'lab_result', 'lab_culture_result', 'lab_rif_resistance', 'lab_smear_grade', 'xray_read'};
+
+/// The icon of the lab test's type (cartridge test, microscope, culture tube), from the lab form.
+IconData? labTestIcon(FormDefinition form, LabResultRow test) {
+  final type = decodeAnswers(test.answers)['lab_test_type'];
+  final choice = form.questions['lab_test_type']?.choices.where((c) => c.value == type).firstOrNull;
+  return choice?.icon == null ? null : AppIcons.named(choice!.icon!);
+}
+
+/// A lab result as a chip: colour, icon and words together (never colour alone).
+class ResultChip extends StatelessWidget {
+  const ResultChip({super.key, required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  static const _found = {'mtb_detected', 'positive_mtb', 'positive_ntm', 'detected', 'scanty', '1plus', '2plus', '3plus', 'abnormal_tb'};
+  static const _notFound = {'mtb_not_detected', 'negative', 'not_detected', 'no_mtb', 'normal'};
+
+  @override
+  Widget build(BuildContext context) {
+    final (fg, bg, icon) = _found.contains(value)
+        ? (AppColors.bad, AppColors.badSoft, Icons.add_circle_rounded)
+        : _notFound.contains(value)
+        ? (AppColors.good, AppColors.goodSoft, Icons.remove_circle_rounded)
+        : (AppColors.warning, AppColors.warningSoft, Icons.hourglass_top_rounded);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadii.chip), border: Border.all(color: fg)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 20, color: fg),
+          const SizedBox(width: 6),
+          Flexible(child: Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: fg))),
+        ],
       ),
     );
   }

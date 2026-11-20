@@ -7,6 +7,9 @@ import '../../core/db/records_repository.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
+import '../../core/ui/empty_state.dart';
+import '../../core/ui/illustrations.dart';
+import '../../core/ui/motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../visit/widgets/question_tile.dart';
@@ -72,9 +75,17 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     if (records == null || form == null) {
       list = const Center(child: CircularProgressIndicator());
     } else if (records.isEmpty) {
-      list = Padding(
+      list = ListView(
         padding: const EdgeInsets.all(AppSizes.gutter),
-        child: Text(l10n.recordsEmpty, style: theme.textTheme.bodyLarge),
+        children: [
+          EmptyState(
+            picture: Illustrations.noRecords,
+            message: l10n.recordsEmpty,
+            action: l10n.backToHome,
+            actionIcon: Icons.home_rounded,
+            onAction: () => context.go('/'),
+          ),
+        ],
       );
     } else {
       final shown = [for (final r in records) if (_matches(r, _filter, _search.text)) r];
@@ -90,7 +101,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             );
           }
           final r = shown[i - 1];
-          return _RecordCard(key: ValueKey(r.visit.id), record: r, form: form);
+          return Rise(index: i, child: _RecordCard(key: ValueKey(r.visit.id), record: r, form: form));
         },
       );
     }

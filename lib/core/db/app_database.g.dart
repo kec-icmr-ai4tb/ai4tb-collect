@@ -2633,6 +2633,17 @@ class $AnswersTable extends Answers with TableInfo<$AnswersTable, AnswerRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _savedByMeta = const VerificationMeta(
+    'savedBy',
+  );
+  @override
+  late final GeneratedColumn<String> savedBy = GeneratedColumn<String>(
+    'saved_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     visitId,
@@ -2641,6 +2652,7 @@ class $AnswersTable extends Answers with TableInfo<$AnswersTable, AnswerRow> {
     formVersion,
     createdAt,
     updatedAt,
+    savedBy,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2703,6 +2715,12 @@ class $AnswersTable extends Answers with TableInfo<$AnswersTable, AnswerRow> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('saved_by')) {
+      context.handle(
+        _savedByMeta,
+        savedBy.isAcceptableOrUnknown(data['saved_by']!, _savedByMeta),
+      );
+    }
     return context;
   }
 
@@ -2736,6 +2754,10 @@ class $AnswersTable extends Answers with TableInfo<$AnswersTable, AnswerRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      savedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}saved_by'],
+      ),
     );
   }
 
@@ -2752,6 +2774,9 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
   final String formVersion;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Worker who saved the current value (null for answers saved before Stage 5).
+  final String? savedBy;
   const AnswerRow({
     required this.visitId,
     required this.key,
@@ -2759,6 +2784,7 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
     required this.formVersion,
     required this.createdAt,
     required this.updatedAt,
+    this.savedBy,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2771,6 +2797,9 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
     map['form_version'] = Variable<String>(formVersion);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || savedBy != null) {
+      map['saved_by'] = Variable<String>(savedBy);
+    }
     return map;
   }
 
@@ -2784,6 +2813,9 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
       formVersion: Value(formVersion),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      savedBy: savedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(savedBy),
     );
   }
 
@@ -2799,6 +2831,7 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
       formVersion: serializer.fromJson<String>(json['formVersion']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      savedBy: serializer.fromJson<String?>(json['savedBy']),
     );
   }
   @override
@@ -2811,6 +2844,7 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
       'formVersion': serializer.toJson<String>(formVersion),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'savedBy': serializer.toJson<String?>(savedBy),
     };
   }
 
@@ -2821,6 +2855,7 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
     String? formVersion,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<String?> savedBy = const Value.absent(),
   }) => AnswerRow(
     visitId: visitId ?? this.visitId,
     key: key ?? this.key,
@@ -2828,6 +2863,7 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
     formVersion: formVersion ?? this.formVersion,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    savedBy: savedBy.present ? savedBy.value : this.savedBy,
   );
   AnswerRow copyWithCompanion(AnswersCompanion data) {
     return AnswerRow(
@@ -2839,6 +2875,7 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
           : this.formVersion,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      savedBy: data.savedBy.present ? data.savedBy.value : this.savedBy,
     );
   }
 
@@ -2850,14 +2887,22 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
           ..write('value: $value, ')
           ..write('formVersion: $formVersion, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('savedBy: $savedBy')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(visitId, key, value, formVersion, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    visitId,
+    key,
+    value,
+    formVersion,
+    createdAt,
+    updatedAt,
+    savedBy,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2867,7 +2912,8 @@ class AnswerRow extends DataClass implements Insertable<AnswerRow> {
           other.value == this.value &&
           other.formVersion == this.formVersion &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.savedBy == this.savedBy);
 }
 
 class AnswersCompanion extends UpdateCompanion<AnswerRow> {
@@ -2877,6 +2923,7 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
   final Value<String> formVersion;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> savedBy;
   final Value<int> rowid;
   const AnswersCompanion({
     this.visitId = const Value.absent(),
@@ -2885,6 +2932,7 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
     this.formVersion = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.savedBy = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AnswersCompanion.insert({
@@ -2894,6 +2942,7 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
     required String formVersion,
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.savedBy = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : visitId = Value(visitId),
        key = Value(key),
@@ -2907,6 +2956,7 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
     Expression<String>? formVersion,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? savedBy,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2916,6 +2966,7 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
       if (formVersion != null) 'form_version': formVersion,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (savedBy != null) 'saved_by': savedBy,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2927,6 +2978,7 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
     Value<String>? formVersion,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<String?>? savedBy,
     Value<int>? rowid,
   }) {
     return AnswersCompanion(
@@ -2936,6 +2988,7 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
       formVersion: formVersion ?? this.formVersion,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      savedBy: savedBy ?? this.savedBy,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2961,6 +3014,9 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (savedBy.present) {
+      map['saved_by'] = Variable<String>(savedBy.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2976,6 +3032,7 @@ class AnswersCompanion extends UpdateCompanion<AnswerRow> {
           ..write('formVersion: $formVersion, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('savedBy: $savedBy, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9516,6 +9573,797 @@ class ExportsCompanion extends UpdateCompanion<ExportRow> {
   }
 }
 
+class $WorkersTable extends Workers with TableInfo<$WorkersTable, WorkerRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WorkersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+    'role',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pinHashMeta = const VerificationMeta(
+    'pinHash',
+  );
+  @override
+  late final GeneratedColumn<String> pinHash = GeneratedColumn<String>(
+    'pin_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pinSaltMeta = const VerificationMeta(
+    'pinSalt',
+  );
+  @override
+  late final GeneratedColumn<String> pinSalt = GeneratedColumn<String>(
+    'pin_salt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pinIterationsMeta = const VerificationMeta(
+    'pinIterations',
+  );
+  @override
+  late final GeneratedColumn<int> pinIterations = GeneratedColumn<int>(
+    'pin_iterations',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<String> createdBy = GeneratedColumn<String>(
+    'created_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deactivatedAtMeta = const VerificationMeta(
+    'deactivatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deactivatedAt =
+      GeneratedColumn<DateTime>(
+        'deactivated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _deactivatedByMeta = const VerificationMeta(
+    'deactivatedBy',
+  );
+  @override
+  late final GeneratedColumn<String> deactivatedBy = GeneratedColumn<String>(
+    'deactivated_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _failedAttemptsMeta = const VerificationMeta(
+    'failedAttempts',
+  );
+  @override
+  late final GeneratedColumn<int> failedAttempts = GeneratedColumn<int>(
+    'failed_attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lockedUntilMeta = const VerificationMeta(
+    'lockedUntil',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lockedUntil = GeneratedColumn<DateTime>(
+    'locked_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    displayName,
+    role,
+    pinHash,
+    pinSalt,
+    pinIterations,
+    active,
+    createdAt,
+    createdBy,
+    deactivatedAt,
+    deactivatedBy,
+    failedAttempts,
+    lockedUntil,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'workers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WorkerRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+        _roleMeta,
+        role.isAcceptableOrUnknown(data['role']!, _roleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roleMeta);
+    }
+    if (data.containsKey('pin_hash')) {
+      context.handle(
+        _pinHashMeta,
+        pinHash.isAcceptableOrUnknown(data['pin_hash']!, _pinHashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pinHashMeta);
+    }
+    if (data.containsKey('pin_salt')) {
+      context.handle(
+        _pinSaltMeta,
+        pinSalt.isAcceptableOrUnknown(data['pin_salt']!, _pinSaltMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pinSaltMeta);
+    }
+    if (data.containsKey('pin_iterations')) {
+      context.handle(
+        _pinIterationsMeta,
+        pinIterations.isAcceptableOrUnknown(
+          data['pin_iterations']!,
+          _pinIterationsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_pinIterationsMeta);
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdByMeta);
+    }
+    if (data.containsKey('deactivated_at')) {
+      context.handle(
+        _deactivatedAtMeta,
+        deactivatedAt.isAcceptableOrUnknown(
+          data['deactivated_at']!,
+          _deactivatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deactivated_by')) {
+      context.handle(
+        _deactivatedByMeta,
+        deactivatedBy.isAcceptableOrUnknown(
+          data['deactivated_by']!,
+          _deactivatedByMeta,
+        ),
+      );
+    }
+    if (data.containsKey('failed_attempts')) {
+      context.handle(
+        _failedAttemptsMeta,
+        failedAttempts.isAcceptableOrUnknown(
+          data['failed_attempts']!,
+          _failedAttemptsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('locked_until')) {
+      context.handle(
+        _lockedUntilMeta,
+        lockedUntil.isAcceptableOrUnknown(
+          data['locked_until']!,
+          _lockedUntilMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WorkerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WorkerRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      role: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}role'],
+      )!,
+      pinHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pin_hash'],
+      )!,
+      pinSalt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pin_salt'],
+      )!,
+      pinIterations: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pin_iterations'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}active'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by'],
+      )!,
+      deactivatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deactivated_at'],
+      ),
+      deactivatedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deactivated_by'],
+      ),
+      failedAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}failed_attempts'],
+      )!,
+      lockedUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}locked_until'],
+      ),
+    );
+  }
+
+  @override
+  $WorkersTable createAlias(String alias) {
+    return $WorkersTable(attachedDatabase, alias);
+  }
+}
+
+class WorkerRow extends DataClass implements Insertable<WorkerRow> {
+  /// Shown on records, e.g. `W-01`.
+  final String id;
+  final String displayName;
+
+  /// One of [WorkerRoles] (lib/core/auth/roles.dart).
+  final String role;
+
+  /// PBKDF2-HMAC-SHA256 of the PIN; the PIN itself is never stored.
+  final String pinHash;
+  final String pinSalt;
+  final int pinIterations;
+  final bool active;
+  final DateTime createdAt;
+  final String createdBy;
+  final DateTime? deactivatedAt;
+  final String? deactivatedBy;
+
+  /// Wrong PINs in a row; reset by a correct one.
+  final int failedAttempts;
+  final DateTime? lockedUntil;
+  const WorkerRow({
+    required this.id,
+    required this.displayName,
+    required this.role,
+    required this.pinHash,
+    required this.pinSalt,
+    required this.pinIterations,
+    required this.active,
+    required this.createdAt,
+    required this.createdBy,
+    this.deactivatedAt,
+    this.deactivatedBy,
+    required this.failedAttempts,
+    this.lockedUntil,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['display_name'] = Variable<String>(displayName);
+    map['role'] = Variable<String>(role);
+    map['pin_hash'] = Variable<String>(pinHash);
+    map['pin_salt'] = Variable<String>(pinSalt);
+    map['pin_iterations'] = Variable<int>(pinIterations);
+    map['active'] = Variable<bool>(active);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['created_by'] = Variable<String>(createdBy);
+    if (!nullToAbsent || deactivatedAt != null) {
+      map['deactivated_at'] = Variable<DateTime>(deactivatedAt);
+    }
+    if (!nullToAbsent || deactivatedBy != null) {
+      map['deactivated_by'] = Variable<String>(deactivatedBy);
+    }
+    map['failed_attempts'] = Variable<int>(failedAttempts);
+    if (!nullToAbsent || lockedUntil != null) {
+      map['locked_until'] = Variable<DateTime>(lockedUntil);
+    }
+    return map;
+  }
+
+  WorkersCompanion toCompanion(bool nullToAbsent) {
+    return WorkersCompanion(
+      id: Value(id),
+      displayName: Value(displayName),
+      role: Value(role),
+      pinHash: Value(pinHash),
+      pinSalt: Value(pinSalt),
+      pinIterations: Value(pinIterations),
+      active: Value(active),
+      createdAt: Value(createdAt),
+      createdBy: Value(createdBy),
+      deactivatedAt: deactivatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deactivatedAt),
+      deactivatedBy: deactivatedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deactivatedBy),
+      failedAttempts: Value(failedAttempts),
+      lockedUntil: lockedUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lockedUntil),
+    );
+  }
+
+  factory WorkerRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WorkerRow(
+      id: serializer.fromJson<String>(json['id']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      role: serializer.fromJson<String>(json['role']),
+      pinHash: serializer.fromJson<String>(json['pinHash']),
+      pinSalt: serializer.fromJson<String>(json['pinSalt']),
+      pinIterations: serializer.fromJson<int>(json['pinIterations']),
+      active: serializer.fromJson<bool>(json['active']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      createdBy: serializer.fromJson<String>(json['createdBy']),
+      deactivatedAt: serializer.fromJson<DateTime?>(json['deactivatedAt']),
+      deactivatedBy: serializer.fromJson<String?>(json['deactivatedBy']),
+      failedAttempts: serializer.fromJson<int>(json['failedAttempts']),
+      lockedUntil: serializer.fromJson<DateTime?>(json['lockedUntil']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'displayName': serializer.toJson<String>(displayName),
+      'role': serializer.toJson<String>(role),
+      'pinHash': serializer.toJson<String>(pinHash),
+      'pinSalt': serializer.toJson<String>(pinSalt),
+      'pinIterations': serializer.toJson<int>(pinIterations),
+      'active': serializer.toJson<bool>(active),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'createdBy': serializer.toJson<String>(createdBy),
+      'deactivatedAt': serializer.toJson<DateTime?>(deactivatedAt),
+      'deactivatedBy': serializer.toJson<String?>(deactivatedBy),
+      'failedAttempts': serializer.toJson<int>(failedAttempts),
+      'lockedUntil': serializer.toJson<DateTime?>(lockedUntil),
+    };
+  }
+
+  WorkerRow copyWith({
+    String? id,
+    String? displayName,
+    String? role,
+    String? pinHash,
+    String? pinSalt,
+    int? pinIterations,
+    bool? active,
+    DateTime? createdAt,
+    String? createdBy,
+    Value<DateTime?> deactivatedAt = const Value.absent(),
+    Value<String?> deactivatedBy = const Value.absent(),
+    int? failedAttempts,
+    Value<DateTime?> lockedUntil = const Value.absent(),
+  }) => WorkerRow(
+    id: id ?? this.id,
+    displayName: displayName ?? this.displayName,
+    role: role ?? this.role,
+    pinHash: pinHash ?? this.pinHash,
+    pinSalt: pinSalt ?? this.pinSalt,
+    pinIterations: pinIterations ?? this.pinIterations,
+    active: active ?? this.active,
+    createdAt: createdAt ?? this.createdAt,
+    createdBy: createdBy ?? this.createdBy,
+    deactivatedAt: deactivatedAt.present
+        ? deactivatedAt.value
+        : this.deactivatedAt,
+    deactivatedBy: deactivatedBy.present
+        ? deactivatedBy.value
+        : this.deactivatedBy,
+    failedAttempts: failedAttempts ?? this.failedAttempts,
+    lockedUntil: lockedUntil.present ? lockedUntil.value : this.lockedUntil,
+  );
+  WorkerRow copyWithCompanion(WorkersCompanion data) {
+    return WorkerRow(
+      id: data.id.present ? data.id.value : this.id,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      role: data.role.present ? data.role.value : this.role,
+      pinHash: data.pinHash.present ? data.pinHash.value : this.pinHash,
+      pinSalt: data.pinSalt.present ? data.pinSalt.value : this.pinSalt,
+      pinIterations: data.pinIterations.present
+          ? data.pinIterations.value
+          : this.pinIterations,
+      active: data.active.present ? data.active.value : this.active,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      deactivatedAt: data.deactivatedAt.present
+          ? data.deactivatedAt.value
+          : this.deactivatedAt,
+      deactivatedBy: data.deactivatedBy.present
+          ? data.deactivatedBy.value
+          : this.deactivatedBy,
+      failedAttempts: data.failedAttempts.present
+          ? data.failedAttempts.value
+          : this.failedAttempts,
+      lockedUntil: data.lockedUntil.present
+          ? data.lockedUntil.value
+          : this.lockedUntil,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkerRow(')
+          ..write('id: $id, ')
+          ..write('displayName: $displayName, ')
+          ..write('role: $role, ')
+          ..write('pinHash: $pinHash, ')
+          ..write('pinSalt: $pinSalt, ')
+          ..write('pinIterations: $pinIterations, ')
+          ..write('active: $active, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('deactivatedAt: $deactivatedAt, ')
+          ..write('deactivatedBy: $deactivatedBy, ')
+          ..write('failedAttempts: $failedAttempts, ')
+          ..write('lockedUntil: $lockedUntil')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    displayName,
+    role,
+    pinHash,
+    pinSalt,
+    pinIterations,
+    active,
+    createdAt,
+    createdBy,
+    deactivatedAt,
+    deactivatedBy,
+    failedAttempts,
+    lockedUntil,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WorkerRow &&
+          other.id == this.id &&
+          other.displayName == this.displayName &&
+          other.role == this.role &&
+          other.pinHash == this.pinHash &&
+          other.pinSalt == this.pinSalt &&
+          other.pinIterations == this.pinIterations &&
+          other.active == this.active &&
+          other.createdAt == this.createdAt &&
+          other.createdBy == this.createdBy &&
+          other.deactivatedAt == this.deactivatedAt &&
+          other.deactivatedBy == this.deactivatedBy &&
+          other.failedAttempts == this.failedAttempts &&
+          other.lockedUntil == this.lockedUntil);
+}
+
+class WorkersCompanion extends UpdateCompanion<WorkerRow> {
+  final Value<String> id;
+  final Value<String> displayName;
+  final Value<String> role;
+  final Value<String> pinHash;
+  final Value<String> pinSalt;
+  final Value<int> pinIterations;
+  final Value<bool> active;
+  final Value<DateTime> createdAt;
+  final Value<String> createdBy;
+  final Value<DateTime?> deactivatedAt;
+  final Value<String?> deactivatedBy;
+  final Value<int> failedAttempts;
+  final Value<DateTime?> lockedUntil;
+  final Value<int> rowid;
+  const WorkersCompanion({
+    this.id = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.role = const Value.absent(),
+    this.pinHash = const Value.absent(),
+    this.pinSalt = const Value.absent(),
+    this.pinIterations = const Value.absent(),
+    this.active = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.createdBy = const Value.absent(),
+    this.deactivatedAt = const Value.absent(),
+    this.deactivatedBy = const Value.absent(),
+    this.failedAttempts = const Value.absent(),
+    this.lockedUntil = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WorkersCompanion.insert({
+    required String id,
+    required String displayName,
+    required String role,
+    required String pinHash,
+    required String pinSalt,
+    required int pinIterations,
+    this.active = const Value.absent(),
+    required DateTime createdAt,
+    required String createdBy,
+    this.deactivatedAt = const Value.absent(),
+    this.deactivatedBy = const Value.absent(),
+    this.failedAttempts = const Value.absent(),
+    this.lockedUntil = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       displayName = Value(displayName),
+       role = Value(role),
+       pinHash = Value(pinHash),
+       pinSalt = Value(pinSalt),
+       pinIterations = Value(pinIterations),
+       createdAt = Value(createdAt),
+       createdBy = Value(createdBy);
+  static Insertable<WorkerRow> custom({
+    Expression<String>? id,
+    Expression<String>? displayName,
+    Expression<String>? role,
+    Expression<String>? pinHash,
+    Expression<String>? pinSalt,
+    Expression<int>? pinIterations,
+    Expression<bool>? active,
+    Expression<DateTime>? createdAt,
+    Expression<String>? createdBy,
+    Expression<DateTime>? deactivatedAt,
+    Expression<String>? deactivatedBy,
+    Expression<int>? failedAttempts,
+    Expression<DateTime>? lockedUntil,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (displayName != null) 'display_name': displayName,
+      if (role != null) 'role': role,
+      if (pinHash != null) 'pin_hash': pinHash,
+      if (pinSalt != null) 'pin_salt': pinSalt,
+      if (pinIterations != null) 'pin_iterations': pinIterations,
+      if (active != null) 'active': active,
+      if (createdAt != null) 'created_at': createdAt,
+      if (createdBy != null) 'created_by': createdBy,
+      if (deactivatedAt != null) 'deactivated_at': deactivatedAt,
+      if (deactivatedBy != null) 'deactivated_by': deactivatedBy,
+      if (failedAttempts != null) 'failed_attempts': failedAttempts,
+      if (lockedUntil != null) 'locked_until': lockedUntil,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WorkersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? displayName,
+    Value<String>? role,
+    Value<String>? pinHash,
+    Value<String>? pinSalt,
+    Value<int>? pinIterations,
+    Value<bool>? active,
+    Value<DateTime>? createdAt,
+    Value<String>? createdBy,
+    Value<DateTime?>? deactivatedAt,
+    Value<String?>? deactivatedBy,
+    Value<int>? failedAttempts,
+    Value<DateTime?>? lockedUntil,
+    Value<int>? rowid,
+  }) {
+    return WorkersCompanion(
+      id: id ?? this.id,
+      displayName: displayName ?? this.displayName,
+      role: role ?? this.role,
+      pinHash: pinHash ?? this.pinHash,
+      pinSalt: pinSalt ?? this.pinSalt,
+      pinIterations: pinIterations ?? this.pinIterations,
+      active: active ?? this.active,
+      createdAt: createdAt ?? this.createdAt,
+      createdBy: createdBy ?? this.createdBy,
+      deactivatedAt: deactivatedAt ?? this.deactivatedAt,
+      deactivatedBy: deactivatedBy ?? this.deactivatedBy,
+      failedAttempts: failedAttempts ?? this.failedAttempts,
+      lockedUntil: lockedUntil ?? this.lockedUntil,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (pinHash.present) {
+      map['pin_hash'] = Variable<String>(pinHash.value);
+    }
+    if (pinSalt.present) {
+      map['pin_salt'] = Variable<String>(pinSalt.value);
+    }
+    if (pinIterations.present) {
+      map['pin_iterations'] = Variable<int>(pinIterations.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<bool>(active.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (createdBy.present) {
+      map['created_by'] = Variable<String>(createdBy.value);
+    }
+    if (deactivatedAt.present) {
+      map['deactivated_at'] = Variable<DateTime>(deactivatedAt.value);
+    }
+    if (deactivatedBy.present) {
+      map['deactivated_by'] = Variable<String>(deactivatedBy.value);
+    }
+    if (failedAttempts.present) {
+      map['failed_attempts'] = Variable<int>(failedAttempts.value);
+    }
+    if (lockedUntil.present) {
+      map['locked_until'] = Variable<DateTime>(lockedUntil.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkersCompanion(')
+          ..write('id: $id, ')
+          ..write('displayName: $displayName, ')
+          ..write('role: $role, ')
+          ..write('pinHash: $pinHash, ')
+          ..write('pinSalt: $pinSalt, ')
+          ..write('pinIterations: $pinIterations, ')
+          ..write('active: $active, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('deactivatedAt: $deactivatedAt, ')
+          ..write('deactivatedBy: $deactivatedBy, ')
+          ..write('failedAttempts: $failedAttempts, ')
+          ..write('lockedUntil: $lockedUntil, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9532,6 +10380,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FinalClassificationsTable finalClassifications =
       $FinalClassificationsTable(this);
   late final $ExportsTable exports = $ExportsTable(this);
+  late final $WorkersTable workers = $WorkersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9549,6 +10398,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     labResults,
     finalClassifications,
     exports,
+    workers,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -12157,6 +13007,7 @@ typedef $$AnswersTableCreateCompanionBuilder = AnswersCompanion Function({
   required String formVersion,
   required DateTime createdAt,
   required DateTime updatedAt,
+  Value<String?> savedBy,
   Value<int> rowid,
 });
 typedef $$AnswersTableUpdateCompanionBuilder = AnswersCompanion Function({
@@ -12166,6 +13017,7 @@ typedef $$AnswersTableUpdateCompanionBuilder = AnswersCompanion Function({
   Value<String> formVersion,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
+  Value<String?> savedBy,
   Value<int> rowid,
 });
 
@@ -12222,6 +13074,11 @@ class $$AnswersTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get savedBy => $composableBuilder(
+    column: $table.savedBy,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12283,6 +13140,11 @@ class $$AnswersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get savedBy => $composableBuilder(
+    column: $table.savedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$VisitsTableOrderingComposer get visitId {
     final $$VisitsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12332,6 +13194,9 @@ class $$AnswersTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get savedBy =>
+      $composableBuilder(column: $table.savedBy, builder: (column) => column);
 
   $$VisitsTableAnnotationComposer get visitId {
     final $$VisitsTableAnnotationComposer composer = $composerBuilder(
@@ -12391,6 +13256,7 @@ class $$AnswersTableTableManager
                 Value<String> formVersion = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> savedBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AnswersCompanion(
                 visitId: visitId,
@@ -12399,6 +13265,7 @@ class $$AnswersTableTableManager
                 formVersion: formVersion,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                savedBy: savedBy,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -12409,6 +13276,7 @@ class $$AnswersTableTableManager
                 required String formVersion,
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<String?> savedBy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AnswersCompanion.insert(
                 visitId: visitId,
@@ -12417,6 +13285,7 @@ class $$AnswersTableTableManager
                 formVersion: formVersion,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                savedBy: savedBy,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -16023,6 +16892,371 @@ typedef $$ExportsTableProcessedTableManager =
       ExportRow,
       PrefetchHooks Function()
     >;
+typedef $$WorkersTableCreateCompanionBuilder = WorkersCompanion Function({
+  required String id,
+  required String displayName,
+  required String role,
+  required String pinHash,
+  required String pinSalt,
+  required int pinIterations,
+  Value<bool> active,
+  required DateTime createdAt,
+  required String createdBy,
+  Value<DateTime?> deactivatedAt,
+  Value<String?> deactivatedBy,
+  Value<int> failedAttempts,
+  Value<DateTime?> lockedUntil,
+  Value<int> rowid,
+});
+typedef $$WorkersTableUpdateCompanionBuilder = WorkersCompanion Function({
+  Value<String> id,
+  Value<String> displayName,
+  Value<String> role,
+  Value<String> pinHash,
+  Value<String> pinSalt,
+  Value<int> pinIterations,
+  Value<bool> active,
+  Value<DateTime> createdAt,
+  Value<String> createdBy,
+  Value<DateTime?> deactivatedAt,
+  Value<String?> deactivatedBy,
+  Value<int> failedAttempts,
+  Value<DateTime?> lockedUntil,
+  Value<int> rowid,
+});
+
+class $$WorkersTableFilterComposer
+    extends Composer<_$AppDatabase, $WorkersTable> {
+  $$WorkersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pinHash => $composableBuilder(
+    column: $table.pinHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pinSalt => $composableBuilder(
+    column: $table.pinSalt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pinIterations => $composableBuilder(
+    column: $table.pinIterations,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deactivatedAt => $composableBuilder(
+    column: $table.deactivatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deactivatedBy => $composableBuilder(
+    column: $table.deactivatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get failedAttempts => $composableBuilder(
+    column: $table.failedAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lockedUntil => $composableBuilder(
+    column: $table.lockedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WorkersTableOrderingComposer
+    extends Composer<_$AppDatabase, $WorkersTable> {
+  $$WorkersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get role => $composableBuilder(
+    column: $table.role,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pinHash => $composableBuilder(
+    column: $table.pinHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pinSalt => $composableBuilder(
+    column: $table.pinSalt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pinIterations => $composableBuilder(
+    column: $table.pinIterations,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deactivatedAt => $composableBuilder(
+    column: $table.deactivatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deactivatedBy => $composableBuilder(
+    column: $table.deactivatedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get failedAttempts => $composableBuilder(
+    column: $table.failedAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lockedUntil => $composableBuilder(
+    column: $table.lockedUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WorkersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WorkersTable> {
+  $$WorkersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get role =>
+      $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get pinHash =>
+      $composableBuilder(column: $table.pinHash, builder: (column) => column);
+
+  GeneratedColumn<String> get pinSalt =>
+      $composableBuilder(column: $table.pinSalt, builder: (column) => column);
+
+  GeneratedColumn<int> get pinIterations => $composableBuilder(
+    column: $table.pinIterations,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deactivatedAt => $composableBuilder(
+    column: $table.deactivatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get deactivatedBy => $composableBuilder(
+    column: $table.deactivatedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get failedAttempts => $composableBuilder(
+    column: $table.failedAttempts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lockedUntil => $composableBuilder(
+    column: $table.lockedUntil,
+    builder: (column) => column,
+  );
+}
+
+class $$WorkersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WorkersTable,
+          WorkerRow,
+          $$WorkersTableFilterComposer,
+          $$WorkersTableOrderingComposer,
+          $$WorkersTableAnnotationComposer,
+          $$WorkersTableCreateCompanionBuilder,
+          $$WorkersTableUpdateCompanionBuilder,
+          (WorkerRow, BaseReferences<_$AppDatabase, $WorkersTable, WorkerRow>),
+          WorkerRow,
+          PrefetchHooks Function()
+        > {
+  $$WorkersTableTableManager(_$AppDatabase db, $WorkersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WorkersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WorkersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WorkersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String> role = const Value.absent(),
+                Value<String> pinHash = const Value.absent(),
+                Value<String> pinSalt = const Value.absent(),
+                Value<int> pinIterations = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> createdBy = const Value.absent(),
+                Value<DateTime?> deactivatedAt = const Value.absent(),
+                Value<String?> deactivatedBy = const Value.absent(),
+                Value<int> failedAttempts = const Value.absent(),
+                Value<DateTime?> lockedUntil = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WorkersCompanion(
+                id: id,
+                displayName: displayName,
+                role: role,
+                pinHash: pinHash,
+                pinSalt: pinSalt,
+                pinIterations: pinIterations,
+                active: active,
+                createdAt: createdAt,
+                createdBy: createdBy,
+                deactivatedAt: deactivatedAt,
+                deactivatedBy: deactivatedBy,
+                failedAttempts: failedAttempts,
+                lockedUntil: lockedUntil,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String displayName,
+                required String role,
+                required String pinHash,
+                required String pinSalt,
+                required int pinIterations,
+                Value<bool> active = const Value.absent(),
+                required DateTime createdAt,
+                required String createdBy,
+                Value<DateTime?> deactivatedAt = const Value.absent(),
+                Value<String?> deactivatedBy = const Value.absent(),
+                Value<int> failedAttempts = const Value.absent(),
+                Value<DateTime?> lockedUntil = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WorkersCompanion.insert(
+                id: id,
+                displayName: displayName,
+                role: role,
+                pinHash: pinHash,
+                pinSalt: pinSalt,
+                pinIterations: pinIterations,
+                active: active,
+                createdAt: createdAt,
+                createdBy: createdBy,
+                deactivatedAt: deactivatedAt,
+                deactivatedBy: deactivatedBy,
+                failedAttempts: failedAttempts,
+                lockedUntil: lockedUntil,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WorkersTable, WorkerRow>(table),
+                  BaseReferences<_$AppDatabase, $WorkersTable, WorkerRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WorkersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WorkersTable,
+      WorkerRow,
+      $$WorkersTableFilterComposer,
+      $$WorkersTableOrderingComposer,
+      $$WorkersTableAnnotationComposer,
+      $$WorkersTableCreateCompanionBuilder,
+      $$WorkersTableUpdateCompanionBuilder,
+      (WorkerRow, BaseReferences<_$AppDatabase, $WorkersTable, WorkerRow>),
+      WorkerRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16051,4 +17285,6 @@ class $AppDatabaseManager {
       $$FinalClassificationsTableTableManager(_db, _db.finalClassifications);
   $$ExportsTableTableManager get exports =>
       $$ExportsTableTableManager(_db, _db.exports);
+  $$WorkersTableTableManager get workers =>
+      $$WorkersTableTableManager(_db, _db.workers);
 }

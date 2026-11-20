@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/app_database.dart';
 import '../../core/db/audit_repository.dart';
+import '../../core/db/settings_store.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../login/people_widgets.dart';
 import '../visit/widgets/review_view.dart';
 import 'record_parts.dart';
 
@@ -35,7 +37,7 @@ String historyText(AppLocalizations l10n, String lang, FormDefinition visitForm,
     AuditActions.labSetAside => l10n.historyLabSetAside(number),
     AuditActions.classificationAdded => l10n.historyClassificationAdded(value(a.newValue)),
     AuditActions.classificationAmended => l10n.historyAnswer(label, value(a.oldValue), value(a.newValue)),
-    _ => a.action,
+    _ => peopleAndSettingsText(l10n, a),
   };
 }
 
@@ -67,7 +69,9 @@ class HistoryTile extends StatelessWidget {
             style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           Text(
-            l10n.historyMeta(formatTime(entry.at), entry.operatorId, changeReasonText(l10n, entry.reason)),
+            entry.reason == null
+                ? l10n.historyMetaNoReason(formatTime(entry.at), entry.operatorId)
+                : l10n.historyMeta(formatTime(entry.at), entry.operatorId, changeReasonText(l10n, entry.reason)),
             style: theme.textTheme.bodySmall,
           ),
         ],
@@ -75,3 +79,38 @@ class HistoryTile extends StatelessWidget {
     );
   }
 }
+
+String _settingLabel(AppLocalizations l10n, String? key) => switch (key) {
+  SettingKeys.siteCode => l10n.settingSite,
+  SettingKeys.deviceId => l10n.deviceIdLabel,
+  SettingKeys.studyIdFirst => l10n.settingRangeFirst,
+  SettingKeys.studyIdLast => l10n.settingRangeLast,
+  _ => key ?? '',
+};
+
+String _wait(AppLocalizations l10n, String? note) {
+  final s = int.tryParse(note ?? '') ?? 0;
+  return s >= 60 ? l10n.durationMinutes('${s ~/ 60}') : l10n.durationSeconds('$s');
+}
+
+/// Log entries about people, PINs and the phone's set-up (Activity log).
+String peopleAndSettingsText(AppLocalizations l10n, AuditRow a) => switch (a.action) {
+  AuditActions.login => l10n.historyLogin,
+  AuditActions.loginFailed => a.note == 'recovery_code' ? l10n.historyRecoveryFailed : l10n.historyLoginFailed,
+  AuditActions.lockedOut => l10n.historyLockedOut(_wait(l10n, a.note)),
+  AuditActions.autoLocked => l10n.historyAutoLocked,
+  AuditActions.switchedPerson => l10n.historySwitched(a.oldValue ?? ''),
+  AuditActions.workerAdded => l10n.historyWorkerAdded(a.newValue ?? '', a.target ?? '', roleLabel(l10n, a.note ?? '')),
+  AuditActions.workerDeactivated => l10n.historyWorkerDeactivated(a.newValue ?? '', a.target ?? ''),
+  AuditActions.pinReset => l10n.historyPinReset(a.newValue ?? '', a.target ?? ''),
+  AuditActions.pinChanged => l10n.historyPinChanged(a.target ?? a.operatorId),
+  AuditActions.recoveryCodeUsed => l10n.historyRecoveryUsed,
+  AuditActions.recoveryCodeRenewed => l10n.historyRecoveryRenewed,
+  AuditActions.settingChanged => l10n.historyAnswer(_settingLabel(l10n, a.target), a.oldValue ?? l10n.historyEmptyValue, a.newValue ?? ''),
+  AuditActions.testModeOn => l10n.historyTestModeOn,
+  AuditActions.testModeOff => l10n.historyTestModeOff,
+  AuditActions.testDataDeleted => l10n.historyTestDataDeleted(a.newValue ?? '0', a.note ?? '0'),
+  AuditActions.deviceRegistered => l10n.historyDeviceRegistered(a.target ?? '', a.newValue ?? ''),
+  AuditActions.exportCreated => l10n.historyExportCreated(a.target ?? '', a.newValue ?? ''),
+  _ => a.action,
+};

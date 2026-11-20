@@ -1,15 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../auth/pin_hasher.dart';
 import '../storage/media_dirs.dart';
 import 'amend_repository.dart';
 import 'app_database.dart';
 import 'audio_repository.dart';
 import 'audit_repository.dart';
 import 'lab_repository.dart';
+import 'phone_settings_repository.dart';
 import 'records_repository.dart';
 import 'settings_store.dart';
 import 'test_data_cleaner.dart';
 import 'visit_repository.dart';
+import 'worker_repository.dart';
 import 'xray_repository.dart';
 
 /// Opened in `main()` (or in tests) and passed in as an override.
@@ -39,4 +42,15 @@ final labRepositoryProvider = Provider<LabRepository>((ref) => LabRepository(ref
 
 final testDataCleanerProvider = FutureProvider<TestDataCleaner>(
   (ref) async => TestDataCleaner(ref.watch(appDatabaseProvider), await ref.watch(mediaDirsProvider.future)),
+);
+
+/// Tests use fewer rounds so they stay fast; the phone uses the full number.
+final pinHasherProvider = Provider<PinHasher>((ref) => const PinHasher());
+
+final workerRepositoryProvider = Provider<WorkerRepository>(
+  (ref) => WorkerRepository(ref.watch(appDatabaseProvider), hasher: ref.watch(pinHasherProvider)),
+);
+
+final phoneSettingsRepositoryProvider = Provider<PhoneSettingsRepository>(
+  (ref) => PhoneSettingsRepository(ref.watch(appDatabaseProvider)),
 );

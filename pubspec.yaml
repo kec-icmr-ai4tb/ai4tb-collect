@@ -55,6 +55,8 @@ dependencies:
   archive: ^4.7.1
   flutter_svg: ^2.4.0
   material_symbols_icons: ^4.2960.0
+  flutter_secure_storage: ^11.2.0
+  sqlite3: 3.9.1
 
 dev_dependencies:
   flutter_test:
@@ -81,6 +83,8 @@ flutter:
     - assets/forms/
     - assets/illustrations/common/
     - assets/illustrations/cough/
+    - assets/illustrations/empty/
+    - assets/illustrations/permission/
     - assets/illustrations/scenes/
     - assets/illustrations/xray/
 
@@ -101,3 +105,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/noto_sans_tamil/NotoSansTamil-Bold.ttf
           weight: 700
+
+# Link SQLite3MultipleCiphers instead of plain SQLite, so the database can be encrypted.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

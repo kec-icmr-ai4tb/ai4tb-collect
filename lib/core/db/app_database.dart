@@ -20,13 +20,14 @@ part 'app_database.g.dart';
     LabResults,
     FinalClassifications,
     Exports,
+    Workers,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +49,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(labResults);
         await m.createTable(finalClassifications);
         await m.createTable(exports);
+      }
+      if (from < 5) {
+        await m.addColumn(answers, answers.savedBy);
+        await m.createTable(workers);
       }
     },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),

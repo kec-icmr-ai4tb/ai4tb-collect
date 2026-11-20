@@ -953,7 +953,7 @@ abstract class AppLocalizations {
   /// No description provided for @acceptRecording.
   ///
   /// In en, this message translates to:
-  /// **'Accept this recording'**
+  /// **'Keep this recording'**
   String get acceptRecording;
 
   /// No description provided for @recordAgain.
@@ -2562,6 +2562,1200 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Step {n}'**
   String styleStepSample(String n);
+
+  /// No description provided for @roleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get roleAdmin;
+
+  /// No description provided for @roleWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker'**
+  String get roleWorker;
+
+  /// No description provided for @siteHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Hub · Perundurai'**
+  String get siteHub;
+
+  /// No description provided for @siteOty.
+  ///
+  /// In en, this message translates to:
+  /// **'Ooty · GMCH'**
+  String get siteOty;
+
+  /// No description provided for @siteChn.
+  ///
+  /// In en, this message translates to:
+  /// **'Chennai · RGGGH'**
+  String get siteChn;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @continueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueLabel;
+
+  /// No description provided for @pinDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete last digit'**
+  String get pinDelete;
+
+  /// No description provided for @pinDigitsEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} digits entered'**
+  String pinDigitsEntered(String count, String total);
+
+  /// No description provided for @pinChooseNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a {length}-digit PIN'**
+  String pinChooseNew(String length);
+
+  /// No description provided for @pinRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the same PIN again'**
+  String get pinRepeat;
+
+  /// No description provided for @pinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The two PINs were different. Please start again.'**
+  String get pinMismatch;
+
+  /// No description provided for @pinSet.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN set'**
+  String get pinSet;
+
+  /// No description provided for @pinChangeIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose again'**
+  String get pinChangeIt;
+
+  /// No description provided for @pinCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current PIN'**
+  String get pinCurrent;
+
+  /// No description provided for @pinChangeOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Change my PIN'**
+  String get pinChangeOwn;
+
+  /// No description provided for @pinResetFor.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN for {name}'**
+  String pinResetFor(String name);
+
+  /// No description provided for @pinResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new PIN together with the person, and let them type it themselves if possible. Any lockout is lifted.'**
+  String get pinResetBody;
+
+  /// No description provided for @pinSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ The new PIN is saved.'**
+  String get pinSaved;
+
+  /// No description provided for @loginWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is collecting today?'**
+  String get loginWho;
+
+  /// No description provided for @loginPinFor.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN for {name}'**
+  String loginPinFor(String name);
+
+  /// No description provided for @loginEnterPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your {length}-digit PIN'**
+  String loginEnterPin(String length);
+
+  /// No description provided for @loginChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get loginChecking;
+
+  /// No description provided for @loginWrongPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN · {tries} tries left'**
+  String loginWrongPin(String tries);
+
+  /// No description provided for @loginLockedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong PINs. Try again in {time}.'**
+  String loginLockedFor(String time);
+
+  /// No description provided for @loginForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your PIN? Ask the admin to reset it.'**
+  String get loginForgot;
+
+  /// No description provided for @loginUseRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Use recovery code'**
+  String get loginUseRecovery;
+
+  /// No description provided for @loginWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, {name}'**
+  String loginWelcome(String name);
+
+  /// No description provided for @lockSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock / switch person'**
+  String get lockSwitch;
+
+  /// No description provided for @recoveryEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the recovery code from the study file (12 letters and numbers).'**
+  String get recoveryEnter;
+
+  /// No description provided for @recoveryCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check code'**
+  String get recoveryCheck;
+
+  /// No description provided for @recoveryWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not the recovery code · {tries} tries left'**
+  String recoveryWrong(String tries);
+
+  /// No description provided for @recoveryLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong tries. Please wait a few minutes and try again.'**
+  String get recoveryLocked;
+
+  /// No description provided for @recoveryNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Your new recovery code. The old one no longer works.'**
+  String get recoveryNewCode;
+
+  /// No description provided for @recoveryCodeExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Write this code in the study file now. It is shown only once. It is the only way back in if the admin PIN is forgotten.'**
+  String get recoveryCodeExplain;
+
+  /// No description provided for @recoveryCodeWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'I have written it down'**
+  String get recoveryCodeWritten;
+
+  /// No description provided for @recoveryNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New recovery code'**
+  String get recoveryNewTitle;
+
+  /// No description provided for @recoveryRenewExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'If the written recovery code is lost, make a new one. The old one stops working.'**
+  String get recoveryRenewExplain;
+
+  /// No description provided for @recoveryRenewConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The old recovery code will stop working. Have the study file ready to write the new one.'**
+  String get recoveryRenewConfirm;
+
+  /// No description provided for @recoveryRenewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Make new code'**
+  String get recoveryRenewAction;
+
+  /// No description provided for @setupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up this phone'**
+  String get setupTitle;
+
+  /// No description provided for @setupStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String setupStepOf(String step, String total);
+
+  /// No description provided for @setupStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get setupStart;
+
+  /// No description provided for @setupFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish setup'**
+  String get setupFinish;
+
+  /// No description provided for @setupWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to AI4TB Collect'**
+  String get setupWelcomeTitle;
+
+  /// No description provided for @setupWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s set up this phone. It takes about 2 minutes. You will need the study file to write down a code.'**
+  String get setupWelcomeBody;
+
+  /// No description provided for @setupLanguageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the language'**
+  String get setupLanguageTitle;
+
+  /// No description provided for @setupSiteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which site is this phone for?'**
+  String get setupSiteTitle;
+
+  /// No description provided for @setupSiteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The site code starts every study ID made on this phone.'**
+  String get setupSiteBody;
+
+  /// No description provided for @setupAdminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create the admin'**
+  String get setupAdminTitle;
+
+  /// No description provided for @setupAdminBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The admin can do everything, including collecting data, adding workers, exporting and changing settings.'**
+  String get setupAdminBody;
+
+  /// No description provided for @setupDeviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Register this phone'**
+  String get setupDeviceTitle;
+
+  /// No description provided for @setupDeviceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this phone a short name and the study ID numbers it may use. Two phones at the same site must never share numbers.'**
+  String get setupDeviceBody;
+
+  /// No description provided for @setupFirstId.
+  ///
+  /// In en, this message translates to:
+  /// **'The first study ID will be {id}.'**
+  String setupFirstId(String id);
+
+  /// No description provided for @setupRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code'**
+  String get setupRecoveryTitle;
+
+  /// No description provided for @setupTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode is ON'**
+  String get setupTestTitle;
+
+  /// No description provided for @setupTestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The forms are still drafts, so everything entered now is marked TEST and kept out of normal exports. The admin turns test mode off in Settings when the study starts.'**
+  String get setupTestBody;
+
+  /// No description provided for @personName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get personName;
+
+  /// No description provided for @personNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A staff name, e.g. Kavitha S. Not a participant\'s name.'**
+  String get personNameHelp;
+
+  /// No description provided for @personRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get personRole;
+
+  /// No description provided for @personRoleWorkerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers collect data, enter lab results and amend with a reason. They cannot exclude, export or change settings. 4-digit PIN.'**
+  String get personRoleWorkerHelp;
+
+  /// No description provided for @personRoleAdminHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins can do everything. 6-digit PIN.'**
+  String get personRoleAdminHelp;
+
+  /// No description provided for @personAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a person'**
+  String get personAdd;
+
+  /// No description provided for @personAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ {name} added as {id}.'**
+  String personAdded(String name, String id);
+
+  /// No description provided for @personDeactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get personDeactivate;
+
+  /// No description provided for @personDeactivateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate {name}?'**
+  String personDeactivateTitle(String name);
+
+  /// No description provided for @personDeactivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They will no longer be able to sign in. Nothing they entered is changed, and their ID stays on their records.'**
+  String get personDeactivateBody;
+
+  /// No description provided for @personDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can no longer sign in.'**
+  String personDeactivated(String name);
+
+  /// No description provided for @personInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'deactivated'**
+  String get personInactive;
+
+  /// No description provided for @personYou.
+  ///
+  /// In en, this message translates to:
+  /// **'you'**
+  String get personYou;
+
+  /// No description provided for @deviceIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID'**
+  String get deviceIdLabel;
+
+  /// No description provided for @deviceIdHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'2–20 letters, numbers or dashes, e.g. HUB-01'**
+  String get deviceIdHelp;
+
+  /// No description provided for @studyIdRangeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Study ID numbers for this phone'**
+  String get studyIdRangeLabel;
+
+  /// No description provided for @studyIdRangeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'From and to: 1 to 9999. Ask the coordinator which numbers this phone may use.'**
+  String get studyIdRangeHelp;
+
+  /// No description provided for @rangeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get rangeFrom;
+
+  /// No description provided for @rangeTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get rangeTo;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get settingsPeople;
+
+  /// No description provided for @settingsPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone'**
+  String get settingsPhone;
+
+  /// No description provided for @settingsTestMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode'**
+  String get settingsTestMode;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSecurity;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @settingSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Site'**
+  String get settingSite;
+
+  /// No description provided for @settingRangeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First study ID number'**
+  String get settingRangeFirst;
+
+  /// No description provided for @settingRangeLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last study ID number'**
+  String get settingRangeLast;
+
+  /// No description provided for @settingNextStudyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Next real study ID'**
+  String get settingNextStudyId;
+
+  /// No description provided for @settingRangeFull.
+  ///
+  /// In en, this message translates to:
+  /// **'None left: give this phone new numbers'**
+  String get settingRangeFull;
+
+  /// No description provided for @settingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'✓ Saved.'**
+  String get settingSaved;
+
+  /// No description provided for @settingSiteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the site to {site}?'**
+  String settingSiteConfirmTitle(String site);
+
+  /// No description provided for @settingSiteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New participants will get study IDs starting with the new site code. Participants already entered keep their IDs.'**
+  String get settingSiteConfirmBody;
+
+  /// No description provided for @testModeBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'TEST MODE · entries are practice data'**
+  String get testModeBanner;
+
+  /// No description provided for @testModeIsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode is on'**
+  String get testModeIsOn;
+
+  /// No description provided for @testModeIsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode is off: entries are real participant data'**
+  String get testModeIsOff;
+
+  /// No description provided for @testModeExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'In test mode, new participants get TEST- study IDs and are kept out of normal exports.'**
+  String get testModeExplain;
+
+  /// No description provided for @testModeOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn test mode on?'**
+  String get testModeOnTitle;
+
+  /// No description provided for @testModeOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New entries will be practice data (TEST- study IDs) and kept out of normal exports.'**
+  String get testModeOnBody;
+
+  /// No description provided for @testModeTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get testModeTurnOn;
+
+  /// No description provided for @testModeOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn test mode off?'**
+  String get testModeOffTitle;
+
+  /// No description provided for @testModeOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on, entries are real participant data. Only do this when the study has started and the forms are final.'**
+  String get testModeOffBody;
+
+  /// No description provided for @testModeTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get testModeTurnOff;
+
+  /// No description provided for @homeAdminOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin only'**
+  String get homeAdminOnly;
+
+  /// No description provided for @activityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity log'**
+  String get activityTitle;
+
+  /// No description provided for @activityPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get activityPeople;
+
+  /// No description provided for @activitySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get activitySettings;
+
+  /// No description provided for @activityParticipants.
+  ///
+  /// In en, this message translates to:
+  /// **'Participants'**
+  String get activityParticipants;
+
+  /// No description provided for @activityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet.'**
+  String get activityEmpty;
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String durationMinutes(String n);
+
+  /// No description provided for @durationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s'**
+  String durationSeconds(String n);
+
+  /// No description provided for @historyMetaNoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {operator}'**
+  String historyMetaNoReason(String time, String operator);
+
+  /// No description provided for @historyLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get historyLogin;
+
+  /// No description provided for @historyLoginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN'**
+  String get historyLoginFailed;
+
+  /// No description provided for @historyRecoveryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong recovery code'**
+  String get historyRecoveryFailed;
+
+  /// No description provided for @historyLockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in blocked for {time} after wrong tries'**
+  String historyLockedOut(String time);
+
+  /// No description provided for @historyAutoLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked automatically'**
+  String get historyAutoLocked;
+
+  /// No description provided for @historySwitched.
+  ///
+  /// In en, this message translates to:
+  /// **'Took over from {from}'**
+  String historySwitched(String from);
+
+  /// No description provided for @historyWorkerAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {name} ({id}, {role})'**
+  String historyWorkerAdded(String name, String id, String role);
+
+  /// No description provided for @historyWorkerDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivated {name} ({id})'**
+  String historyWorkerDeactivated(String name, String id);
+
+  /// No description provided for @historyPinReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the PIN of {name} ({id})'**
+  String historyPinReset(String name, String id);
+
+  /// No description provided for @historyPinChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN for {id}'**
+  String historyPinChanged(String id);
+
+  /// No description provided for @historyRecoveryUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used the recovery code'**
+  String get historyRecoveryUsed;
+
+  /// No description provided for @historyRecoveryRenewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Made a new recovery code'**
+  String get historyRecoveryRenewed;
+
+  /// No description provided for @historyTestModeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode turned on'**
+  String get historyTestModeOn;
+
+  /// No description provided for @historyTestModeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode turned off: entries are now real data'**
+  String get historyTestModeOff;
+
+  /// No description provided for @historyTestDataDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted all test data ({visits} visits, {files} files)'**
+  String historyTestDataDeleted(String visits, String files);
+
+  /// No description provided for @historyDeviceRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone registered as {device} ({detail})'**
+  String historyDeviceRegistered(String device, String detail);
+
+  /// No description provided for @historyExportCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Export file {file} ({count} participants)'**
+  String historyExportCreated(String file, String count);
+
+  /// No description provided for @startupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The app could not open its data. Nothing has been deleted. Please tell the developer and show this message:'**
+  String get startupFailed;
+
+  /// No description provided for @autoLockNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app locks itself after 5 minutes without a touch, and when you come back after 1 minute or more in another app. It never locks during a recording.'**
+  String get autoLockNote;
+
+  /// No description provided for @loginAutoLockNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app locks itself after 5 idle minutes.'**
+  String get loginAutoLockNote;
+
+  /// No description provided for @guideHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'How to record'**
+  String get guideHeading;
+
+  /// No description provided for @guideSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip guide'**
+  String get guideSkip;
+
+  /// No description provided for @guideSeeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'See the guide again'**
+  String get guideSeeAgain;
+
+  /// No description provided for @guideStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String guideStepOf(String n, String total);
+
+  /// No description provided for @guidePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous picture'**
+  String get guidePrevious;
+
+  /// No description provided for @guideNextPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Next picture'**
+  String get guideNextPicture;
+
+  /// No description provided for @guidePlaysItself.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays by itself'**
+  String get guidePlaysItself;
+
+  /// No description provided for @guideShowParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'Show to participant'**
+  String get guideShowParticipant;
+
+  /// No description provided for @guideBackToWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get guideBackToWorker;
+
+  /// No description provided for @guideDone.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve explained it · Next'**
+  String get guideDone;
+
+  /// No description provided for @guideTitle1.
+  ///
+  /// In en, this message translates to:
+  /// **'Sit upright, mask off'**
+  String get guideTitle1;
+
+  /// No description provided for @guideLine1.
+  ///
+  /// In en, this message translates to:
+  /// **'The participant sits straight on a chair and takes off the mask.'**
+  String get guideLine1;
+
+  /// No description provided for @guideSay1.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sit up straight and take off your mask.'**
+  String get guideSay1;
+
+  /// No description provided for @guideTitle2.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone one hand-span away'**
+  String get guideTitle2;
+
+  /// No description provided for @guideLine2.
+  ///
+  /// In en, this message translates to:
+  /// **'15–20 cm from the mouth. The bottom of the phone (the microphone) points at the mouth.'**
+  String get guideLine2;
+
+  /// No description provided for @guideSay2.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone will be held one hand-span from your mouth.'**
+  String get guideSay2;
+
+  /// No description provided for @guideTitle3.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the room quiet'**
+  String get guideTitle3;
+
+  /// No description provided for @guideLine3.
+  ///
+  /// In en, this message translates to:
+  /// **'Fan and AC off if possible. No talking, no TV, no phones ringing.'**
+  String get guideLine3;
+
+  /// No description provided for @guideSay3.
+  ///
+  /// In en, this message translates to:
+  /// **'Please stay quiet. Nobody should talk.'**
+  String get guideSay3;
+
+  /// No description provided for @guideTitle4.
+  ///
+  /// In en, this message translates to:
+  /// **'Cough strongly, 5 times'**
+  String get guideTitle4;
+
+  /// No description provided for @guideLine4.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a deep breath and cough 5 times toward the phone. Recording stops after 10 seconds.'**
+  String get guideLine4;
+
+  /// No description provided for @guideSay4.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a deep breath and cough strongly, 5 times.'**
+  String get guideSay4;
+
+  /// No description provided for @coughBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get coughBeforeStart;
+
+  /// No description provided for @coughTapToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to start'**
+  String get coughTapToStart;
+
+  /// No description provided for @coughTapExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'First {ambient} seconds of silence, then {cough} seconds for the coughs'**
+  String coughTapExplain(String ambient, String cough);
+
+  /// No description provided for @coughStayQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Please stay quiet'**
+  String get coughStayQuiet;
+
+  /// No description provided for @coughStayQuietHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording the room\'s background sound'**
+  String get coughStayQuietHint;
+
+  /// No description provided for @coughRecordingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get coughRecordingNow;
+
+  /// No description provided for @coughAskFive.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for 5 strong coughs'**
+  String get coughAskFive;
+
+  /// No description provided for @coughStopEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop early'**
+  String get coughStopEarly;
+
+  /// No description provided for @coughChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the recording…'**
+  String get coughChecking;
+
+  /// No description provided for @secondsWord.
+  ///
+  /// In en, this message translates to:
+  /// **'seconds'**
+  String get secondsWord;
+
+  /// No description provided for @verdictGood.
+  ///
+  /// In en, this message translates to:
+  /// **'GOOD'**
+  String get verdictGood;
+
+  /// No description provided for @verdictCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'CHECK'**
+  String get verdictCheck;
+
+  /// No description provided for @verdictRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'RETRY'**
+  String get verdictRetry;
+
+  /// No description provided for @resGoodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Good recording'**
+  String get resGoodTitle;
+
+  /// No description provided for @resGoodMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen once if you like, then keep it.'**
+  String get resGoodMsg;
+
+  /// No description provided for @resLoudTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Too loud'**
+  String get resLoudTitle;
+
+  /// No description provided for @resLoudMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone a little further away and record again.'**
+  String get resLoudMsg;
+
+  /// No description provided for @resQuietTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Too quiet'**
+  String get resQuietTitle;
+
+  /// No description provided for @resQuietMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring the phone closer, or ask for stronger coughs, and record again.'**
+  String get resQuietMsg;
+
+  /// No description provided for @resFewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough coughs'**
+  String get resFewTitle;
+
+  /// No description provided for @resFewMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for 5 strong coughs within the 10 seconds and record again.'**
+  String get resFewMsg;
+
+  /// No description provided for @resNoisyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Noisy background'**
+  String get resNoisyTitle;
+
+  /// No description provided for @resNoisyMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the fan and ask people nearby to stop talking. You may keep it, or record again.'**
+  String get resNoisyMsg;
+
+  /// No description provided for @resFormatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording problem'**
+  String get resFormatTitle;
+
+  /// No description provided for @resFormatMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not in the right format. Record again, and tell the developer if this keeps happening.'**
+  String get resFormatMsg;
+
+  /// No description provided for @attemptKeptRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'This attempt is kept and marked \"rejected\".'**
+  String get attemptKeptRejected;
+
+  /// No description provided for @coughSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cough recording saved'**
+  String get coughSavedTitle;
+
+  /// No description provided for @coughSavedCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} attempts kept · {rejected} marked rejected'**
+  String coughSavedCounts(String total, String rejected);
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning,'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon,'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening,'**
+  String get greetingEvening;
+
+  /// No description provided for @homeStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent, questions, cough, X-ray'**
+  String get homeStartHint;
+
+  /// No description provided for @exportStepCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking every recording and X-ray against its checksum'**
+  String get exportStepCheck;
+
+  /// No description provided for @exportStepPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Packing the files'**
+  String get exportStepPack;
+
+  /// No description provided for @exportStepVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the ZIP file'**
+  String get exportStepVerify;
+
+  /// No description provided for @finishWriteId.
+  ///
+  /// In en, this message translates to:
+  /// **'Write this study ID on the paper form now.'**
+  String get finishWriteId;
+
+  /// No description provided for @picEmptyUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty · No unfinished visits'**
+  String get picEmptyUnfinished;
+
+  /// No description provided for @picEmptyRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty · No records yet'**
+  String get picEmptyRecords;
+
+  /// No description provided for @picEmptyLabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty · No lab results pending'**
+  String get picEmptyLabs;
+
+  /// No description provided for @picEmptyExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty · Nothing to export'**
+  String get picEmptyExport;
+
+  /// No description provided for @picMicOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission · Microphone is off'**
+  String get picMicOff;
+
+  /// No description provided for @picCameraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission · Camera is off'**
+  String get picCameraOff;
+
+  /// No description provided for @permissionTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get permissionTurnOn;
+
+  /// No description provided for @permissionOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get permissionOpenSettings;
+
+  /// No description provided for @cameraBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is off for this app. Open the phone\'s settings and allow the camera, then try again.'**
+  String get cameraBlocked;
 }
 
 class _AppLocalizationsDelegate

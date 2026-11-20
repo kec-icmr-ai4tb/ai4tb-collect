@@ -6,6 +6,20 @@ abstract final class SettingKeys {
   static const deviceId = 'device_id';
   static const deviceRegistered = 'device_registered';
 
+  /// 'true' or 'false'. Missing counts as on.
+  static const testMode = 'test_mode';
+
+  /// The serial numbers this phone may give real study IDs (inclusive).
+  static const studyIdFirst = 'study_id_first';
+  static const studyIdLast = 'study_id_last';
+
+  /// The admin's recovery code, hashed like a PIN.
+  static const recoveryHash = 'recovery_hash';
+  static const recoverySalt = 'recovery_salt';
+  static const recoveryIterations = 'recovery_iterations';
+  static const recoveryFailed = 'recovery_failed';
+  static const recoveryLockedUntil = 'recovery_locked_until';
+
   static String nextSerial(String idPrefix) => 'next_serial_$idPrefix';
 }
 
@@ -21,4 +35,6 @@ class SettingsStore {
 
   Future<void> set(String key, String value) =>
       _db.into(_db.settings).insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
+
+  Future<void> remove(String key) => (_db.delete(_db.settings)..where((t) => t.key.equals(key))).go();
 }

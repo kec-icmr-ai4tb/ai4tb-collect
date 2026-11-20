@@ -1,32 +1,35 @@
 {
   "formId": "labs",
-  "version": "1.0.0-draft",
+  "version": "1.1.0-draft",
   "draft": true,
   "notes": "Draft built from APP_BRIEF section 8. Needs clinician review of tests, choices and the final classification rules (APP_BRIEF 16.6), and native-speaker review of the Tamil. Step with role lab_test is filled once per lab test; the other steps once per participant.",
   "steps": [
     {
       "key": "lab_test",
+      "icon": "labs",
       "role": "lab_test",
       "title": {"en": "Lab test", "ta": "ஆய்வகப் பரிசோதனை"},
       "questions": [
         {
           "key": "lab_test_type",
+          "icon": "lab_naat",
           "type": "single_choice",
           "role": "lab_test_type",
           "required": true,
           "label": {"en": "Which test?", "ta": "எந்தப் பரிசோதனை?"},
           "choices": [
-            {"value": "cbnaat", "label": {"en": "CBNAAT / GeneXpert", "ta": "CBNAAT / GeneXpert"}},
-            {"value": "truenat", "label": {"en": "TrueNat", "ta": "TrueNat"}},
-            {"value": "zn_smear", "label": {"en": "ZN smear (Ziehl–Neelsen)", "ta": "ZN ஸ்மியர் (Ziehl–Neelsen)"}},
-            {"value": "fluorescent_smear", "label": {"en": "Fluorescent (LED) smear", "ta": "ஃப்ளோரசன்ட் (LED) ஸ்மியர்"}},
-            {"value": "culture_lj", "label": {"en": "Culture – LJ", "ta": "கல்ச்சர் – LJ"}},
-            {"value": "culture_mgit", "label": {"en": "Culture – MGIT", "ta": "கல்ச்சர் – MGIT"}},
-            {"value": "other", "label": {"en": "Other test", "ta": "பிற பரிசோதனை"}}
+            {"value": "cbnaat", "icon": "lab_naat", "label": {"en": "CBNAAT / GeneXpert", "ta": "CBNAAT / GeneXpert"}},
+            {"value": "truenat", "icon": "lab_naat", "label": {"en": "TrueNat", "ta": "TrueNat"}},
+            {"value": "zn_smear", "icon": "lab_smear", "label": {"en": "ZN smear (Ziehl–Neelsen)", "ta": "ZN ஸ்மியர் (Ziehl–Neelsen)"}},
+            {"value": "fluorescent_smear", "icon": "lab_smear", "label": {"en": "Fluorescent (LED) smear", "ta": "ஃப்ளோரசன்ட் (LED) ஸ்மியர்"}},
+            {"value": "culture_lj", "icon": "lab_culture", "label": {"en": "Culture – LJ", "ta": "கல்ச்சர் – LJ"}},
+            {"value": "culture_mgit", "icon": "lab_culture", "label": {"en": "Culture – MGIT", "ta": "கல்ச்சர் – MGIT"}},
+            {"value": "other", "icon": "place_other", "label": {"en": "Other test", "ta": "பிற பரிசோதனை"}}
           ]
         },
         {
           "key": "lab_test_other",
+          "icon": "notes",
           "type": "text",
           "required": true,
           "maxLength": 100,
@@ -35,6 +38,7 @@
         },
         {
           "key": "lab_sample_type",
+          "icon": "lab_culture",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Sample", "ta": "மாதிரி"},
@@ -48,6 +52,7 @@
         },
         {
           "key": "lab_sample_other",
+          "icon": "notes",
           "type": "text",
           "required": true,
           "maxLength": 100,
@@ -56,6 +61,7 @@
         },
         {
           "key": "lab_sample_date",
+          "icon": "calendar",
           "type": "date",
           "required": true,
           "minDate": "2020-01-01",
@@ -64,6 +70,7 @@
         },
         {
           "key": "lab_result",
+          "icon": "research",
           "type": "single_choice",
           "required": true,
           "showIf": {"field": "lab_test_type", "in": ["cbnaat", "truenat", "zn_smear", "fluorescent_smear", "other"]},
@@ -78,6 +85,7 @@
         },
         {
           "key": "lab_culture_result",
+          "icon": "lab_culture",
           "type": "single_choice",
           "required": true,
           "showIf": {"field": "lab_test_type", "in": ["culture_lj", "culture_mgit"]},
@@ -92,6 +100,7 @@
         },
         {
           "key": "lab_rif_resistance",
+          "icon": "medicine",
           "type": "single_choice",
           "required": true,
           "showIf": {
@@ -110,6 +119,7 @@
         },
         {
           "key": "lab_smear_grade",
+          "icon": "lab_smear",
           "type": "single_choice",
           "required": true,
           "showIf": {
@@ -129,6 +139,7 @@
         },
         {
           "key": "lab_result_date",
+          "icon": "calendar",
           "type": "date",
           "required": true,
           "minDate": "2020-01-01",
@@ -143,6 +154,7 @@
         },
         {
           "key": "lab_notes",
+          "icon": "notes",
           "type": "text",
           "maxLength": 200,
           "label": {"en": "Notes", "ta": "குறிப்புகள்"}
@@ -151,10 +163,12 @@
     },
     {
       "key": "xray_read",
+      "icon": "step_xray",
       "title": {"en": "Radiologist's X-ray reading", "ta": "கதிரியக்க நிபுணரின் எக்ஸ்-ரே அறிக்கை"},
       "questions": [
         {
           "key": "xray_read",
+          "icon": "step_xray",
           "type": "single_choice",
           "required": true,
           "label": {"en": "What did the radiologist report?", "ta": "கதிரியக்க நிபுணர் என்ன அறிக்கை அளித்தார்?"},
@@ -167,6 +181,7 @@
         },
         {
           "key": "xray_read_date",
+          "icon": "calendar",
           "type": "date",
           "required": true,
           "minDate": "2020-01-01",
@@ -177,10 +192,12 @@
     },
     {
       "key": "final_classification",
+      "icon": "verified",
       "title": {"en": "Final classification", "ta": "இறுதி வகைப்பாடு"},
       "questions": [
         {
           "key": "final_classification",
+          "icon": "verified",
           "type": "single_choice",
           "role": "final_classification",
           "required": true,
@@ -195,6 +212,7 @@
         },
         {
           "key": "final_not_tb_condition",
+          "icon": "breathless",
           "type": "single_choice",
           "required": true,
           "showIf": {"field": "final_classification", "equals": "not_tb"},
@@ -211,6 +229,7 @@
         },
         {
           "key": "final_not_tb_other",
+          "icon": "notes",
           "type": "text",
           "required": true,
           "maxLength": 100,
@@ -219,6 +238,7 @@
         },
         {
           "key": "final_date",
+          "icon": "calendar",
           "type": "date",
           "required": true,
           "minDate": "2020-01-01",
@@ -226,6 +246,7 @@
         },
         {
           "key": "final_notes",
+          "icon": "notes",
           "type": "text",
           "maxLength": 200,
           "label": {"en": "Notes", "ta": "குறிப்புகள்"}

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:ai4tb_collect/core/auth/roles.dart';
 import 'package:ai4tb_collect/core/context/app_context.dart';
 import 'package:ai4tb_collect/core/db/amend_repository.dart';
 import 'package:ai4tb_collect/core/db/app_database.dart';
@@ -38,9 +39,11 @@ const _realContext = AppContext(
   appVersion: '1.0.0+1',
   operatorId: 'DEV',
   isTest: false,
+  role: WorkerRoles.admin,
+  registered: true,
 );
 
-const _stamp = AuditStamp(operatorId: 'DEV', deviceId: 'device-1', appVersion: '1', reason: EntryReasons.firstEntry);
+const _stamp = AuditStamp(operatorId: 'DEV', deviceId: 'device-1', appVersion: '1', reason: EntryReasons.firstEntry, isAdmin: true);
 
 /// Identifier values that must never appear anywhere in an export.
 const _secrets = ['OPD-SECRET-77', '9876543210', 'NIK-SECRET-5'];
@@ -374,7 +377,7 @@ void main() {
     final testExport = await exporter().export(test: true, includeXray: true, context: testAppContext);
     final studyExport = await exporter().export(test: false, includeXray: true, context: _realContext);
 
-    await TestDataCleaner(db, dirs).deleteAllTestData();
+    await TestDataCleaner(db, dirs).deleteAllTestData(adminStamp);
     expect(testExport.file.existsSync(), isFalse);
     expect(studyExport.file.existsSync(), isTrue);
     expect((await db.select(db.exports).get()).map((e) => e.isTest), [false]);
@@ -396,5 +399,5 @@ void main() {
 
 extension on AuditStamp {
   AuditStamp copyWithReason(String reason) =>
-      AuditStamp(operatorId: operatorId, deviceId: deviceId, appVersion: appVersion, reason: reason);
+      AuditStamp(operatorId: operatorId, deviceId: deviceId, appVersion: appVersion, reason: reason, isAdmin: isAdmin);
 }

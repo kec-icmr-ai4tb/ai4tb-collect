@@ -6,7 +6,10 @@ import 'locale_controller.dart';
 
 /// The always-visible EN | தமிழ் toggle for the top bar.
 class LanguageSwitch extends ConsumerWidget {
-  const LanguageSwitch({super.key});
+  const LanguageSwitch({super.key, this.onLight = false});
+
+  /// Drawn on a light background (login, setup) instead of the blue top bar.
+  final bool onLight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,7 +28,7 @@ class LanguageSwitch extends ConsumerWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: selected ? Colors.white : Colors.transparent,
+              color: selected ? (onLight ? Theme.of(context).colorScheme.primary : Colors.white) : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -33,7 +36,7 @@ class LanguageSwitch extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: selected ? Theme.of(context).colorScheme.primary : Colors.white,
+                color: selected == onLight ? Colors.white : Theme.of(context).colorScheme.primary,
               ),
             ),
           ),
@@ -46,7 +49,7 @@ class LanguageSwitch extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: onLight ? Theme.of(context).colorScheme.primary : Colors.white, width: 1.5),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(

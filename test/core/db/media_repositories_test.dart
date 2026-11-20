@@ -168,7 +168,7 @@ void main() {
         File(p.join(dirs.recordings.path, name)).writeAsBytesSync([0]);
       }
 
-      final result = await TestDataCleaner(db, dirs).deleteAllTestData();
+      final result = await TestDataCleaner(db, dirs).deleteAllTestData(adminStamp);
       expect(result.visits, 1);
 
       expect((await db.select(db.visits).get()).map((v) => v.id), [real.id]);

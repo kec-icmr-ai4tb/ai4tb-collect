@@ -6,6 +6,9 @@ import '../../core/db/lab_repository.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
+import '../../core/ui/empty_state.dart';
+import '../../core/ui/illustrations.dart';
+import '../../core/ui/motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../records/record_parts.dart';
@@ -50,9 +53,9 @@ class _LabsScreenState extends ConsumerState<LabsScreen> {
     if (list == null || visitForm == null || labForm == null) {
       body = const Center(child: CircularProgressIndicator());
     } else if (list.isEmpty) {
-      body = Padding(
+      body = ListView(
         padding: const EdgeInsets.all(AppSizes.gutter),
-        child: Text(l10n.labsEmpty, style: theme.textTheme.bodyLarge),
+        children: [EmptyState(picture: Illustrations.noRecords, message: l10n.labsEmpty)],
       );
     } else {
       final shown = [for (final f in list) if (_matches(f, _pendingOnly, _search.text)) f];
@@ -62,15 +65,19 @@ class _LabsScreenState extends ConsumerState<LabsScreen> {
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, i) {
           if (i == 0) {
+            if (shown.isEmpty && _pendingOnly && _search.text.trim().isEmpty) {
+              return EmptyState(picture: Illustrations.noLabsPending, message: l10n.labsNonePending);
+            }
             return Text(
-              shown.isEmpty
-                  ? (_pendingOnly && _search.text.trim().isEmpty ? l10n.labsNonePending : l10n.recordsNoMatch)
-                  : l10n.labsCount(shown.length),
+              shown.isEmpty ? l10n.recordsNoMatch : l10n.labsCount(shown.length),
               style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             );
           }
           final f = shown[i - 1];
-          return _FollowUpCard(key: ValueKey(f.participant.studyId), item: f, visitForm: visitForm, labForm: labForm);
+          return Rise(
+            index: i,
+            child: _FollowUpCard(key: ValueKey(f.participant.studyId), item: f, visitForm: visitForm, labForm: labForm),
+          );
         },
       );
     }

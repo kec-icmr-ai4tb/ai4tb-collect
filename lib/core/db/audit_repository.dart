@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../auth/roles.dart';
 import '../context/app_context.dart';
 import 'app_database.dart';
 
@@ -22,6 +23,42 @@ abstract final class AuditActions {
   static const classificationAmended = 'classification_amended';
 
   static const labActions = {labAdded, labAmended, labSetAside, classificationAdded, classificationAmended};
+
+  static const login = 'login';
+  static const loginFailed = 'login_failed';
+  static const lockedOut = 'locked_out';
+  static const autoLocked = 'auto_locked';
+  static const switchedPerson = 'switched_person';
+  static const workerAdded = 'worker_added';
+  static const workerDeactivated = 'worker_deactivated';
+  static const pinReset = 'pin_reset';
+  static const pinChanged = 'pin_changed';
+  static const recoveryCodeUsed = 'recovery_code_used';
+  static const recoveryCodeRenewed = 'recovery_code_renewed';
+  static const settingChanged = 'setting_changed';
+  static const testModeOn = 'test_mode_on';
+  static const testModeOff = 'test_mode_off';
+  static const testDataDeleted = 'test_data_deleted';
+  static const deviceRegistered = 'device_registered';
+  static const exportCreated = 'export_created';
+
+  /// Logins, PINs and staff changes.
+  static const peopleActions = {
+    login,
+    loginFailed,
+    lockedOut,
+    autoLocked,
+    switchedPerson,
+    workerAdded,
+    workerDeactivated,
+    pinReset,
+    pinChanged,
+    recoveryCodeUsed,
+    recoveryCodeRenewed,
+  };
+
+  /// Phone set-up, test mode and exports.
+  static const settingsActions = {settingChanged, testModeOn, testModeOff, testDataDeleted, deviceRegistered, exportCreated};
 }
 
 /// Why a finished visit is being changed. Stored as codes; the text comes from the translation files.
@@ -62,19 +99,37 @@ abstract final class IncludeReasons {
 
 /// Who is making a change, on which phone, and why. Passed to every write that must be logged.
 class AuditStamp {
-  const AuditStamp({required this.operatorId, required this.deviceId, required this.appVersion, required this.reason});
+  const AuditStamp({
+    required this.operatorId,
+    required this.deviceId,
+    required this.appVersion,
+    required this.reason,
+    this.isAdmin = false,
+  });
 
-  factory AuditStamp.of(AppContext context, String reason) => AuditStamp(
+  factory AuditStamp.of(AppContext context, String? reason) => AuditStamp(
     operatorId: context.operatorId,
     deviceId: context.deviceId,
     appVersion: context.appVersion,
     reason: reason,
+    isAdmin: context.isAdmin,
   );
 
   final String operatorId;
   final String deviceId;
   final String appVersion;
-  final String reason;
+  final String? reason;
+
+  /// Whether the person making the change is an admin (checked by protected repository methods).
+  final bool isAdmin;
+
+  AuditStamp as(String workerId, {bool isAdmin = false}) =>
+      AuditStamp(operatorId: workerId, deviceId: deviceId, appVersion: appVersion, reason: reason, isAdmin: isAdmin);
+
+  /// Throws [NotAllowed] unless the person is an admin.
+  void requireAdmin(String what) {
+    if (!isAdmin) throw NotAllowed(what);
+  }
 
   AuditLogCompanion entry({
     required DateTime at,
@@ -124,5 +179,18 @@ class AuditRepository {
       (_db.select(_db.auditLog)
             ..where((t) => t.visitId.equals(visitId))
             ..orderBy([(t) => OrderingTerm.asc(t.at)]))
+          .get();
+
+  /// The whole activity log (admin), newest first, optionally only [actions] or only
+  /// entries that are not in [notActions].
+  Future<List<AuditRow>> all({Set<String>? actions, Set<String>? notActions, int limit = 500}) =>
+      (_db.select(_db.auditLog)
+            ..where((t) {
+              if (actions != null) return t.action.isIn(actions);
+              if (notActions != null) return t.action.isNotIn(notActions);
+              return const Constant(true);
+            })
+            ..orderBy([(t) => OrderingTerm.desc(t.at)])
+            ..limit(limit))
           .get();
 }

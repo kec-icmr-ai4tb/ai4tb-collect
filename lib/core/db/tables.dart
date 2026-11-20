@@ -93,8 +93,39 @@ class Answers extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
+  /// Worker who saved the current value (null for answers saved before Stage 5).
+  TextColumn get savedBy => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {visitId, key};
+}
+
+/// Staff who use the app. Never deleted (their IDs are on records), only deactivated.
+@DataClassName('WorkerRow')
+class Workers extends Table {
+  /// Shown on records, e.g. `W-01`.
+  TextColumn get id => text()();
+  TextColumn get displayName => text()();
+
+  /// One of [WorkerRoles] (lib/core/auth/roles.dart).
+  TextColumn get role => text()();
+
+  /// PBKDF2-HMAC-SHA256 of the PIN; the PIN itself is never stored.
+  TextColumn get pinHash => text()();
+  TextColumn get pinSalt => text()();
+  IntColumn get pinIterations => integer()();
+  BoolColumn get active => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get createdBy => text()();
+  DateTimeColumn get deactivatedAt => dateTime().nullable()();
+  TextColumn get deactivatedBy => text().nullable()();
+
+  /// Wrong PINs in a row; reset by a correct one.
+  IntColumn get failedAttempts => integer().withDefault(const Constant(0))();
+  DateTimeColumn get lockedUntil => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 /// One cough or quiet-room recording. Rows are never deleted for real participants;

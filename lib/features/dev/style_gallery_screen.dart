@@ -57,6 +57,12 @@ String pictureTitle(AppLocalizations l10n, Illustration picture) => switch (pict
   'finish_write_id' => l10n.picWriteId,
   'home_start' => l10n.picHomeStart,
   'setup_welcome' => l10n.picWelcome,
+  'empty_unfinished' => l10n.picEmptyUnfinished,
+  'empty_records' => l10n.picEmptyRecords,
+  'empty_labs' => l10n.picEmptyLabs,
+  'empty_export' => l10n.picEmptyExport,
+  'permission_mic' => l10n.picMicOff,
+  'permission_camera' => l10n.picCameraOff,
   _ => picture.id,
 };
 

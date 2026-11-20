@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/rows.dart';
 import '../../helpers/test_db.dart';
 
-const _stamp = AuditStamp(operatorId: 'NURSE1', deviceId: 'device-1', appVersion: '1.0.0+1', reason: AmendReasons.entryMistake);
+const _stamp = AuditStamp(operatorId: 'NURSE1', deviceId: 'device-1', appVersion: '1.0.0+1', reason: AmendReasons.entryMistake, isAdmin: true);
 
 const _realContext = AppContext(
   siteCode: 'HUB',
@@ -174,7 +174,7 @@ void main() {
   group('excluding', () {
     test('excluding marks the participant and logs it; nothing is deleted; including again is logged too', () async {
       final v = await finishedVisit();
-      const why = AuditStamp(operatorId: 'DEV', deviceId: 'd', appVersion: '1', reason: ExcludeReasons.consentWithdrawn);
+      const why = AuditStamp(operatorId: 'DEV', deviceId: 'd', appVersion: '1', reason: ExcludeReasons.consentWithdrawn, isAdmin: true);
       await amend.exclude(v.studyId!, why);
 
       var p = (await visits.participant(v.studyId!))!;
@@ -188,7 +188,7 @@ void main() {
       await amend.exclude(v.studyId!, why);
       expect(await log(), hasLength(1), reason: 'excluding twice changes nothing');
 
-      const back = AuditStamp(operatorId: 'DEV', deviceId: 'd', appVersion: '1', reason: IncludeReasons.excludedByMistake);
+      const back = AuditStamp(operatorId: 'DEV', deviceId: 'd', appVersion: '1', reason: IncludeReasons.excludedByMistake, isAdmin: true);
       await amend.include(v.studyId!, back);
       p = (await visits.participant(v.studyId!))!;
       expect(p.excluded, isFalse);
@@ -249,12 +249,12 @@ void main() {
 
     final root = Directory.systemTemp.createTempSync('ai4tb_audit');
     addTearDown(() => root.deleteSync(recursive: true));
-    await TestDataCleaner(db, MediaDirs.under(root.path)).deleteAllTestData();
+    await TestDataCleaner(db, MediaDirs.under(root.path)).deleteAllTestData(adminStamp);
 
     final left = await log();
-    expect(left, hasLength(1));
-    expect(left.single.visitId, real.id);
-    expect(left.single.isTest, isFalse);
+    expect(left.map((e) => e.action), unorderedEquals([AuditActions.answerAmended, AuditActions.testDataDeleted]));
+    expect(left.firstWhere((e) => e.action == AuditActions.answerAmended).visitId, real.id);
+    expect(left.every((e) => !e.isTest), isTrue);
   });
 
   test('the records list shows each visit with its cough, X-rays, changes and exclusion', () async {

@@ -5,12 +5,13 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The databases of Stage 2 (schema version 1), Stage 3 (version 2) and Stage 4a (version 3).
+/// The databases of Stage 2 (schema version 1), Stage 3 (version 2), Stage 4a (version 3) and Stage 4 (version 4).
 final _v1 = File('test/core/db/schema_v1.sql').readAsStringSync();
 final _v2 = File('test/core/db/schema_v2.sql').readAsStringSync();
 final _v3 = File('test/core/db/schema_v3.sql').readAsStringSync();
+final _v4 = File('test/core/db/schema_v4.sql').readAsStringSync();
 
-const _current = 4;
+const _current = 5;
 
 /// Opens an old database holding [rows], which the app then upgrades.
 AppDatabase _open(String schema, int version, List<String> rows) {
@@ -88,6 +89,23 @@ void main() {
     expect(await db.select(db.labResults).get(), isEmpty);
     expect(await db.select(db.finalClassifications).get(), isEmpty);
     expect(await db.select(db.exports).get(), isEmpty);
+    expect(await _version(db), _current);
+    await db.close();
+  });
+
+  test('a Stage 4 database is upgraded: answers keep their values, saved_by starts empty, no workers yet', () async {
+    final db = _open(_v4, 4, [
+      "INSERT INTO settings VALUES ('device_registered', 'false')",
+      "INSERT INTO visits VALUES ('v1', NULL, 'visit', '1.1.1-draft', 'in_progress', NULL, 2, 'HUB', 'd', 'm', "
+          "'16', '1.0.0+1', 'DEV', 1, '2026-11-18T03:00:00.000Z', '2026-11-18T03:00:00.000Z', NULL)",
+      "INSERT INTO answers VALUES ('v1', 'cohort', 'B', '1.1.1-draft', '2026-11-18T03:00:00.000Z', '2026-11-18T03:00:00.000Z')",
+    ]);
+
+    final answer = await db.select(db.answers).getSingle();
+    expect(answer.value, 'B');
+    expect(answer.savedBy, isNull);
+    expect(await db.select(db.workers).get(), isEmpty);
+    expect((await db.select(db.visits).getSingle()).operatorId, 'DEV');
     expect(await _version(db), _current);
     await db.close();
   });

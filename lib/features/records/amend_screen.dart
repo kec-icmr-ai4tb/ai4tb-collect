@@ -240,11 +240,7 @@ class _AmendViewState extends ConsumerState<_AmendView> {
     ];
 
     final content = switch (step.kind) {
-      StepKind.cough => [
-        const CoughPrepareCard(),
-        ...questions,
-        CoughStepSection(visitId: _visitId, state: s, beforeRecord: () async {}),
-      ],
+      StepKind.cough => [CoughStepSection(visitId: _visitId, state: s, checklist: questions, beforeRecord: () async {})],
       StepKind.xray => [...questions, if (s.xrayFileNeeded) XraySection(state: s)],
       _ => questions,
     };

@@ -9,6 +9,9 @@ import '../../core/context/app_context.dart';
 import '../../core/db/app_database.dart';
 import '../../core/export/dataset_exporter.dart';
 import '../../core/i18n/app_localizations.dart';
+import '../../core/ui/empty_state.dart';
+import '../../core/ui/illustrations.dart';
+import '../../core/ui/motion.dart';
 import '../../core/storage/download_saver.dart';
 import '../../core/storage/media_dirs.dart';
 import '../../core/theme/app_theme.dart';
@@ -75,6 +78,10 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         padding: const EdgeInsets.all(AppSizes.gutter),
         children: [
           Text(l10n.exportIntro, style: theme.textTheme.bodyMedium),
+          if (studyPreview.participants == 0 && testPreview.participants == 0) ...[
+            const SizedBox(height: 8),
+            EmptyState(picture: Illustrations.nothingToExport, message: l10n.exportNothing),
+          ],
           const SizedBox(height: 16),
           Text(l10n.exportWhich, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -143,9 +150,24 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           ),
           if (_working) ...[
             const SizedBox(height: 16),
-            const LinearProgressIndicator(minHeight: 8),
-            const SizedBox(height: 8),
-            Text(l10n.exportWorking, style: theme.textTheme.bodyMedium),
+            InfoBox(
+              children: [
+                Row(
+                  children: [
+                    const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(l10n.exportWorking, style: theme.textTheme.titleSmall)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                for (final (icon, step) in [
+                  (Icons.fact_check_rounded, l10n.exportStepCheck),
+                  (Icons.inventory_2_rounded, l10n.exportStepPack),
+                  (Icons.verified_user_rounded, l10n.exportStepVerify),
+                ])
+                  TipLine(icon: icon, text: step),
+              ],
+            ),
           ],
           if (_result case final result?) ...[
             const SizedBox(height: 16),
@@ -182,9 +204,15 @@ class _ResultCard extends StatelessWidget {
       color: ok ? const Color(0xFFE8F5E9) : const Color(0xFFFFF4E0),
       border: ok ? AppColors.good : AppColors.warning,
       children: [
-        Text(
-          '✓ ${l10n.exportDone}',
-          style: theme.textTheme.titleMedium?.copyWith(color: AppColors.good, fontWeight: FontWeight.w800),
+        Row(
+          children: [
+            const DrawTick(size: 44),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(l10n.exportDone, style: theme.textTheme.titleMedium?.copyWith(color: AppColors.good, fontWeight: FontWeight.w800)),
+            ),
+            if (ok) const Icon(Icons.verified_user_rounded, color: AppColors.good, size: 30),
+          ],
         ),
         Text(p.basename(r.file.path), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
         Text(

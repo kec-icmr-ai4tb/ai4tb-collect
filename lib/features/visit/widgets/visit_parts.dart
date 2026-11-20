@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/forms/form_definition.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/motion.dart';
 import '../visit_controller.dart';
 
-/// "Step 3 of 11", progress bar, step name and study ID.
+/// The step icons joined by a line (done steps green with a tick, the current one
+/// pulsing, the rest grey; skipped steps faded), then "Step 3 of 11 · Symptoms".
 class StepHeader extends StatelessWidget {
   const StepHeader({super.key, required this.state});
 
@@ -16,37 +19,65 @@ class StepHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final total = state.form.steps.length;
-    final shownStep = state.step + 1;
+    final steps = state.form.steps;
+    final shown = state.stepVisibility;
+    final current = state.completed ? steps.length : state.step;
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFFF1F4F8),
-      padding: const EdgeInsets.fromLTRB(AppSizes.gutter, 10, AppSizes.gutter, 12),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
+      padding: const EdgeInsets.fromLTRB(AppSizes.gutter, 12, AppSizes.gutter, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          ExcludeSemantics(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                children: [
+                  for (var i = 0; i < steps.length; i++) ...[
+                    if (i > 0)
+                      Container(
+                        width: 8,
+                        height: 3,
+                        color: i <= current && state.isStepComplete(i - 1) ? AppColors.good : AppColors.line,
+                      ),
+                    _StepDot(
+                      icon: AppIcons.named(steps[i].icon ?? 'info'),
+                      done: i < current && state.isStepComplete(i),
+                      current: i == current,
+                      skipped: !shown[i],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  l10n.stepProgress(shownStep, total),
-                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                  l10n.stepProgress(state.step + 1, steps.length),
+                  style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primary),
                 ),
               ),
               if (state.visit.studyId case final studyId?)
-                Text(
-                  studyId,
-                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppRadii.chip)),
+                  child: Text(
+                    studyId,
+                    style: theme.textTheme.labelMedium?.copyWith(color: AppColors.primaryDark, fontWeight: FontWeight.w800),
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: shownStep / total, minHeight: 8),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 2),
           Text(state.currentStep.title.of(lang), style: theme.textTheme.titleLarge),
         ],
       ),
@@ -54,7 +85,40 @@ class StepHeader extends StatelessWidget {
   }
 }
 
-/// Back / Next, plus a line saying what is still missing.
+class _StepDot extends StatelessWidget {
+  const _StepDot({required this.icon, required this.done, required this.current, required this.skipped});
+
+  final IconData icon;
+  final bool done;
+  final bool current;
+  final bool skipped;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fill, fg) = switch ((done, current)) {
+      (true, _) => (AppColors.good, Colors.white),
+      (_, true) => (AppColors.primary, Colors.white),
+      _ => (AppColors.ground, AppColors.inkSoft),
+    };
+    final dot = Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        color: fill,
+        shape: BoxShape.circle,
+        border: Border.all(color: done || current ? fill : AppColors.lineStrong, width: 1.5),
+      ),
+      child: Icon(done ? Icons.check_rounded : icon, size: 18, color: fg),
+    );
+    return Opacity(
+      opacity: skipped ? 0.35 : 1,
+      child: current ? Breathe(color: AppColors.primary, child: dot) : dot,
+    );
+  }
+}
+
+/// Back / Next, plus a line saying what is still missing. Tapping Next while it is
+/// greyed out calls [onBlockedNext] (the screen then shows the first missing answer).
 class VisitBottomBar extends StatelessWidget {
   const VisitBottomBar({
     super.key,
@@ -64,6 +128,7 @@ class VisitBottomBar extends StatelessWidget {
     required this.onFinish,
     required this.onEndVisit,
     required this.onHome,
+    this.onBlockedNext,
     this.busy = false,
   });
 
@@ -73,6 +138,7 @@ class VisitBottomBar extends StatelessWidget {
   final VoidCallback onFinish;
   final ValueChanged<Question> onEndVisit;
   final VoidCallback onHome;
+  final VoidCallback? onBlockedNext;
 
   /// A recording is running: nothing else can be pressed.
   final bool busy;
@@ -85,7 +151,7 @@ class VisitBottomBar extends StatelessWidget {
 
     if (state.completed) {
       return _Bar(
-        child: FilledButton.icon(onPressed: onHome, icon: const Icon(Icons.home), label: Text(l10n.backToHome)),
+        child: FilledButton.icon(onPressed: onHome, icon: const Icon(Icons.home_rounded), label: Text(l10n.backToHome)),
       );
     }
 
@@ -110,12 +176,12 @@ class VisitBottomBar extends StatelessWidget {
     final Widget forward = switch (kind) {
       StepKind.review => FilledButton.icon(
         onPressed: enabled ? onFinish : null,
-        icon: const Icon(Icons.lock),
+        icon: const Icon(Icons.lock_rounded),
         label: Text(l10n.finishVisit),
       ),
       _ => FilledButton.icon(
         onPressed: enabled ? onNext : null,
-        icon: const Icon(Icons.arrow_forward),
+        icon: const Icon(Icons.arrow_forward_rounded),
         iconAlignment: IconAlignment.end,
         label: FittedBox(fit: BoxFit.scaleDown, child: Text(state.returnToReview ? l10n.backToReview : l10n.next)),
       ),
@@ -127,21 +193,34 @@ class VisitBottomBar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (message != null) ...[
-            Text(
-              message,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: blockedBy != null ? AppColors.bad : Colors.black87,
-                fontWeight: FontWeight.w600,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  blockedBy != null ? Icons.block_rounded : Icons.error_outline_rounded,
+                  size: 20,
+                  color: blockedBy != null ? AppColors.bad : AppColors.warning,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    message,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: blockedBy != null ? AppColors.bad : AppColors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
           ],
           if (blockedBy != null) ...[
             OutlinedButton.icon(
               onPressed: busy ? null : () => onEndVisit(blockedBy),
-              icon: const Icon(Icons.cancel_outlined),
+              icon: const Icon(Icons.cancel_rounded),
               label: Text(l10n.endVisit),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.bad,
@@ -155,12 +234,18 @@ class VisitBottomBar extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: busy ? null : onBack,
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const Icon(Icons.arrow_back_rounded),
                   label: Text(l10n.back),
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(child: forward),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: enabled || busy ? null : onBlockedNext,
+                  child: forward,
+                ),
+              ),
             ],
           ),
         ],
@@ -177,9 +262,10 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Colors.black26)),
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.line)),
       ),
       padding: const EdgeInsets.fromLTRB(AppSizes.gutter, 10, AppSizes.gutter, 12),
       child: child,
@@ -199,11 +285,11 @@ class StudyIdCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 24),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F0F8),
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.primaryWash,
+        borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColors.primary, width: 2),
       ),
       child: Column(
@@ -215,12 +301,7 @@ class StudyIdCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               studyId,
-              style: const TextStyle(
-                fontSize: 36,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1,
-                color: AppColors.primary,
-              ),
+              style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, letterSpacing: 1, color: AppColors.primary),
             ),
           ),
           if (showHint) ...[
@@ -235,7 +316,7 @@ class StudyIdCard extends StatelessWidget {
 
 /// A small coloured box with an icon and a message (status, tips, warnings).
 class InfoBox extends StatelessWidget {
-  const InfoBox({super.key, required this.children, this.color = const Color(0xFFF1F4F8), this.border = Colors.black26});
+  const InfoBox({super.key, required this.children, this.color = AppColors.primaryWash, this.border = AppColors.line});
 
   final List<Widget> children;
   final Color color;
@@ -245,10 +326,10 @@ class InfoBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadii.field + 2),
         border: Border.all(color: border),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),

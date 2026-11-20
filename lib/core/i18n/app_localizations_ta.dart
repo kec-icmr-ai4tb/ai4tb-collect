@@ -517,7 +517,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get flagFormat => 'பதிவின் வடிவம் தவறு. டெவலப்பரிடம் தெரிவிக்கவும்.';
 
   @override
-  String get acceptRecording => 'இந்தப் பதிவை ஏற்கவும்';
+  String get acceptRecording => 'இந்தப் பதிவை வைத்துக்கொள்ளவும்';
 
   @override
   String get recordAgain => 'மீண்டும் பதிவு செய்';
@@ -1496,4 +1496,707 @@ class AppLocalizationsTa extends AppLocalizations {
   String styleStepSample(String n) {
     return 'படி $n';
   }
+
+  @override
+  String get roleAdmin => 'நிர்வாகி';
+
+  @override
+  String get roleWorker => 'பணியாளர்';
+
+  @override
+  String get siteHub => 'மையம் · பெருந்துறை';
+
+  @override
+  String get siteOty => 'ஊட்டி · அரசு மருத்துவக் கல்லூரி மருத்துவமனை';
+
+  @override
+  String get siteChn => 'சென்னை · ராஜீவ் காந்தி அரசு பொது மருத்துவமனை';
+
+  @override
+  String get save => 'சேமி';
+
+  @override
+  String get done => 'முடிந்தது';
+
+  @override
+  String get change => 'மாற்று';
+
+  @override
+  String get continueLabel => 'தொடர்க';
+
+  @override
+  String get pinDelete => 'கடைசி எண்ணை அழி';
+
+  @override
+  String pinDigitsEntered(String count, String total) {
+    return '$total இல் $count எண்கள் உள்ளிடப்பட்டன';
+  }
+
+  @override
+  String pinChooseNew(String length) {
+    return '$length இலக்க PIN ஐத் தேர்ந்தெடுக்கவும்';
+  }
+
+  @override
+  String get pinRepeat => 'அதே PIN ஐ மீண்டும் உள்ளிடவும்';
+
+  @override
+  String get pinMismatch => 'இரண்டு PIN களும் வேறுபட்டன. மீண்டும் தொடங்கவும்.';
+
+  @override
+  String get pinSet => 'PIN அமைக்கப்பட்டது';
+
+  @override
+  String get pinChangeIt => 'மீண்டும் தேர்ந்தெடு';
+
+  @override
+  String get pinCurrent => 'உங்கள் தற்போதைய PIN ஐ உள்ளிடவும்';
+
+  @override
+  String get pinChangeOwn => 'என் PIN ஐ மாற்று';
+
+  @override
+  String pinResetFor(String name) {
+    return '$name க்கு புதிய PIN';
+  }
+
+  @override
+  String get pinResetBody =>
+      'அந்த நபருடன் சேர்ந்து புதிய PIN ஐத் தேர்ந்தெடுக்கவும்; முடிந்தால் அவரே தட்டச்சு செய்யட்டும். பூட்டு நீக்கப்படும்.';
+
+  @override
+  String get pinSaved => '✓ புதிய PIN சேமிக்கப்பட்டது.';
+
+  @override
+  String get loginWho => 'இன்று யார் தரவு சேகரிக்கிறார்கள்?';
+
+  @override
+  String loginPinFor(String name) {
+    return '$name க்கான PIN';
+  }
+
+  @override
+  String loginEnterPin(String length) {
+    return 'உங்கள் $length இலக்க PIN ஐ உள்ளிடவும்';
+  }
+
+  @override
+  String get loginChecking => 'சரிபார்க்கிறது…';
+
+  @override
+  String loginWrongPin(String tries) {
+    return 'தவறான PIN · இன்னும் $tries முயற்சிகள்';
+  }
+
+  @override
+  String loginLockedFor(String time) {
+    return 'பல தவறான PIN கள். $time கழித்து மீண்டும் முயலவும்.';
+  }
+
+  @override
+  String get loginForgot =>
+      'PIN மறந்துவிட்டதா? நிர்வாகியிடம் மாற்றச் சொல்லுங்கள்.';
+
+  @override
+  String get loginUseRecovery => 'மீட்புக் குறியீட்டைப் பயன்படுத்து';
+
+  @override
+  String loginWelcome(String name) {
+    return 'வருக, $name';
+  }
+
+  @override
+  String get lockSwitch => 'பூட்டு / நபரை மாற்று';
+
+  @override
+  String get recoveryEnter =>
+      'ஆய்வுக் கோப்பில் உள்ள மீட்புக் குறியீட்டைத் தட்டச்சு செய்யவும் (12 எழுத்துகள் மற்றும் எண்கள்).';
+
+  @override
+  String get recoveryCheck => 'குறியீட்டைச் சரிபார்';
+
+  @override
+  String recoveryWrong(String tries) {
+    return 'இது மீட்புக் குறியீடு அல்ல · இன்னும் $tries முயற்சிகள்';
+  }
+
+  @override
+  String get recoveryLocked =>
+      'பல தவறான முயற்சிகள். சில நிமிடங்கள் காத்திருந்து மீண்டும் முயலவும்.';
+
+  @override
+  String get recoveryNewCode =>
+      'உங்கள் புதிய மீட்புக் குறியீடு. பழையது இனி வேலை செய்யாது.';
+
+  @override
+  String get recoveryCodeExplain =>
+      'இந்தக் குறியீட்டை இப்போதே ஆய்வுக் கோப்பில் எழுதுங்கள். இது ஒருமுறை மட்டுமே காட்டப்படும். நிர்வாகி PIN மறந்தால் உள்நுழைய இதுவே ஒரே வழி.';
+
+  @override
+  String get recoveryCodeWritten => 'நான் எழுதி வைத்துவிட்டேன்';
+
+  @override
+  String get recoveryNewTitle => 'புதிய மீட்புக் குறியீடு';
+
+  @override
+  String get recoveryRenewExplain =>
+      'எழுதி வைத்த மீட்புக் குறியீடு தொலைந்தால், புதியதை உருவாக்கவும். பழையது வேலை செய்யாது.';
+
+  @override
+  String get recoveryRenewConfirm =>
+      'பழைய மீட்புக் குறியீடு வேலை செய்யாது. புதியதை எழுத ஆய்வுக் கோப்பைத் தயாராக வைத்திருங்கள்.';
+
+  @override
+  String get recoveryRenewAction => 'புதிய குறியீடு';
+
+  @override
+  String get setupTitle => 'இந்தத் தொலைபேசியை அமைக்கவும்';
+
+  @override
+  String setupStepOf(String step, String total) {
+    return 'படி $step / $total';
+  }
+
+  @override
+  String get setupStart => 'தொடங்கு';
+
+  @override
+  String get setupFinish => 'அமைப்பை முடி';
+
+  @override
+  String get setupWelcomeTitle => 'AI4TB Collect க்கு வரவேற்கிறோம்';
+
+  @override
+  String get setupWelcomeBody =>
+      'இந்தத் தொலைபேசியை அமைப்போம். சுமார் 2 நிமிடங்கள் ஆகும். ஒரு குறியீட்டை எழுத ஆய்வுக் கோப்பு தேவைப்படும்.';
+
+  @override
+  String get setupLanguageTitle => 'மொழியைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get setupSiteTitle => 'இந்தத் தொலைபேசி எந்த மையத்துக்கானது?';
+
+  @override
+  String get setupSiteBody =>
+      'இந்தத் தொலைபேசியில் உருவாகும் ஒவ்வொரு ஆய்வு எண்ணும் மையக் குறியீட்டுடன் தொடங்கும்.';
+
+  @override
+  String get setupAdminTitle => 'நிர்வாகியை உருவாக்கவும்';
+
+  @override
+  String get setupAdminBody =>
+      'நிர்வாகி எல்லாவற்றையும் செய்யலாம்: தரவு சேகரிப்பு, பணியாளர்களைச் சேர்த்தல், ஏற்றுமதி, அமைப்புகளை மாற்றுதல்.';
+
+  @override
+  String get setupDeviceTitle => 'இந்தத் தொலைபேசியைப் பதிவு செய்யவும்';
+
+  @override
+  String get setupDeviceBody =>
+      'இந்தத் தொலைபேசிக்கு ஒரு சிறிய பெயரும், அது பயன்படுத்தக்கூடிய ஆய்வு எண்களும் கொடுக்கவும். ஒரே மையத்தின் இரண்டு தொலைபேசிகள் ஒரே எண்களைப் பகிரக்கூடாது.';
+
+  @override
+  String setupFirstId(String id) {
+    return 'முதல் ஆய்வு எண் $id ஆக இருக்கும்.';
+  }
+
+  @override
+  String get setupRecoveryTitle => 'மீட்புக் குறியீடு';
+
+  @override
+  String get setupTestTitle => 'சோதனை முறை இயக்கத்தில் உள்ளது';
+
+  @override
+  String get setupTestBody =>
+      'படிவங்கள் இன்னும் வரைவுகள், எனவே இப்போது உள்ளிடுவது அனைத்தும் TEST எனக் குறிக்கப்பட்டு வழக்கமான ஏற்றுமதியில் சேர்க்கப்படாது. ஆய்வு தொடங்கும்போது நிர்வாகி அமைப்புகளில் சோதனை முறையை அணைப்பார்.';
+
+  @override
+  String get personName => 'பெயர்';
+
+  @override
+  String get personNameHelp =>
+      'பணியாளர் பெயர், எ.கா. கவிதா எஸ். பங்கேற்பாளர் பெயர் அல்ல.';
+
+  @override
+  String get personRole => 'பங்கு';
+
+  @override
+  String get personRoleWorkerHelp =>
+      'பணியாளர்கள் தரவு சேகரிக்கலாம், ஆய்வக முடிவுகளை உள்ளிடலாம், காரணத்துடன் திருத்தலாம். விலக்க, ஏற்றுமதி செய்ய, அமைப்புகளை மாற்ற முடியாது. 4 இலக்க PIN.';
+
+  @override
+  String get personRoleAdminHelp =>
+      'நிர்வாகிகள் எல்லாவற்றையும் செய்யலாம். 6 இலக்க PIN.';
+
+  @override
+  String get personAdd => 'ஒருவரைச் சேர்';
+
+  @override
+  String personAdded(String name, String id) {
+    return '✓ $name, $id ஆகச் சேர்க்கப்பட்டார்.';
+  }
+
+  @override
+  String get personDeactivate => 'செயலிழக்கச் செய்';
+
+  @override
+  String personDeactivateTitle(String name) {
+    return '$name ஐச் செயலிழக்கச் செய்யவா?';
+  }
+
+  @override
+  String get personDeactivateBody =>
+      'அவரால் இனி உள்நுழைய முடியாது. அவர் உள்ளிட்டவை எதுவும் மாறாது; அவரது எண் பதிவுகளில் இருக்கும்.';
+
+  @override
+  String personDeactivated(String name) {
+    return '$name இனி உள்நுழைய முடியாது.';
+  }
+
+  @override
+  String get personInactive => 'செயலிழந்தது';
+
+  @override
+  String get personYou => 'நீங்கள்';
+
+  @override
+  String get deviceIdLabel => 'சாதன எண்';
+
+  @override
+  String get deviceIdHelp =>
+      '2–20 எழுத்துகள், எண்கள் அல்லது கோடுகள், எ.கா. HUB-01';
+
+  @override
+  String get studyIdRangeLabel => 'இந்தத் தொலைபேசிக்கான ஆய்வு எண்கள்';
+
+  @override
+  String get studyIdRangeHelp =>
+      'இருந்து, வரை: 1 முதல் 9999. இந்தத் தொலைபேசி எந்த எண்களைப் பயன்படுத்தலாம் என ஒருங்கிணைப்பாளரிடம் கேளுங்கள்.';
+
+  @override
+  String get rangeFrom => 'இருந்து';
+
+  @override
+  String get rangeTo => 'வரை';
+
+  @override
+  String get settingsTitle => 'அமைப்புகள்';
+
+  @override
+  String get settingsPeople => 'நபர்கள்';
+
+  @override
+  String get settingsPhone => 'இந்தத் தொலைபேசி';
+
+  @override
+  String get settingsTestMode => 'சோதனை முறை';
+
+  @override
+  String get settingsLanguage => 'மொழி';
+
+  @override
+  String get settingsSecurity => 'பாதுகாப்பு';
+
+  @override
+  String get settingsAbout => 'பற்றி';
+
+  @override
+  String get settingSite => 'மையம்';
+
+  @override
+  String get settingRangeFirst => 'முதல் ஆய்வு எண்';
+
+  @override
+  String get settingRangeLast => 'கடைசி ஆய்வு எண்';
+
+  @override
+  String get settingNextStudyId => 'அடுத்த உண்மையான ஆய்வு எண்';
+
+  @override
+  String get settingRangeFull =>
+      'எதுவும் இல்லை: இந்தத் தொலைபேசிக்கு புதிய எண்கள் கொடுக்கவும்';
+
+  @override
+  String get settingSaved => '✓ சேமிக்கப்பட்டது.';
+
+  @override
+  String settingSiteConfirmTitle(String site) {
+    return 'மையத்தை $site ஆக மாற்றவா?';
+  }
+
+  @override
+  String get settingSiteConfirmBody =>
+      'புதிய பங்கேற்பாளர்களின் ஆய்வு எண்கள் புதிய மையக் குறியீட்டுடன் தொடங்கும். ஏற்கனவே உள்ளிட்டவர்களின் எண்கள் மாறாது.';
+
+  @override
+  String get testModeBanner => 'சோதனை முறை · உள்ளீடுகள் பயிற்சித் தரவு';
+
+  @override
+  String get testModeIsOn => 'சோதனை முறை இயக்கத்தில் உள்ளது';
+
+  @override
+  String get testModeIsOff =>
+      'சோதனை முறை அணைக்கப்பட்டது: உள்ளீடுகள் உண்மையான பங்கேற்பாளர் தரவு';
+
+  @override
+  String get testModeExplain =>
+      'சோதனை முறையில், புதிய பங்கேற்பாளர்களுக்கு TEST- ஆய்வு எண்கள் கிடைக்கும்; வழக்கமான ஏற்றுமதியில் சேர்க்கப்படாது.';
+
+  @override
+  String get testModeOnTitle => 'சோதனை முறையை இயக்கவா?';
+
+  @override
+  String get testModeOnBody =>
+      'புதிய உள்ளீடுகள் பயிற்சித் தரவாக (TEST- ஆய்வு எண்கள்) இருக்கும்; வழக்கமான ஏற்றுமதியில் சேர்க்கப்படாது.';
+
+  @override
+  String get testModeTurnOn => 'இயக்கு';
+
+  @override
+  String get testModeOffTitle => 'சோதனை முறையை அணைக்கவா?';
+
+  @override
+  String get testModeOffBody =>
+      'இனிமேல், உள்ளீடுகள் உண்மையான பங்கேற்பாளர் தரவு. ஆய்வு தொடங்கி, படிவங்கள் இறுதியான பின்பே இதைச் செய்யவும்.';
+
+  @override
+  String get testModeTurnOff => 'அணை';
+
+  @override
+  String get homeAdminOnly => 'நிர்வாகிக்கு மட்டும்';
+
+  @override
+  String get activityTitle => 'செயல்பாட்டுப் பதிவு';
+
+  @override
+  String get activityPeople => 'நபர்கள்';
+
+  @override
+  String get activitySettings => 'அமைப்புகள்';
+
+  @override
+  String get activityParticipants => 'பங்கேற்பாளர்கள்';
+
+  @override
+  String get activityEmpty => 'இன்னும் எதுவும் பதிவாகவில்லை.';
+
+  @override
+  String durationMinutes(String n) {
+    return '$n நிமி';
+  }
+
+  @override
+  String durationSeconds(String n) {
+    return '$n வினா';
+  }
+
+  @override
+  String historyMetaNoReason(String time, String operator) {
+    return '$time · $operator';
+  }
+
+  @override
+  String get historyLogin => 'உள்நுழைந்தார்';
+
+  @override
+  String get historyLoginFailed => 'தவறான PIN';
+
+  @override
+  String get historyRecoveryFailed => 'தவறான மீட்புக் குறியீடு';
+
+  @override
+  String historyLockedOut(String time) {
+    return 'தவறான முயற்சிகளுக்குப் பின் $time உள்நுழைவு தடுக்கப்பட்டது';
+  }
+
+  @override
+  String get historyAutoLocked => 'தானாகப் பூட்டப்பட்டது';
+
+  @override
+  String historySwitched(String from) {
+    return '$from இடமிருந்து பொறுப்பேற்றார்';
+  }
+
+  @override
+  String historyWorkerAdded(String name, String id, String role) {
+    return '$name ஐச் சேர்த்தார் ($id, $role)';
+  }
+
+  @override
+  String historyWorkerDeactivated(String name, String id) {
+    return '$name ஐச் செயலிழக்கச் செய்தார் ($id)';
+  }
+
+  @override
+  String historyPinReset(String name, String id) {
+    return '$name இன் PIN ஐ மாற்றினார் ($id)';
+  }
+
+  @override
+  String historyPinChanged(String id) {
+    return '$id க்கு புதிய PIN';
+  }
+
+  @override
+  String get historyRecoveryUsed => 'மீட்புக் குறியீட்டைப் பயன்படுத்தினார்';
+
+  @override
+  String get historyRecoveryRenewed =>
+      'புதிய மீட்புக் குறியீட்டை உருவாக்கினார்';
+
+  @override
+  String get historyTestModeOn => 'சோதனை முறை இயக்கப்பட்டது';
+
+  @override
+  String get historyTestModeOff =>
+      'சோதனை முறை அணைக்கப்பட்டது: உள்ளீடுகள் இனி உண்மையான தரவு';
+
+  @override
+  String historyTestDataDeleted(String visits, String files) {
+    return 'எல்லா சோதனைத் தரவும் நீக்கப்பட்டது ($visits வருகைகள், $files கோப்புகள்)';
+  }
+
+  @override
+  String historyDeviceRegistered(String device, String detail) {
+    return 'தொலைபேசி $device ஆகப் பதிவு செய்யப்பட்டது ($detail)';
+  }
+
+  @override
+  String historyExportCreated(String file, String count) {
+    return 'ஏற்றுமதிக் கோப்பு $file ($count பங்கேற்பாளர்கள்)';
+  }
+
+  @override
+  String get startupFailed =>
+      'செயலியால் அதன் தரவைத் திறக்க முடியவில்லை. எதுவும் நீக்கப்படவில்லை. டெவலப்பரிடம் தெரிவித்து இந்தச் செய்தியைக் காட்டவும்:';
+
+  @override
+  String get autoLockNote =>
+      '5 நிமிடங்கள் தொடாமல் இருந்தால், அல்லது வேறு செயலியில் 1 நிமிடம் அல்லது அதற்கு மேல் இருந்து திரும்பினால், செயலி தானாகப் பூட்டிக்கொள்ளும். பதிவின்போது ஒருபோதும் பூட்டாது.';
+
+  @override
+  String get loginAutoLockNote =>
+      '5 நிமிடங்கள் பயன்படுத்தாவிட்டால் செயலி தானாகப் பூட்டிக்கொள்ளும்.';
+
+  @override
+  String get guideHeading => 'பதிவு செய்வது எப்படி';
+
+  @override
+  String get guideSkip => 'வழிகாட்டியைத் தவிர்';
+
+  @override
+  String get guideSeeAgain => 'வழிகாட்டியை மீண்டும் பார்';
+
+  @override
+  String guideStepOf(String n, String total) {
+    return '$n / $total';
+  }
+
+  @override
+  String get guidePrevious => 'முந்தைய படம்';
+
+  @override
+  String get guideNextPicture => 'அடுத்த படம்';
+
+  @override
+  String get guidePlaysItself => 'தானாக இயங்கும்';
+
+  @override
+  String get guideShowParticipant => 'பங்கேற்பாளருக்குக் காட்டு';
+
+  @override
+  String get guideBackToWorker => 'திரும்பு';
+
+  @override
+  String get guideDone => 'விளக்கிவிட்டேன் · அடுத்து';
+
+  @override
+  String get guideTitle1 =>
+      'நிமிர்ந்து உட்காருங்கள், முகக்கவசத்தைக் கழற்றுங்கள்';
+
+  @override
+  String get guideLine1 =>
+      'பங்கேற்பாளர் நாற்காலியில் நேராக அமர்ந்து முகக்கவசத்தைக் கழற்றுகிறார்.';
+
+  @override
+  String get guideSay1 => 'நிமிர்ந்து உட்காருங்கள். முகக்கவசத்தை கழற்றுங்கள்.';
+
+  @override
+  String get guideTitle2 => 'கைபேசியை ஒரு சாண் தூரத்தில் பிடியுங்கள்';
+
+  @override
+  String get guideLine2 =>
+      'வாயிலிருந்து 15–20 செ.மீ. கைபேசியின் கீழ்ப்பகுதி (மைக்) வாயை நோக்கி இருக்கும்.';
+
+  @override
+  String get guideSay2 =>
+      'கைபேசி உங்கள் வாயிலிருந்து ஒரு சாண் தூரத்தில் இருக்கும்.';
+
+  @override
+  String get guideTitle3 => 'அறையை அமைதியாக்குங்கள்';
+
+  @override
+  String get guideLine3 =>
+      'முடிந்தால் மின்விசிறி, ஏசி அணைக்கவும். பேச்சு, டிவி, தொலைபேசி ஒலி வேண்டாம்.';
+
+  @override
+  String get guideSay3 => 'அமைதியாக இருங்கள். யாரும் பேச வேண்டாம்.';
+
+  @override
+  String get guideTitle4 => '5 முறை வலுவாக இருமுங்கள்';
+
+  @override
+  String get guideLine4 =>
+      'ஆழமாக மூச்சு இழுத்து கைபேசியை நோக்கி 5 முறை இருமச் சொல்லுங்கள். 10 விநாடிகளில் பதிவு நின்றுவிடும்.';
+
+  @override
+  String get guideSay4 => 'ஆழமாக மூச்சு இழுத்து, 5 முறை வலுவாக இருமுங்கள்.';
+
+  @override
+  String get coughBeforeStart => 'தொடங்கும் முன்';
+
+  @override
+  String get coughTapToStart => 'தொடங்க தட்டவும்';
+
+  @override
+  String coughTapExplain(String ambient, String cough) {
+    return 'முதலில் $ambient விநாடிகள் அமைதி, பிறகு இருமலுக்கு $cough விநாடிகள்';
+  }
+
+  @override
+  String get coughStayQuiet => 'தயவுசெய்து அமைதியாக இருங்கள்';
+
+  @override
+  String get coughStayQuietHint => 'அறையின் பின்னணி ஒலி பதிவாகிறது';
+
+  @override
+  String get coughRecordingNow => 'பதிவாகிறது';
+
+  @override
+  String get coughAskFive => '5 முறை வலுவாக இருமச் சொல்லுங்கள்';
+
+  @override
+  String get coughStopEarly => 'முன்கூட்டியே நிறுத்து';
+
+  @override
+  String get coughChecking => 'பதிவைச் சரிபார்க்கிறது…';
+
+  @override
+  String get secondsWord => 'விநாடிகள்';
+
+  @override
+  String get verdictGood => 'நன்று';
+
+  @override
+  String get verdictCheck => 'சரிபார்';
+
+  @override
+  String get verdictRetry => 'மீண்டும்';
+
+  @override
+  String get resGoodTitle => 'நல்ல பதிவு';
+
+  @override
+  String get resGoodMsg =>
+      'விரும்பினால் ஒருமுறை கேட்டுவிட்டு, வைத்துக்கொள்ளுங்கள்.';
+
+  @override
+  String get resLoudTitle => 'சத்தம் அதிகம்';
+
+  @override
+  String get resLoudMsg =>
+      'கைபேசியைச் சற்றுத் தள்ளிப் பிடித்து மீண்டும் பதிவு செய்யுங்கள்.';
+
+  @override
+  String get resQuietTitle => 'சத்தம் குறைவு';
+
+  @override
+  String get resQuietMsg =>
+      'கைபேசியை அருகில் கொண்டுவாருங்கள், அல்லது வலுவாக இருமச் சொல்லி மீண்டும் பதிவு செய்யுங்கள்.';
+
+  @override
+  String get resFewTitle => 'போதுமான இருமல் இல்லை';
+
+  @override
+  String get resFewMsg =>
+      '10 விநாடிகளுக்குள் 5 முறை வலுவாக இருமச் சொல்லி மீண்டும் பதிவு செய்யுங்கள்.';
+
+  @override
+  String get resNoisyTitle => 'பின்னணியில் சத்தம்';
+
+  @override
+  String get resNoisyMsg =>
+      'மின்விசிறியை அணைத்து, அருகில் உள்ளவர்களைப் பேச வேண்டாம் என்று சொல்லுங்கள். இதை வைத்துக்கொள்ளலாம், அல்லது மீண்டும் பதிவு செய்யலாம்.';
+
+  @override
+  String get resFormatTitle => 'பதிவில் சிக்கல்';
+
+  @override
+  String get resFormatMsg =>
+      'கோப்பு சரியான வடிவத்தில் இல்லை. மீண்டும் பதிவு செய்யுங்கள்; தொடர்ந்தால் டெவலப்பரிடம் தெரிவியுங்கள்.';
+
+  @override
+  String get attemptKeptRejected =>
+      'இந்த முயற்சி வைக்கப்பட்டு \"நிராகரிக்கப்பட்டது\" எனக் குறிக்கப்படுகிறது.';
+
+  @override
+  String get coughSavedTitle => 'இருமல் பதிவு சேமிக்கப்பட்டது';
+
+  @override
+  String coughSavedCounts(String total, String rejected) {
+    return '$total முயற்சிகள் வைக்கப்பட்டுள்ளன · $rejected நிராகரிக்கப்பட்டவை';
+  }
+
+  @override
+  String get greetingMorning => 'காலை வணக்கம்,';
+
+  @override
+  String get greetingAfternoon => 'மதிய வணக்கம்,';
+
+  @override
+  String get greetingEvening => 'மாலை வணக்கம்,';
+
+  @override
+  String get homeStartHint => 'ஒப்புதல், கேள்விகள், இருமல், எக்ஸ்-ரே';
+
+  @override
+  String get exportStepCheck =>
+      'ஒவ்வொரு பதிவையும் எக்ஸ்-ரேயையும் அதன் சரிபார்ப்புக் குறியுடன் ஒப்பிடுகிறது';
+
+  @override
+  String get exportStepPack => 'கோப்புகளைச் சேர்க்கிறது';
+
+  @override
+  String get exportStepVerify => 'ZIP கோப்பைச் சரிபார்க்கிறது';
+
+  @override
+  String get finishWriteId =>
+      'இந்த ஆய்வு எண்ணை இப்போதே காகிதப் படிவத்தில் எழுதுங்கள்.';
+
+  @override
+  String get picEmptyUnfinished => 'காலி · முடிக்கப்படாத வருகைகள் இல்லை';
+
+  @override
+  String get picEmptyRecords => 'காலி · இன்னும் பதிவுகள் இல்லை';
+
+  @override
+  String get picEmptyLabs => 'காலி · நிலுவையில் உள்ள ஆய்வக முடிவுகள் இல்லை';
+
+  @override
+  String get picEmptyExport => 'காலி · ஏற்றுமதி செய்ய எதுவும் இல்லை';
+
+  @override
+  String get picMicOff => 'அனுமதி · மைக் அணைக்கப்பட்டுள்ளது';
+
+  @override
+  String get picCameraOff => 'அனுமதி · கேமரா அணைக்கப்பட்டுள்ளது';
+
+  @override
+  String get permissionTurnOn => 'இயக்கு';
+
+  @override
+  String get permissionOpenSettings => 'அமைப்புகளைத் திற';
+
+  @override
+  String get cameraBlocked =>
+      'இந்தச் செயலிக்குக் கேமரா அணைக்கப்பட்டுள்ளது. தொலைபேசி அமைப்புகளைத் திறந்து கேமராவை அனுமதித்து, மீண்டும் முயலவும்.';
 }

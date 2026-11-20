@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,12 +10,16 @@ import '../../../core/db/audio_repository.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/storage/media_dirs.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/empty_state.dart';
+import '../../../core/ui/illustrations.dart';
 import '../../../core/ui/message_banner.dart';
+import '../../../core/ui/motion.dart';
 import '../../visit/visit_controller.dart';
 import '../../visit/widgets/visit_parts.dart';
 import '../cough_step_controller.dart';
 import '../recording_facts.dart';
-import 'recorder_panel.dart';
+import 'cough_guide.dart';
+import 'cough_live.dart';
 
 /// Flag reasons for using a recording that failed the check. Stored as codes.
 abstract final class FlagReasons {
@@ -43,8 +45,7 @@ String _flagText(AppLocalizations l10n, String flag) => switch (flag) {
   _ => flag,
 };
 
-List<String> _flags(AudioAttemptRow row) =>
-    (row.qualityFlags ?? '').split(',').where((f) => f.isNotEmpty).toList();
+List<String> _flags(AudioAttemptRow row) => (row.qualityFlags ?? '').split(',').where((f) => f.isNotEmpty).toList();
 
 String _rejectReasonText(AppLocalizations l10n, String? reason) => switch (reason) {
   RejectReasons.reRecorded => l10n.reasonReRecorded,
@@ -53,170 +54,152 @@ String _rejectReasonText(AppLocalizations l10n, String? reason) => switch (reaso
   final flags => flags.split(',').map((f) => _flagText(l10n, f)).join(' '),
 };
 
-/// The cough step: instructions, the quiet-room sample, the cough recording with its
-/// quality check, and every recording made for this participant.
-class CoughStepSection extends ConsumerWidget {
-  const CoughStepSection({super.key, required this.visitId, required this.state, required this.beforeRecord});
+/// The cough step: the picture guide (before the first attempt), the "before you
+/// start" checklist, the record button (3 s of silence, then the cough), the live
+/// recording, the result with its traffic light, and every recording made.
+class CoughStepSection extends ConsumerStatefulWidget {
+  const CoughStepSection({
+    super.key,
+    required this.visitId,
+    required this.state,
+    required this.checklist,
+    required this.beforeRecord,
+  });
 
   final String visitId;
   final VisitState state;
+
+  /// The step's questions (room quiet, fan off, mask, talking, place), already built.
+  final List<Widget> checklist;
 
   /// Waits until the checklist answers are saved.
   final Future<void> Function() beforeRecord;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CoughStepSection> createState() => _CoughStepSectionState();
+}
+
+class _CoughStepSectionState extends ConsumerState<CoughStepSection> {
+  /// Null: open before the first attempt only. True/false: the worker opened or closed it.
+  bool? _guide;
+
+  /// The worker wants another recording although one is already in use.
+  bool _again = false;
+
+  bool _showAll = false;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final cough = ref.watch(coughStepProvider(visitId));
-    final controller = ref.read(coughStepProvider(visitId).notifier);
-    final step = state.currentStep;
-    final settings = step.cough!;
-    final ready = state.status.missing.isEmpty && state.status.invalid.isEmpty;
-    final attempts = state.attempts;
-    final ambient = attemptInUse(attempts, AttemptType.ambient);
+    final s = widget.state;
+    final cough = ref.watch(coughStepProvider(widget.visitId));
+    final controller = ref.read(coughStepProvider(widget.visitId).notifier);
+    final settings = s.currentStep.cough!;
+    final ready = s.status.missing.isEmpty && s.status.invalid.isEmpty;
+    final attempts = s.attempts;
     final solicited = [for (final a in attempts) if (a.type == AttemptType.solicited) a];
     final pending = solicited.where((a) => a.status == AttemptStatus.pending).lastOrNull;
     final used = attemptInUse(attempts, AttemptType.solicited);
-    String secs(double s) => s == s.roundToDouble() ? s.toInt().toString() : s.toString();
+    final guideOpen = _guide ?? solicited.isEmpty;
+    String secs(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
-    Future<void> record(String type) async {
-      await beforeRecord();
-      await controller.record(
-        type: type,
-        maxSeconds: type == AttemptType.ambient ? settings.ambientSeconds : settings.coughSeconds,
-        environment: {for (final q in step.questions) q.key: state.values[q.key]},
-        formVersion: state.form.version,
+    Future<void> start() async {
+      await widget.beforeRecord();
+      setState(() => _again = false);
+      await controller.recordBoth(
+        ambientSeconds: settings.ambientSeconds,
+        coughSeconds: settings.coughSeconds,
+        environment: {for (final q in s.currentStep.questions) q.key: s.values[q.key]},
+        formVersion: s.form.version,
       );
     }
 
-    final List<Widget> recorder;
-    if (cough.phase == CoughPhase.analyzing) {
-      recorder = [
-        const SizedBox(height: 24),
-        const Center(child: CircularProgressIndicator()),
-        const SizedBox(height: 12),
-        Text(l10n.saving, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
-      ];
-    } else if (cough.busy) {
-      final remaining = math.max(0.0, cough.maxSeconds - cough.elapsedSeconds);
-      recorder = [
-        Text(
-          cough.activeType == AttemptType.ambient ? l10n.ambientPrompt : l10n.coughPrompt,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.titleLarge,
-        ),
-        const SizedBox(height: 20),
-        Center(child: CountdownRing(fraction: remaining / cough.maxSeconds, secondsLeft: remaining)),
-        const SizedBox(height: 20),
-        LevelBar(peak: cough.level),
-        const SizedBox(height: 20),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.bad),
-          onPressed: controller.stop,
-          icon: const Icon(Icons.stop),
-          label: Text(l10n.stop),
-        ),
-      ];
-    } else if (!ready) {
-      recorder = [InfoBox(children: [Text(l10n.coughAnswerFirst, style: theme.textTheme.bodyMedium)])];
+    final Widget main;
+    if (cough.busy) {
+      main = LiveRecording(state: cough, onStop: controller.stop);
+    } else if (guideOpen) {
+      main = CoughGuide(onDone: () => setState(() => _guide = false));
+    } else if (pending != null) {
+      main = _ResultCard(
+        visitId: widget.visitId,
+        attempt: pending,
+        solicitedCount: solicited.length,
+        maxAttempts: settings.maxAttempts,
+      );
+    } else if (used != null && !_again) {
+      main = _SavedCard(attempt: used, attempts: solicited, onAgain: () => setState(() => _again = true));
     } else {
-      recorder = [
-        Text(l10n.ambientSection(secs(settings.ambientSeconds)), style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        if (ambient == null) ...[
-          Text(l10n.ambientSectionHint, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () => record(AttemptType.ambient),
-            icon: const Icon(Icons.graphic_eq),
-            label: Text(l10n.recordAmbientSeconds(secs(settings.ambientSeconds))),
-          ),
-        ] else ...[
-          Text(l10n.ambientRecorded, style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.good, fontWeight: FontWeight.w700)),
-          if (_flags(ambient).isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(l10n.ambientNoisy, style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600)),
-            ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => record(AttemptType.ambient),
-              icon: const Icon(Icons.refresh),
-              label: Text(l10n.recordAmbientAgain),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(l10n.coughSection(secs(settings.coughSeconds)), style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          if (pending != null)
-            _PendingResult(
-              visitId: visitId,
-              attempt: pending,
-              solicitedCount: solicited.length,
-              maxAttempts: settings.maxAttempts,
-            )
-          else ...[
-            if (used != null)
-              InfoBox(
-                color: const Color(0xFFE6F2E9),
-                border: AppColors.good,
-                children: [
-                  Text(
-                    used.status == AttemptStatus.acceptedFlagged
-                        ? l10n.coughAcceptedFlagged(_flagReasonText(l10n, used.statusReason))
-                        : l10n.coughAccepted,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: used.status == AttemptStatus.acceptedFlagged ? AppColors.warning : AppColors.good,
-                    ),
-                  ),
-                  Text(used.fileName, style: theme.textTheme.bodySmall),
-                ],
-              )
-            else
-              Text(l10n.coughSectionHint, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 16),
-            if (used != null)
-              OutlinedButton.icon(
-                onPressed: () => record(AttemptType.solicited),
-                icon: const Icon(Icons.mic),
-                label: Text(l10n.recordAgain),
-              )
-            else
-              _BigRecordButton(
-                label: l10n.recordCoughSeconds(secs(settings.coughSeconds)),
-                attempt: solicited.length + 1,
-                onPressed: () => record(AttemptType.solicited),
-              ),
-          ],
+      main = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.coughBeforeStart, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 10),
+          ...widget.checklist,
+          if (!ready)
+            InfoBox(children: [Text(l10n.coughAnswerFirst, style: theme.textTheme.bodyMedium)])
+          else
+            RecordButton(onPressed: start, ambientSeconds: secs(settings.ambientSeconds), coughSeconds: secs(settings.coughSeconds)),
         ],
-      ];
+      );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (cough.permission == MicPermission.denied || cough.permission == MicPermission.permanentlyDenied)
-          MessageBanner(
-            icon: Icons.mic_off,
-            text: cough.permission == MicPermission.permanentlyDenied ? l10n.micPermissionBlocked : l10n.micPermissionOff,
-            onTap: cough.permission == MicPermission.permanentlyDenied ? controller.openSettings : controller.requestPermission,
+          EmptyState(
+            picture: Illustrations.micOff,
+            message: cough.permission == MicPermission.permanentlyDenied ? l10n.micPermissionBlocked : l10n.micPermissionOff,
+            action: l10n.permissionTurnOn,
+            actionIcon: Icons.mic_rounded,
+            onAction: cough.permission == MicPermission.permanentlyDenied ? controller.openSettings : controller.requestPermission,
           ),
         if (cough.errorCode case final code?)
           MessageBanner(
-            icon: Icons.error_outline,
+            icon: Icons.error_outline_rounded,
             text: _errorText(l10n, code),
             actionLabel: l10n.dismiss,
             onTap: controller.dismissError,
           ),
-        ...recorder,
-        if (attempts.isNotEmpty) ...[
-          const SizedBox(height: 32),
-          Text(l10n.allRecordings, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          for (final a in attempts.reversed) _AttemptTile(key: ValueKey(a.id), visitId: visitId, attempt: a, busy: cough.busy),
+        if (!cough.busy && !guideOpen)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.attemptNumber('${solicited.length + (pending == null ? 1 : 0)}'),
+                  style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primary),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => setState(() => _guide = true),
+                icon: const Icon(Icons.play_circle_rounded),
+                label: Text(l10n.guideSeeAgain),
+              ),
+            ],
+          ),
+        main,
+        if (attempts.isNotEmpty && !cough.busy) ...[
+          const SizedBox(height: 24),
+          TextButton(
+            onPressed: () => setState(() => _showAll = !_showAll),
+            child: Row(
+              children: [
+                Icon(_showAll ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+                const SizedBox(width: 8),
+                Expanded(child: Text('${l10n.allRecordings} (${attempts.length})')),
+              ],
+            ),
+          ),
+          Reveal(
+            visible: _showAll,
+            child: Column(
+              children: [
+                for (final a in attempts.reversed)
+                  _AttemptTile(key: ValueKey(a.id), visitId: widget.visitId, attempt: a, busy: cough.busy),
+              ],
+            ),
+          ),
         ],
       ],
     );
@@ -234,76 +217,7 @@ class CoughStepSection extends ConsumerWidget {
   };
 }
 
-/// "Before you record": distance, posture, mask, quiet room.
-class CoughPrepareCard extends StatelessWidget {
-  const CoughPrepareCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: InfoBox(
-        children: [
-          Text(l10n.coughPrepTitle, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          TipLine(icon: Icons.straighten, text: l10n.coughPrepDistance),
-          TipLine(icon: Icons.event_seat, text: l10n.coughPrepSeated),
-          TipLine(icon: Icons.masks_outlined, text: l10n.coughPrepMask),
-          TipLine(icon: Icons.volume_off, text: l10n.coughPrepQuiet),
-        ],
-      ),
-    );
-  }
-}
-
-class _BigRecordButton extends StatelessWidget {
-  const _BigRecordButton({required this.label, required this.attempt, required this.onPressed});
-
-  final String label;
-  final int attempt;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Column(
-      children: [
-        Semantics(
-          button: true,
-          label: label,
-          child: SizedBox.square(
-            dimension: 150,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                shape: const CircleBorder(),
-                backgroundColor: AppColors.bad,
-                padding: EdgeInsets.zero,
-              ),
-              onPressed: onPressed,
-              child: const Icon(Icons.mic, size: 64),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        ExcludeSemantics(
-          child: GestureDetector(
-            onTap: onPressed,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(label, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
-            ),
-          ),
-        ),
-        Text(l10n.attemptNumber('$attempt'), style: theme.textTheme.bodySmall),
-      ],
-    );
-  }
-}
-
-/// The traffic light for one recording.
+/// The traffic light for one recording: word, icon and colour together.
 class QualityBadge extends StatelessWidget {
   const QualityBadge({super.key, required this.quality});
 
@@ -325,9 +239,21 @@ class QualityBadge extends StatelessWidget {
   }
 }
 
-/// The result of the latest cough recording, with Accept / Record again.
-class _PendingResult extends ConsumerWidget {
-  const _PendingResult({
+/// What a result means in plain words, and which picture shows the fix.
+({String title, String message, Illustration? picture}) _explain(AppLocalizations l10n, AudioAttemptRow a) {
+  final flags = _flags(a);
+  if (flags.contains(QualityFlags.formatInvalid)) return (title: l10n.resFormatTitle, message: l10n.resFormatMsg, picture: null);
+  if (flags.contains(QualityFlags.clipping)) return (title: l10n.resLoudTitle, message: l10n.resLoudMsg, picture: Illustrations.tooLoud);
+  if (flags.contains(QualityFlags.tooQuiet)) return (title: l10n.resQuietTitle, message: l10n.resQuietMsg, picture: Illustrations.tooQuiet);
+  if (flags.contains(QualityFlags.fewCoughs)) return (title: l10n.resFewTitle, message: l10n.resFewMsg, picture: Illustrations.coughStrong);
+  if (flags.contains(QualityFlags.noisy)) return (title: l10n.resNoisyTitle, message: l10n.resNoisyMsg, picture: Illustrations.noise);
+  return (title: l10n.resGoodTitle, message: l10n.resGoodMsg, picture: null);
+}
+
+/// The result of the latest cough recording: traffic light, plain message, a small
+/// picture of the fix, coughs found, playback, and Keep / Record again.
+class _ResultCard extends ConsumerWidget {
+  const _ResultCard({
     required this.visitId,
     required this.attempt,
     required this.solicitedCount,
@@ -346,7 +272,13 @@ class _PendingResult extends ConsumerWidget {
     final controller = ref.read(coughStepProvider(visitId).notifier);
     final failed = attempt.quality == QualityLevel.retry.name;
     final mayFlag = failed && solicitedCount >= maxAttempts;
-    final flags = _flags(attempt);
+    final (verdict, colour, soft, icon) = switch (attempt.quality) {
+      'good' => (l10n.verdictGood, AppColors.good, AppColors.goodSoft, Icons.check_rounded),
+      'check' => (l10n.verdictCheck, AppColors.warning, AppColors.warningSoft, Icons.priority_high_rounded),
+      _ => (l10n.verdictRetry, AppColors.bad, AppColors.badSoft, Icons.close_rounded),
+    };
+    final why = _explain(l10n, attempt);
+    final coughs = attempt.coughCount ?? 0;
 
     Future<void> useFlagged() async {
       final reason = await pickReason(
@@ -362,68 +294,177 @@ class _PendingResult extends ConsumerWidget {
       if (reason != null) await controller.acceptFlagged(attempt.id, reason);
     }
 
-    return Card(
-      margin: const EdgeInsets.only(top: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+    return Rise(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: soft,
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              border: Border.all(color: colour, width: 2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: Text(l10n.attemptNumber('${attempt.attempt}'), style: theme.textTheme.titleMedium)),
-                QualityBadge(quality: attempt.quality),
+                Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+                      child: Icon(icon, color: Colors.white, size: 34),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(verdict, style: theme.textTheme.titleLarge?.copyWith(color: colour, letterSpacing: 1)),
+                          Text(why.title, style: theme.textTheme.titleMedium),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(why.message, style: theme.textTheme.bodyLarge),
+                if (why.picture case final picture?) ...[
+                  const SizedBox(height: 12),
+                  IllustrationCard(child: IllustrationView(picture, semanticLabel: why.title)),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (var i = 0; i < 5; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Icon(
+                          i < coughs ? Icons.circle : Icons.circle_outlined,
+                          size: 18,
+                          color: i < coughs ? AppColors.primary : AppColors.lineStrong,
+                        ),
+                      ),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(l10n.coughsDetected('$coughs'), style: theme.textTheme.titleSmall)),
+                  ],
+                ),
+                for (final f in _flags(attempt))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${QualityFlags.red.contains(f) ? '✕' : '⚠'} ${_flagText(l10n, f)}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: QualityFlags.red.contains(f) ? AppColors.bad : AppColors.warning,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
               ],
             ),
-            const SizedBox(height: 8),
-            if (attempt.coughCount != null)
-              Text(l10n.coughsDetected('${attempt.coughCount}'), style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
-            for (final f in flags)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '${QualityFlags.red.contains(f) ? '✕' : '⚠'} ${_flagText(l10n, f)}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: QualityFlags.red.contains(f) ? AppColors.bad : AppColors.warning,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 8),
-            _PlayButton(fileName: attempt.fileName),
-            _Details(attempt: attempt),
-            const SizedBox(height: 8),
-            if (!failed) ...[
-              FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: AppColors.good),
-                onPressed: () => controller.accept(attempt.id),
-                icon: const Icon(Icons.check),
-                label: Text(l10n.acceptRecording),
-              ),
-              const SizedBox(height: 8),
-            ],
-            OutlinedButton.icon(
+          ),
+          const SizedBox(height: 12),
+          _PlayButton(fileName: attempt.fileName),
+          _Details(attempt: attempt),
+          const SizedBox(height: 4),
+          if (failed) ...[
+            Row(
+              children: [
+                const Icon(Icons.inventory_2_rounded, size: 20, color: AppColors.inkSoft),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l10n.attemptKeptRejected, style: theme.textTheme.bodySmall)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
               onPressed: () => controller.recordAgain(attempt.id),
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh_rounded),
               label: Text(l10n.recordAgain),
             ),
-            if (mayFlag) ...[
-              const SizedBox(height: 12),
-              Text(l10n.useFlaggedHint('$maxAttempts'), style: theme.textTheme.bodySmall),
-              const SizedBox(height: 6),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.warning,
-                  side: const BorderSide(color: AppColors.warning, width: 2),
-                ),
-                onPressed: useFlagged,
-                icon: const Icon(Icons.flag_outlined),
-                label: Text(l10n.useFlagged),
-              ),
-            ],
+          ] else ...[
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.good),
+              onPressed: () => controller.accept(attempt.id),
+              icon: const Icon(Icons.check_rounded),
+              label: Text(l10n.acceptRecording),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => controller.recordAgain(attempt.id),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(l10n.recordAgain),
+            ),
           ],
-        ),
+          if (mayFlag) ...[
+            const SizedBox(height: 12),
+            Text(l10n.useFlaggedHint('$maxAttempts'), style: theme.textTheme.bodySmall),
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.warning,
+                side: const BorderSide(color: AppColors.warning, width: 2),
+              ),
+              onPressed: useFlagged,
+              icon: const Icon(Icons.flag_rounded),
+              label: Text(l10n.useFlagged),
+            ),
+          ],
+        ],
       ),
+    );
+  }
+}
+
+/// The recording in use: a drawn tick, how many attempts were kept and set aside.
+class _SavedCard extends StatelessWidget {
+  const _SavedCard({required this.attempt, required this.attempts, required this.onAgain});
+
+  final AudioAttemptRow attempt;
+  final List<AudioAttemptRow> attempts;
+  final VoidCallback onAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final flagged = attempt.status == AttemptStatus.acceptedFlagged;
+    final rejected = attempts.where((a) => a.status == AttemptStatus.rejected).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: flagged ? AppColors.warningSoft : AppColors.goodSoft,
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            border: Border.all(color: flagged ? AppColors.warning : AppColors.good, width: 2),
+          ),
+          child: Column(
+            children: [
+              DrawTick(size: 72, color: flagged ? AppColors.warning : AppColors.good),
+              const SizedBox(height: 10),
+              Text(l10n.coughSavedTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: 4),
+              Text(
+                flagged ? l10n.coughAcceptedFlagged(_flagReasonText(l10n, attempt.statusReason)) : l10n.coughAccepted,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: flagged ? AppColors.warning : AppColors.good,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(l10n.coughSavedCounts('${attempts.length}', '$rejected'), textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
+              Text(attempt.fileName, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _PlayButton(fileName: attempt.fileName),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: onAgain, icon: const Icon(Icons.mic_rounded), label: Text(l10n.recordAgain)),
+      ],
     );
   }
 }

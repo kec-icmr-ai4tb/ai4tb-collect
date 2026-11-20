@@ -17,6 +17,12 @@ The style reference [reference/seated_person_style_reference.png](reference/seat
 - A test fails if the SVG files don't match the source, contain text, or load anything from outside the app.
 - The app's list of pictures, with the movement of each layer, is in [lib/core/ui/illustrations.dart](../../lib/core/ui/illustrations.dart).
 
+## Pictures (19, in 35 layer files)
+
+- People and scenes (13): cough guide 1–4, results too loud / too quiet / noisy, quiet-room sample, X-ray pick file and photograph the film, finish (write the study ID), Home start scene, setup welcome.
+- Empty states (4): no unfinished visits, no records, no lab results pending, nothing to export.
+- Permissions (2): microphone off, camera off.
+
 ## Searched first (2026-11-18), not used
 
 | Source | Licence | Why not used |

@@ -2,10 +2,13 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/auth/auto_lock.dart';
 import '../../core/context/app_context.dart';
 import '../../core/db/app_database.dart';
 import '../../core/db/db_providers.dart';
@@ -13,6 +16,8 @@ import '../../core/db/test_data_cleaner.dart';
 import '../../core/db/xray_repository.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/i18n/app_localizations.dart';
+import '../../core/ui/empty_state.dart';
+import '../../core/ui/illustrations.dart';
 import '../../core/storage/media_dirs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/message_banner.dart';
@@ -64,6 +69,9 @@ class _XraySectionState extends ConsumerState<XraySection> {
   bool _copying = false;
   String? _error;
 
+  /// The phone refused the camera to this app; it must be allowed in the phone's settings.
+  bool _cameraBlocked = false;
+
   Question? get _sourceQuestion => widget.state.form.questionWithRole(QuestionRoles.xraySource);
 
   String? get _source => switch (_sourceQuestion) {
@@ -72,11 +80,14 @@ class _XraySectionState extends ConsumerState<XraySection> {
   };
 
   Future<void> _attach(Future<PickedFile?> Function() pick) async {
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _cameraBlocked = false;
+    });
     final source = _source;
     if (source == null) return;
     try {
-      final picked = await pick();
+      final picked = await withoutAutoLock(ref, 'xray_picker', pick);
       if (picked == null || !mounted) return;
       setState(() => _copying = true);
       final importer = XrayImporter(ref.read(xrayRepositoryProvider), await ref.read(mediaDirsProvider.future));
@@ -91,6 +102,8 @@ class _XraySectionState extends ConsumerState<XraySection> {
         operatorId: appContext.operatorId,
         audit: auditStampFor(visit, appContext, ref.read(amendReasonProvider(visit.id))),
       );
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => e.code == 'camera_access_denied' ? _cameraBlocked = true : _error = e.message ?? e.code);
     } catch (e) {
       if (mounted) setState(() => _error = e is XrayCopyException ? e.message : '$e');
     } finally {
@@ -119,6 +132,17 @@ class _XraySectionState extends ConsumerState<XraySection> {
             actionLabel: l10n.dismiss,
             onTap: () => setState(() => _error = null),
           ),
+        if (_cameraBlocked)
+          EmptyState(
+            picture: Illustrations.cameraOff,
+            message: l10n.cameraBlocked,
+            action: l10n.permissionOpenSettings,
+            actionIcon: Icons.settings_rounded,
+            onAction: () async {
+              setState(() => _cameraBlocked = false);
+              await openAppSettings();
+            },
+          ),
         if (source == null)
           InfoBox(children: [Text(l10n.xrayChooseSourceFirst, style: theme.textTheme.bodyMedium)])
         else if (_copying) ...[
@@ -126,6 +150,8 @@ class _XraySectionState extends ConsumerState<XraySection> {
           const SizedBox(height: 8),
           Text(l10n.xrayCopying, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
         ] else if (isPhoto) ...[
+          IllustrationCard(child: IllustrationView(Illustrations.xrayPhoto, semanticLabel: l10n.picXrayPhoto)),
+          const SizedBox(height: 12),
           InfoBox(
             children: [
               Text(l10n.xrayTipsTitle, style: theme.textTheme.titleMedium),
@@ -147,12 +173,15 @@ class _XraySectionState extends ConsumerState<XraySection> {
             icon: const Icon(Icons.photo_library_outlined),
             label: Text(l10n.xrayChoosePhoto),
           ),
-        ] else
+        ] else ...[
+          IllustrationCard(child: IllustrationView(Illustrations.xrayFile, semanticLabel: l10n.picXrayFile)),
+          const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: () => _attach(picker.chooseFile),
-            icon: const Icon(Icons.upload_file),
+            icon: const Icon(Icons.upload_file_rounded),
             label: Text(l10n.xrayChooseFile),
           ),
+        ],
         const SizedBox(height: 16),
         for (final f in files)
           _XrayCard(key: ValueKey(f.id), file: f, visit: widget.state.visit, sourceQuestion: _sourceQuestion),
@@ -224,7 +253,18 @@ class _XrayCard extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               if (kept)
-                Text(l10n.xrayCopiedOk, style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.good, fontWeight: FontWeight.w700))
+                Row(
+                  children: [
+                    const Icon(Icons.verified_user_rounded, color: AppColors.good, size: 26),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        l10n.xrayCopiedOk,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.good, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                )
               else
                 Text(
                   l10n.xraySetAsideLabel(_reasonText(l10n, file.statusReason)),

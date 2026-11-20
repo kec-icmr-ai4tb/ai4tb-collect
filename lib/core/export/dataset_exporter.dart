@@ -249,6 +249,7 @@ class DatasetExporter {
   static String _two(int n) => n.toString().padLeft(2, '0');
 
   Future<ExportResult> export({required bool test, required bool includeXray, required AppContext context}) async {
+    AuditStamp.of(context, null).requireAdmin('export the dataset');
     final now = _clock();
     final items = await _items(test);
     if (items.isEmpty) throw const NothingToExport();
@@ -343,6 +344,16 @@ class DatasetExporter {
             sizeBytes: zipped.size,
             sha256: zipped.sha,
             problems: Value(problems.isEmpty ? null : jsonEncode([for (final pr in problems) pr.toJson()])),
+          ),
+        );
+        await AuditRepository(_db).add(
+          AuditStamp.of(context, null).entry(
+            at: now,
+            action: AuditActions.exportCreated,
+            isTest: false,
+            target: zipName,
+            newValue: '${items.length}',
+            note: test ? 'test' : null,
           ),
         );
       });

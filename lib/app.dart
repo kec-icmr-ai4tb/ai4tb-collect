@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/auth/auth_controller.dart';
+import 'core/auth/roles.dart';
+import 'core/db/app_database.dart';
 import 'core/i18n/app_localizations.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core/theme/app_theme.dart';
@@ -13,14 +16,26 @@ import 'features/home/home_screen.dart';
 import 'features/labs/lab_entry_screen.dart';
 import 'features/labs/labs_screen.dart';
 import 'features/labs/participant_labs_screen.dart';
+import 'features/login/auth_gate.dart';
 import 'features/records/amend_screen.dart';
 import 'features/records/record_screen.dart';
 import 'features/records/records_screen.dart';
+import 'features/settings/activity_screen.dart';
+import 'features/settings/person_screens.dart';
+import 'features/settings/settings_screen.dart';
 import 'features/visit/unfinished_screen.dart';
 import 'features/visit/visit_screen.dart';
 
+/// Routes only the admin may open; anyone else is sent back to Home.
+const _adminOnly = ['/export', '/settings', '/activity', '/dev'];
+
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
+    redirect: (context, state) {
+      final path = state.uri.path;
+      final admin = ref.read(signedInWorkerProvider)?.role == WorkerRoles.admin;
+      return !admin && _adminOnly.any(path.startsWith) ? '/' : null;
+    },
     routes: [
       GoRoute(
         path: '/',
@@ -83,6 +98,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(path: 'export', builder: (context, state) => const ExportScreen()),
+          GoRoute(path: 'activity', builder: (context, state) => const ActivityScreen()),
+          GoRoute(
+            path: 'settings',
+            builder: (context, state) => const SettingsScreen(),
+            routes: [
+              GoRoute(path: 'add-person', builder: (context, state) => const AddPersonScreen()),
+              GoRoute(
+                path: 'pin',
+                builder: (context, state) {
+                  final (:worker, :own) = state.extra! as ({WorkerRow worker, bool own});
+                  return SetPinScreen(worker: worker, own: own);
+                },
+              ),
+              GoRoute(path: 'recovery', builder: (context, state) => const NewRecoveryCodeScreen()),
+            ],
+          ),
           GoRoute(
             path: 'dev',
             builder: (context, state) => const DevToolsScreen(),
@@ -114,6 +145,7 @@ class Ai4tbApp extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => AuthGate(child: child ?? const SizedBox.shrink()),
       debugShowCheckedModeBanner: false,
     );
   }

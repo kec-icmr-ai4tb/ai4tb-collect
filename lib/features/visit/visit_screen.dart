@@ -9,6 +9,7 @@ import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/message_banner.dart';
+import '../../core/ui/motion.dart';
 import '../cough/cough_step_controller.dart';
 import '../cough/widgets/cough_step_section.dart';
 import '../xray/xray_section.dart';
@@ -53,15 +54,12 @@ class _VisitView extends ConsumerStatefulWidget {
 }
 
 class _VisitViewState extends ConsumerState<_VisitView> {
-  final _scroll = ScrollController();
+  /// The missing question to show after a tap on the greyed-out Next, and a counter that
+  /// replays the glow on every tap.
+  String? _glowKey;
+  int _glows = 0;
 
   VisitController get _controller => ref.read(visitControllerProvider(widget.visitId).notifier);
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   Future<void> _exit() async {
     if (_recording) return;
@@ -177,8 +175,17 @@ class _VisitViewState extends ConsumerState<_VisitView> {
     );
   }
 
-  void _scrollToTop() {
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+  /// A new step starts at the top by itself (it is a new list); only the glow is reset.
+  void _scrollToTop() => setState(() => _glowKey = null);
+
+  void _showMissing() {
+    final status = widget.state.status;
+    final first = [...status.invalid, ...status.missing].firstOrNull;
+    if (first == null) return;
+    setState(() {
+      _glowKey = first.key;
+      _glows++;
+    });
   }
 
   @override
@@ -189,20 +196,31 @@ class _VisitViewState extends ConsumerState<_VisitView> {
     final visible = s.visibility;
     final busy = step.kind == StepKind.cough && ref.watch(coughStepProvider(widget.visitId).select((c) => c.busy));
 
+    // Every question is built; follow-up questions open and close under their parent.
     final questions = [
-      for (final q in step.questions)
-        if (visible[q.key] == true)
-          Padding(
-            key: ValueKey(q.key),
-            padding: const EdgeInsets.only(bottom: 28),
-            child: QuestionTile(
-              question: q,
-              value: s.values[q.key],
-              logic: s.logic,
-              invalid: s.invalid.contains(q.key),
-              onAnswer: _controller.answer,
+      for (final (i, q) in step.questions.indexed)
+        Reveal(
+          key: ValueKey('reveal_${q.key}'),
+          visible: visible[q.key] == true,
+          child: Rise(
+            index: i,
+            child: Padding(
+              key: ValueKey(q.key),
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Glow(
+                trigger: _glowKey == q.key ? _glows : null,
+                child: QuestionTile(
+                  question: q,
+                  value: s.values[q.key],
+                  logic: s.logic,
+                  invalid: s.invalid.contains(q.key),
+                  onAnswer: _controller.answer,
+                  checklist: step.kind == StepKind.cough && q.type == QuestionType.yesNo,
+                ),
+              ),
             ),
           ),
+        ),
     ];
 
     final List<Widget> content = s.completed
@@ -213,9 +231,7 @@ class _VisitViewState extends ConsumerState<_VisitView> {
               ...questions,
             ],
             StepKind.cough => [
-              const CoughPrepareCard(),
-              ...questions,
-              CoughStepSection(visitId: widget.visitId, state: s, beforeRecord: _controller.flush),
+              CoughStepSection(visitId: widget.visitId, state: s, checklist: questions, beforeRecord: _controller.flush),
             ],
             StepKind.xray => [...questions, if (s.xrayFileNeeded) XraySection(state: s)],
             StepKind.review => [ReviewView(state: s, onEdit: _edit)],
@@ -234,7 +250,7 @@ class _VisitViewState extends ConsumerState<_VisitView> {
           child: TextButton.icon(
             onPressed: busy ? null : _exit,
             style: TextButton.styleFrom(foregroundColor: Colors.white),
-            icon: const Icon(Icons.save),
+            icon: const Icon(Icons.save_rounded),
             label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.saveAndExit)),
           ),
         ),
@@ -252,11 +268,15 @@ class _VisitViewState extends ConsumerState<_VisitView> {
                 ),
               ),
             Expanded(
-              child: ListView(
-                key: ValueKey('step-${s.step}-${s.completed}'),
-                controller: _scroll,
-                padding: const EdgeInsets.all(AppSizes.gutter),
-                children: content,
+              child: ClipRect(
+                child: PageSlide(
+                  index: s.completed ? s.form.steps.length : s.step,
+                  child: ListView(
+                    key: ValueKey('step-${s.step}-${s.completed}'),
+                    padding: const EdgeInsets.all(AppSizes.gutter),
+                    children: content,
+                  ),
+                ),
               ),
             ),
             VisitBottomBar(
@@ -267,6 +287,7 @@ class _VisitViewState extends ConsumerState<_VisitView> {
               onFinish: _finish,
               onEndVisit: _endVisit,
               onHome: _exit,
+              onBlockedNext: _showMissing,
             ),
           ],
         ),

@@ -1,15 +1,17 @@
 {
   "formId": "visit",
-  "version": "1.1.1-draft",
+  "version": "1.2.0-draft",
   "draft": true,
   "notes": "Draft built from APP_BRIEF sections 5-7. Needs clinician review of questions and choices, and native-speaker review of the Tamil, before it is frozen as v1. Temperature unit (°F) and the single socioeconomic question are placeholders to confirm.",
   "steps": [
     {
       "key": "eligibility",
+      "icon": "step_eligibility",
       "title": {"en": "Eligibility & group", "ta": "தகுதி மற்றும் குழு"},
       "questions": [
         {
           "key": "cohort",
+          "icon": "group",
           "type": "single_choice",
           "role": "cohort",
           "required": true,
@@ -23,6 +25,7 @@
         },
         {
           "key": "c_condition",
+          "icon": "breathless",
           "type": "single_choice",
           "required": true,
           "showIf": {"field": "cohort", "equals": "C"},
@@ -38,6 +41,7 @@
         },
         {
           "key": "c_condition_other",
+          "icon": "notes",
           "type": "text",
           "required": true,
           "maxLength": 100,
@@ -46,20 +50,22 @@
         },
         {
           "key": "recruitment_source",
+          "icon": "referral",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Where was the participant recruited?", "ta": "பங்கேற்பாளர் எங்கிருந்து சேர்க்கப்பட்டார்?"},
           "choices": [
-            {"value": "opd", "label": {"en": "Outpatient department (OPD)", "ta": "புறநோயாளிகள் பிரிவு (OPD)"}},
-            {"value": "dtc_referral", "label": {"en": "Referred from DTC", "ta": "மாவட்ட காசநோய் மையத்திலிருந்து (DTC) பரிந்துரை"}},
-            {"value": "ward", "label": {"en": "Ward (inpatient)", "ta": "வார்டு (உள்நோயாளி)"}},
-            {"value": "community_volunteer", "label": {"en": "Community volunteer", "ta": "சமூகத் தன்னார்வலர்"}},
-            {"value": "patient_attendant", "label": {"en": "Patient's attendant", "ta": "நோயாளியின் உதவியாளர்"}},
-            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+            {"value": "opd", "icon": "place_opd", "label": {"en": "Outpatient department (OPD)", "ta": "புறநோயாளிகள் பிரிவு (OPD)"}},
+            {"value": "dtc_referral", "icon": "referral", "label": {"en": "Referred from DTC", "ta": "மாவட்ட காசநோய் மையத்திலிருந்து (DTC) பரிந்துரை"}},
+            {"value": "ward", "icon": "place_ward", "label": {"en": "Ward (inpatient)", "ta": "வார்டு (உள்நோயாளி)"}},
+            {"value": "community_volunteer", "icon": "volunteer", "label": {"en": "Community volunteer", "ta": "சமூகத் தன்னார்வலர்"}},
+            {"value": "patient_attendant", "icon": "attendant", "label": {"en": "Patient's attendant", "ta": "நோயாளியின் உதவியாளர்"}},
+            {"value": "other", "icon": "place_other", "label": {"en": "Other", "ta": "மற்றவை"}}
           ]
         },
         {
           "key": "recruitment_source_other",
+          "icon": "notes",
           "type": "text",
           "required": true,
           "maxLength": 100,
@@ -70,10 +76,12 @@
     },
     {
       "key": "consent",
+      "icon": "step_consent",
       "title": {"en": "Consent", "ta": "ஒப்புதல்"},
       "questions": [
         {
           "key": "consent_written",
+          "icon": "signature",
           "type": "yes_no",
           "role": "consent_obtained",
           "required": true,
@@ -86,6 +94,7 @@
         },
         {
           "key": "consent_serial",
+          "icon": "id_card",
           "type": "text",
           "required": true,
           "maxLength": 30,
@@ -94,6 +103,7 @@
         },
         {
           "key": "consent_given_by",
+          "icon": "signature",
           "type": "single_choice",
           "required": true,
           "showIf": {"field": "consent_written", "equals": "yes"},
@@ -106,6 +116,7 @@
         },
         {
           "key": "consent_audio_storage",
+          "icon": "audio_consent",
           "type": "yes_no",
           "role": "consent_audio",
           "required": true,
@@ -114,6 +125,7 @@
         },
         {
           "key": "consent_future_research",
+          "icon": "research",
           "type": "yes_no",
           "required": true,
           "showIf": {"field": "consent_written", "equals": "yes"},
@@ -123,11 +135,13 @@
     },
     {
       "key": "registration",
+      "icon": "step_participant",
       "role": "registration",
       "title": {"en": "Registration", "ta": "பதிவு"},
       "questions": [
         {
           "key": "hospital_reg_no",
+          "icon": "id_card",
           "type": "text",
           "store": "identifiers",
           "required": true,
@@ -136,6 +150,7 @@
         },
         {
           "key": "nikshay_id",
+          "icon": "id_card",
           "type": "text",
           "store": "identifiers",
           "maxLength": 40,
@@ -143,6 +158,7 @@
         },
         {
           "key": "contact_phone",
+          "icon": "phone",
           "type": "text",
           "store": "identifiers",
           "keyboard": "phone",
@@ -155,10 +171,12 @@
     },
     {
       "key": "demographics",
+      "icon": "step_demographics",
       "title": {"en": "About the participant", "ta": "பங்கேற்பாளர் விவரங்கள்"},
       "questions": [
         {
           "key": "age_years",
+          "icon": "age",
           "type": "number",
           "required": true,
           "decimals": 0,
@@ -171,17 +189,19 @@
         },
         {
           "key": "sex",
+          "icon": "sex",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Sex", "ta": "பாலினம்"},
           "choices": [
-            {"value": "male", "label": {"en": "Male", "ta": "ஆண்"}},
-            {"value": "female", "label": {"en": "Female", "ta": "பெண்"}},
-            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+            {"value": "male", "icon": "male", "label": {"en": "Male", "ta": "ஆண்"}},
+            {"value": "female", "icon": "female", "label": {"en": "Female", "ta": "பெண்"}},
+            {"value": "other", "icon": "other_sex", "label": {"en": "Other", "ta": "மற்றவை"}}
           ]
         },
         {
           "key": "occupation",
+          "icon": "work",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Main occupation", "ta": "முக்கியத் தொழில்"},
@@ -203,6 +223,7 @@
         },
         {
           "key": "occupation_other",
+          "icon": "notes",
           "type": "text",
           "required": true,
           "maxLength": 100,
@@ -211,17 +232,19 @@
         },
         {
           "key": "residence",
+          "icon": "home",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Where does the participant live?", "ta": "பங்கேற்பாளர் வசிக்கும் பகுதி"},
           "choices": [
-            {"value": "urban", "label": {"en": "Urban (town or city)", "ta": "நகர்ப்புறம்"}},
-            {"value": "rural", "label": {"en": "Rural (village)", "ta": "கிராமப்புறம்"}},
-            {"value": "tribal", "label": {"en": "Tribal area", "ta": "பழங்குடியினர் பகுதி"}}
+            {"value": "urban", "icon": "urban", "label": {"en": "Urban (town or city)", "ta": "நகர்ப்புறம்"}},
+            {"value": "rural", "icon": "rural", "label": {"en": "Rural (village)", "ta": "கிராமப்புறம்"}},
+            {"value": "tribal", "icon": "tribal", "label": {"en": "Tribal area", "ta": "பழங்குடியினர் பகுதி"}}
           ]
         },
         {
           "key": "education",
+          "icon": "education",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Highest education", "ta": "அதிகபட்ச கல்வித் தகுதி"},
@@ -238,6 +261,7 @@
         },
         {
           "key": "ses_category",
+          "icon": "money",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Family's economic status", "ta": "குடும்பத்தின் பொருளாதார நிலை"},
@@ -252,10 +276,12 @@
     },
     {
       "key": "vitals",
+      "icon": "step_vitals",
       "title": {"en": "Vitals & body", "ta": "உடல் அளவீடுகள்"},
       "questions": [
         {
           "key": "height_cm",
+          "icon": "height",
           "type": "number",
           "required": true,
           "decimals": 1,
@@ -268,6 +294,7 @@
         },
         {
           "key": "weight_kg",
+          "icon": "weight",
           "type": "number",
           "required": true,
           "decimals": 1,
@@ -280,6 +307,7 @@
         },
         {
           "key": "bmi",
+          "icon": "weight",
           "type": "computed",
           "formula": "bmi",
           "inputs": {"weightKg": "weight_kg", "heightCm": "height_cm"},
@@ -291,6 +319,7 @@
         },
         {
           "key": "temperature_f",
+          "icon": "temperature",
           "type": "number",
           "required": true,
           "decimals": 1,
@@ -303,6 +332,7 @@
         },
         {
           "key": "heart_rate",
+          "icon": "heart_rate",
           "type": "number",
           "required": true,
           "decimals": 0,
@@ -315,6 +345,7 @@
         },
         {
           "key": "respiratory_rate",
+          "icon": "breathing",
           "type": "number",
           "required": true,
           "decimals": 0,
@@ -327,6 +358,7 @@
         },
         {
           "key": "spo2",
+          "icon": "oxygen",
           "type": "number",
           "decimals": 0,
           "min": 50,
@@ -339,11 +371,13 @@
     },
     {
       "key": "symptoms",
+      "icon": "step_symptoms",
       "title": {"en": "Symptoms", "ta": "அறிகுறிகள்"},
       "questions": [
-        {"key": "cough", "type": "yes_no_dk", "required": true, "label": {"en": "Cough", "ta": "இருமல்"}},
+        {"key": "cough", "icon": "cough", "type": "yes_no_dk", "required": true, "label": {"en": "Cough", "ta": "இருமல்"}},
         {
           "key": "cough_days",
+          "icon": "calendar",
           "type": "number",
           "required": true,
           "decimals": 0,
@@ -356,15 +390,17 @@
         },
         {
           "key": "cough_productive",
+          "icon": "cough",
           "type": "yes_no_dk",
           "required": true,
           "showIf": {"field": "cough", "equals": "yes"},
           "label": {"en": "Does the cough bring up phlegm?", "ta": "இருமலுடன் சளி வருகிறதா?"}
         },
-        {"key": "haemoptysis", "type": "yes_no_dk", "required": true, "label": {"en": "Coughing up blood", "ta": "இருமலில் இரத்தம்"}},
-        {"key": "fever", "type": "yes_no_dk", "required": true, "label": {"en": "Fever", "ta": "காய்ச்சல்"}},
+        {"key": "haemoptysis", "icon": "blood", "type": "yes_no_dk", "required": true, "label": {"en": "Coughing up blood", "ta": "இருமலில் இரத்தம்"}},
+        {"key": "fever", "icon": "fever", "type": "yes_no_dk", "required": true, "label": {"en": "Fever", "ta": "காய்ச்சல்"}},
         {
           "key": "fever_days",
+          "icon": "calendar",
           "type": "number",
           "required": true,
           "decimals": 0,
@@ -375,14 +411,15 @@
           "unit": {"en": "days", "ta": "நாட்கள்"},
           "label": {"en": "How many days of fever?", "ta": "எத்தனை நாட்களாகக் காய்ச்சல்?"}
         },
-        {"key": "night_sweats", "type": "yes_no_dk", "required": true, "label": {"en": "Night sweats", "ta": "இரவில் வியர்த்தல்"}},
-        {"key": "weight_loss", "type": "yes_no_dk", "required": true, "label": {"en": "Weight loss without trying", "ta": "காரணமின்றி எடை குறைதல்"}},
-        {"key": "chest_pain", "type": "yes_no_dk", "required": true, "label": {"en": "Chest pain", "ta": "நெஞ்சு வலி"}},
-        {"key": "breathlessness", "type": "yes_no_dk", "required": true, "label": {"en": "Breathlessness", "ta": "மூச்சுத் திணறல்"}},
-        {"key": "fatigue", "type": "yes_no_dk", "required": true, "label": {"en": "Tiredness or weakness", "ta": "சோர்வு அல்லது பலவீனம்"}},
-        {"key": "appetite_loss", "type": "yes_no_dk", "required": true, "label": {"en": "Loss of appetite", "ta": "பசியின்மை"}},
+        {"key": "night_sweats", "icon": "sweat", "type": "yes_no_dk", "required": true, "label": {"en": "Night sweats", "ta": "இரவில் வியர்த்தல்"}},
+        {"key": "weight_loss", "icon": "weight_loss", "type": "yes_no_dk", "required": true, "label": {"en": "Weight loss without trying", "ta": "காரணமின்றி எடை குறைதல்"}},
+        {"key": "chest_pain", "icon": "chest_pain", "type": "yes_no_dk", "required": true, "label": {"en": "Chest pain", "ta": "நெஞ்சு வலி"}},
+        {"key": "breathlessness", "icon": "breathless", "type": "yes_no_dk", "required": true, "label": {"en": "Breathlessness", "ta": "மூச்சுத் திணறல்"}},
+        {"key": "fatigue", "icon": "tired", "type": "yes_no_dk", "required": true, "label": {"en": "Tiredness or weakness", "ta": "சோர்வு அல்லது பலவீனம்"}},
+        {"key": "appetite_loss", "icon": "appetite", "type": "yes_no_dk", "required": true, "label": {"en": "Loss of appetite", "ta": "பசியின்மை"}},
         {
           "key": "other_symptoms",
+          "icon": "notes",
           "type": "text",
           "maxLength": 200,
           "label": {"en": "Other symptoms", "ta": "பிற அறிகுறிகள்"}
@@ -391,21 +428,24 @@
     },
     {
       "key": "risk_factors",
+      "icon": "step_risk",
       "title": {"en": "Risk factors & history", "ta": "ஆபத்துக் காரணிகள் மற்றும் மருத்துவ வரலாறு"},
       "questions": [
         {
           "key": "smoking",
+          "icon": "smoking_current",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Smoking", "ta": "புகைபிடித்தல்"},
           "choices": [
-            {"value": "never", "label": {"en": "Never smoked", "ta": "ஒருபோதும் இல்லை"}},
-            {"value": "former", "label": {"en": "Used to smoke, has stopped", "ta": "முன்பு புகைத்தார், இப்போது இல்லை"}},
-            {"value": "current", "label": {"en": "Smokes now", "ta": "தற்போது புகைக்கிறார்"}}
+            {"value": "never", "icon": "smoking_never", "label": {"en": "Never smoked", "ta": "ஒருபோதும் இல்லை"}},
+            {"value": "former", "icon": "former", "label": {"en": "Used to smoke, has stopped", "ta": "முன்பு புகைத்தார், இப்போது இல்லை"}},
+            {"value": "current", "icon": "smoking_current", "label": {"en": "Smokes now", "ta": "தற்போது புகைக்கிறார்"}}
           ]
         },
         {
           "key": "smoking_type",
+          "icon": "smoking_current",
           "type": "single_choice",
           "required": true,
           "showIf": {"field": "smoking", "in": ["former", "current"]},
@@ -418,18 +458,20 @@
         },
         {
           "key": "alcohol",
+          "icon": "alcohol",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Alcohol", "ta": "மது அருந்துதல்"},
           "choices": [
-            {"value": "never", "label": {"en": "Never", "ta": "ஒருபோதும் இல்லை"}},
-            {"value": "former", "label": {"en": "Used to drink, has stopped", "ta": "முன்பு அருந்தினார், இப்போது இல்லை"}},
-            {"value": "current", "label": {"en": "Drinks now", "ta": "தற்போது அருந்துகிறார்"}}
+            {"value": "never", "icon": "alcohol_never", "label": {"en": "Never", "ta": "ஒருபோதும் இல்லை"}},
+            {"value": "former", "icon": "former", "label": {"en": "Used to drink, has stopped", "ta": "முன்பு அருந்தினார், இப்போது இல்லை"}},
+            {"value": "current", "icon": "alcohol", "label": {"en": "Drinks now", "ta": "தற்போது அருந்துகிறார்"}}
           ]
         },
-        {"key": "diabetes", "type": "yes_no_dk", "required": true, "label": {"en": "Diabetes (sugar)", "ta": "நீரிழிவு (சர்க்கரை நோய்)"}},
+        {"key": "diabetes", "icon": "diabetes", "type": "yes_no_dk", "required": true, "label": {"en": "Diabetes (sugar)", "ta": "நீரிழிவு (சர்க்கரை நோய்)"}},
         {
           "key": "hiv_status",
+          "icon": "hiv",
           "type": "single_choice",
           "required": true,
           "label": {"en": "HIV status", "ta": "HIV நிலை"},
@@ -442,12 +484,14 @@
         },
         {
           "key": "prev_tb_treatment",
+          "icon": "tb_history",
           "type": "yes_no_dk",
           "required": true,
           "label": {"en": "Ever treated for TB before?", "ta": "இதற்கு முன் காசநோய்க்குச் சிகிச்சை பெற்றதுண்டா?"}
         },
         {
           "key": "prev_tb_year",
+          "icon": "calendar",
           "type": "year",
           "min": 1950,
           "showIf": {"field": "prev_tb_treatment", "equals": "yes"},
@@ -455,6 +499,7 @@
         },
         {
           "key": "prev_tb_completed",
+          "icon": "tb_history",
           "type": "yes_no_dk",
           "required": true,
           "showIf": {"field": "prev_tb_treatment", "equals": "yes"},
@@ -462,6 +507,7 @@
         },
         {
           "key": "tb_contact",
+          "icon": "contact",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Close contact with a TB patient?", "ta": "காசநோயாளியுடன் நெருங்கிய தொடர்பு உண்டா?"},
@@ -472,16 +518,18 @@
             {"value": "dont_know", "label": {"en": "Don't know", "ta": "தெரியாது"}}
           ]
         },
-        {"key": "known_copd", "type": "yes_no_dk", "required": true, "label": {"en": "Known COPD", "ta": "ஏற்கனவே கண்டறியப்பட்ட COPD"}},
-        {"key": "known_asthma", "type": "yes_no_dk", "required": true, "label": {"en": "Known asthma", "ta": "ஏற்கனவே கண்டறியப்பட்ட ஆஸ்துமா"}},
+        {"key": "known_copd", "icon": "breathless", "type": "yes_no_dk", "required": true, "label": {"en": "Known COPD", "ta": "ஏற்கனவே கண்டறியப்பட்ட COPD"}},
+        {"key": "known_asthma", "icon": "breathless", "type": "yes_no_dk", "required": true, "label": {"en": "Known asthma", "ta": "ஏற்கனவே கண்டறியப்பட்ட ஆஸ்துமா"}},
         {
           "key": "on_tb_treatment",
+          "icon": "treatment",
           "type": "yes_no_dk",
           "required": true,
           "label": {"en": "Taking TB medicines now?", "ta": "தற்போது காசநோய் மருந்துகள் எடுத்துக்கொள்கிறாரா?"}
         },
         {
           "key": "on_tb_treatment_days",
+          "icon": "calendar",
           "type": "number",
           "required": true,
           "decimals": 0,
@@ -496,6 +544,7 @@
        },
     {
       "key": "cough_recording",
+      "icon": "step_cough",
       "kind": "cough",
       "title": {"en": "Cough recording", "ta": "இருமல் பதிவு"},
       "showIf": {"field": "consent_audio_storage", "equals": "yes"},
@@ -505,31 +554,34 @@
       },
       "settings": {"ambientSeconds": 3, "coughSeconds": 10, "maxAttempts": 3},
       "questions": [
-        {"key": "env_room_quiet", "type": "yes_no", "required": true, "label": {"en": "Is the room quiet?", "ta": "அறை அமைதியாக உள்ளதா?"}},
+        {"key": "env_room_quiet", "icon": "quiet", "type": "yes_no", "required": true, "label": {"en": "Is the room quiet?", "ta": "அறை அமைதியாக உள்ளதா?"}},
         {
           "key": "env_fan_off",
+          "icon": "fan_off",
           "type": "yes_no",
           "required": true,
           "label": {"en": "Fan / AC switched off (or none in the room)?", "ta": "மின்விசிறி / AC அணைக்கப்பட்டுள்ளதா (அல்லது அறையில் இல்லையா)?"}
         },
-        {"key": "env_mask_removed", "type": "yes_no", "required": true, "label": {"en": "Mask removed?", "ta": "முகக்கவசம் அகற்றப்பட்டதா?"}},
-        {"key": "env_no_talking", "type": "yes_no", "required": true, "label": {"en": "No one talking nearby?", "ta": "அருகில் யாரும் பேசவில்லையா?"}},
+        {"key": "env_mask_removed", "icon": "mask_off", "type": "yes_no", "required": true, "label": {"en": "Mask removed?", "ta": "முகக்கவசம் அகற்றப்பட்டதா?"}},
+        {"key": "env_no_talking", "icon": "no_talking", "type": "yes_no", "required": true, "label": {"en": "No one talking nearby?", "ta": "அருகில் யாரும் பேசவில்லையா?"}},
         {
           "key": "env_location",
+          "icon": "location",
           "type": "single_choice",
           "required": true,
           "label": {"en": "Where is the recording being made?", "ta": "பதிவு எங்கே செய்யப்படுகிறது?"},
           "choices": [
-            {"value": "opd_room", "label": {"en": "OPD room", "ta": "OPD அறை"}},
-            {"value": "ward", "label": {"en": "Ward", "ta": "வார்டு"}},
-            {"value": "lab", "label": {"en": "Laboratory", "ta": "ஆய்வகம்"}},
-            {"value": "home", "label": {"en": "Participant's home", "ta": "பங்கேற்பாளரின் வீடு"}},
-            {"value": "outdoor", "label": {"en": "Outdoors", "ta": "வெளிப்புறம்"}},
-            {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+            {"value": "opd_room", "icon": "place_opd", "label": {"en": "OPD room", "ta": "OPD அறை"}},
+            {"value": "ward", "icon": "place_ward", "label": {"en": "Ward", "ta": "வார்டு"}},
+            {"value": "lab", "icon": "place_lab", "label": {"en": "Laboratory", "ta": "ஆய்வகம்"}},
+            {"value": "home", "icon": "place_home", "label": {"en": "Participant's home", "ta": "பங்கேற்பாளரின் வீடு"}},
+            {"value": "outdoor", "icon": "place_outdoor", "label": {"en": "Outdoors", "ta": "வெளிப்புறம்"}},
+            {"value": "other", "icon": "place_other", "label": {"en": "Other", "ta": "மற்றவை"}}
           ]
         },
         {
           "key": "env_location_other",
+          "icon": "notes",
           "type": "text",
           "required": true,
           "maxLength": 100,
@@ -540,11 +592,13 @@
     },
     {
       "key": "xray",
+      "icon": "step_xray",
       "kind": "xray",
       "title": {"en": "Chest X-ray", "ta": "நெஞ்சு எக்ஸ்-ரே"},
       "questions": [
         {
           "key": "xray_available",
+          "icon": "step_xray",
           "type": "single_choice",
           "role": "xray_available",
           "required": true,
@@ -557,6 +611,7 @@
         },
         {
           "key": "xray_source",
+          "icon": "file",
           "type": "single_choice",
           "role": "xray_source",
           "required": true,
@@ -564,13 +619,14 @@
           "label": {"en": "What will you attach?", "ta": "எதை இணைக்கப் போகிறீர்கள்?"},
           "hint": {"en": "Best first: the original file from the hospital system.", "ta": "சிறந்தது: மருத்துவமனை அமைப்பிலிருந்து வரும் அசல் கோப்பு."},
           "choices": [
-            {"value": "digital_file", "label": {"en": "Original digital file (DICOM, PNG or JPEG)", "ta": "அசல் டிஜிட்டல் கோப்பு (DICOM, PNG அல்லது JPEG)"}},
-            {"value": "film_photo", "label": {"en": "Photo of the X-ray film on a light box", "ta": "ஒளிப்பெட்டியில் வைத்த எக்ஸ்-ரே படத்தின் புகைப்படம்"}},
-            {"value": "screen_photo", "label": {"en": "Photo of a computer screen", "ta": "கணினித் திரையின் புகைப்படம்"}}
+            {"value": "digital_file", "icon": "file", "label": {"en": "Original digital file (DICOM, PNG or JPEG)", "ta": "அசல் டிஜிட்டல் கோப்பு (DICOM, PNG அல்லது JPEG)"}},
+            {"value": "film_photo", "icon": "camera", "label": {"en": "Photo of the X-ray film on a light box", "ta": "ஒளிப்பெட்டியில் வைத்த எக்ஸ்-ரே படத்தின் புகைப்படம்"}},
+            {"value": "screen_photo", "icon": "screen", "label": {"en": "Photo of a computer screen", "ta": "கணினித் திரையின் புகைப்படம்"}}
           ]
         },
         {
           "key": "xray_date",
+          "icon": "calendar",
           "type": "date",
           "required": true,
           "minDate": "2020-01-01",
@@ -580,6 +636,7 @@
         },
         {
           "key": "xray_view",
+          "icon": "view",
           "type": "single_choice",
           "required": true,
           "showIf": {"field": "xray_available", "equals": "yes"},
@@ -592,6 +649,7 @@
         },
         {
           "key": "xray_place",
+          "icon": "hospital",
           "type": "single_choice",
           "required": true,
           "showIf": {"field": "xray_available", "in": ["yes", "pending"]},
@@ -607,11 +665,13 @@
     },
     {
       "key": "review",
+      "icon": "step_review",
       "kind": "review",
       "title": {"en": "Review", "ta": "சரிபார்ப்பு"}
     },
     {
       "key": "finish",
+      "icon": "step_finish",
       "kind": "finish",
       "title": {"en": "Finish", "ta": "நிறைவு"}
     }

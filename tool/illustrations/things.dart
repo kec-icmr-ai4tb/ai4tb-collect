@@ -316,3 +316,76 @@ String arrow(double length, {bool left = false}) => left
 String dot(String fill) => circle(0, 0, 8, fill);
 
 String disc(double r) => '<circle cx="0" cy="0" r="${_n(r)}" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="2"/>';
+
+// ---------------------------------------------------------------- empty states and permissions
+
+/// A clipboard whose four boxes are all ticked, with a pen beside it.
+String clipboardAllDone() {
+  final b = StringBuffer(clipboard());
+  for (var i = 0; i < 4; i++) {
+    final y = 82.0 + i * 18;
+    b.write(line('M22.6 ${_n(y + 6)} L25.6 ${_n(y + 9)} L30 ${_n(y + 3)}', '#1B6E34', 2.2));
+  }
+  return b.toString();
+}
+
+/// An open, empty folder with a magnifying glass in front.
+String emptyFolder() =>
+    path('M10 30 C10 24 14 20 20 20 L62 20 L74 32 L150 32 C156 32 160 36 160 42 L160 120 L10 120 Z', '#D9A441') +
+    rect(18, 38, 134, 70, '#FFFFFF', r: 4) +
+    rect(26, 48, 70, 5, '#DCE5EE', r: 2.5) +
+    path('M4 56 C4 50 8 46 14 46 L168 46 C174 46 176 50 175 56 L166 124 C165 128 162 130 158 130 L14 130 C10 130 7 128 7 124 Z', '#F0C05A') +
+    path('M7 110 L175 110 L172 124 C171 128 168 130 164 130 L14 130 C10 130 7 128 7 124 Z', '#D9A441') +
+    g(
+      '<circle cx="0" cy="0" r="24" fill="#EAF2FA" fill-opacity="0.7" stroke="#4A5868" stroke-width="7"/>'
+      '${line('M17 17 L40 40', '#4A5868', 10)}',
+      x: 130,
+      y: 78,
+    );
+
+/// A rack of three test tubes.
+String tubeRack() {
+  final b = StringBuffer();
+  for (var i = 0; i < 3; i++) {
+    final x = 22.0 + i * 40;
+    b
+      ..write(rect(x, 0, 22, 96, '#F6F9FC', r: 11))
+      ..write('<rect x="${_n(x)}" y="0" width="22" height="96" rx="11" fill="none" stroke="#9FB3C8" stroke-width="3"/>')
+      ..write(path('M${_n(x + 1.5)} 56 H${_n(x + 20.5)} V85 A9.5 9.5 0 0 1 ${_n(x + 1.5)} 85 Z', ['#E7B7C4', '#F2D9B8', '#C8D9C4'][i]))
+      ..write(rect(x - 3, -6, 28, 10, ['#B3261E', '#0B4F8A', '#1B6E34'][i], r: 3));
+  }
+  b
+    ..write(rect(0, 40, 150, 12, '#8D9BAA', r: 4))
+    ..write(rect(0, 100, 150, 14, '#6F7D8C', r: 4))
+    ..write(rect(6, 52, 8, 48, '#8D9BAA'))
+    ..write(rect(136, 52, 8, 48, '#8D9BAA'));
+  return b.toString();
+}
+
+/// An empty cardboard box with its flaps open.
+String emptyBox() =>
+    path('M0 40 L60 20 L150 30 L90 52 Z', '#E2B47A') +
+    path('M0 40 L90 52 L90 132 L0 116 Z', '#C98F55') +
+    path('M90 52 L150 30 L150 112 L90 132 Z', '#B27A43') +
+    path('M10 44 L60 26 L140 34 L90 48 Z', '#8E5E2E', opacity: 0.55) +
+    path('M0 40 L-22 18 L40 -2 L60 20 Z', '#E2B47A') +
+    path('M150 30 L172 6 L112 -6 L60 20 Z', '#D6A56B') +
+    path('M90 52 L72 82 L-12 66 L0 40 Z', '#D6A56B') +
+    rect(30, 84, 36, 8, '#A87440', r: 2);
+
+/// A big microphone with a red slash: the app may not use the microphone.
+String micOff() =>
+    rect(-22, -58, 44, 84, '#4A5868', r: 22) +
+    rect(-14, -48, 28, 64, '#6E9FD0', r: 14) +
+    line('M-36 0 C-36 30 36 30 36 0 M0 30 V52 M-22 54 H22', '#4A5868', 7) +
+    line('M-52 -62 L52 54', '#B3261E', 9);
+
+/// A camera with a red slash: the app may not use the camera.
+String cameraOff() =>
+    rect(-62, -34, 124, 82, '#4A5868', r: 14) +
+    rect(-26, -48, 52, 18, '#4A5868', r: 6) +
+    circle(0, 8, 28, '#2B3442') +
+    circle(0, 8, 19, '#6E9FD0') +
+    circle(-6, 2, 6, '#D6E8F8') +
+    circle(42, -20, 5, '#F4D27A') +
+    line('M-70 -54 L70 66', '#B3261E', 9);
