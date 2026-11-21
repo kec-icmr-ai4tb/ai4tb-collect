@@ -85,6 +85,19 @@ class ExportResult {
   final int audioWithheld;
 }
 
+/// manifest.csv as it would be exported now, for viewing on the phone.
+class DatasetTable {
+  const DatasetTable({required this.columns, required this.rows, required this.unfinished});
+
+  final List<String> columns;
+
+  /// One map per participant, keyed by column name (null = empty cell).
+  final List<Map<String, String?>> rows;
+
+  /// Visits not finished yet (not in the table).
+  final int unfinished;
+}
+
 /// One row of data_dictionary.csv.
 class DictionaryEntry {
   const DictionaryEntry({
@@ -126,7 +139,12 @@ const _participantColumns = <_AppColumn>[
   ('site_code', 'Site code', 'text', ''),
   ('is_test', 'Practice (test) data, not real participants', 'yes/no', _yesNo),
   ('excluded', 'Excluded from the dataset by the study team (data kept and exported, marked)', 'yes/no', _yesNo),
-  ('excluded_reason', 'Why the participant was excluded', 'code', 'consent_withdrawn | not_eligible | duplicate | data_problem | other'),
+  (
+    'excluded_reason',
+    'Why the participant was excluded',
+    'code',
+    'consent_withdrawn | not_eligible | duplicate | data_problem | other',
+  ),
   ('excluded_at', 'When the participant was excluded (UTC)', 'datetime', ''),
   ('visit_id', 'Internal visit ID (UUID)', 'text', ''),
   ('visit_form_version', 'Version of the visit form when the visit was started', 'text', ''),
@@ -155,14 +173,24 @@ const _mediaColumns = <_AppColumn>[
   ('recordings_total', 'All recordings for the visit, including ones set aside (all are in cough/)', 'integer', ''),
   ('xray_files_included', 'X-ray files in this export, inside participants/<study_id>/xray/', 'integer', ''),
   ('xray_file_names', 'X-ray file names, separated by "; "', 'text', ''),
-  ('xray_may_contain_identifiers', 'X-ray files may show the patient\'s name (DICOM tags or the image)', 'yes/no', _yesNo),
+  (
+    'xray_may_contain_identifiers',
+    'X-ray files may show the patient\'s name (DICOM tags or the image)',
+    'yes/no',
+    _yesNo,
+  ),
   ('lab_tests_count', 'Lab tests entered (not counting ones set aside); details in lab_results.csv', 'integer', ''),
   ('lab_status', 'pending until the final classification is entered', 'code', 'pending | classified'),
   ('lab_form_version', 'Version of the lab form used for the final classification', 'text', ''),
 ];
 
 const _endColumns = <_AppColumn>[
-  ('amendments_count', 'Answers changed after the visit was finished (see change_history in visit.json)', 'integer', ''),
+  (
+    'amendments_count',
+    'Answers changed after the visit was finished (see change_history in visit.json)',
+    'integer',
+    '',
+  ),
 ];
 
 const _labColumns = <_AppColumn>[
@@ -217,28 +245,43 @@ class DatasetExporter {
 
   /// Participants with a finished visit (the latest finished one), by serial number.
   Future<List<(ParticipantRow, VisitRow)>> _items(bool test) async {
-    final visits = await (_db.select(_db.visits)
-          ..where((t) => t.status.equals(VisitStatus.completed) & t.isTest.equals(test) & t.studyId.isNotNull())
-          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
-        .get();
+    final visits =
+        await (_db.select(_db.visits)
+              ..where((t) => t.status.equals(VisitStatus.completed) & t.isTest.equals(test) & t.studyId.isNotNull())
+              ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+            .get();
     final latest = {for (final v in visits) v.studyId!: v};
     if (latest.isEmpty) return const [];
-    final participants = await (_db.select(_db.participants)
-          ..where((t) => t.studyId.isIn(latest.keys))
-          ..orderBy([(t) => OrderingTerm.asc(t.serial)]))
-        .get();
+    final participants =
+        await (_db.select(_db.participants)
+              ..where((t) => t.studyId.isIn(latest.keys))
+              ..orderBy([(t) => OrderingTerm.asc(t.serial)]))
+            .get();
     return [for (final pr in participants) (pr, latest[pr.studyId]!)];
   }
 
   Future<ExportPreview> preview({required bool test}) async {
     final items = await _items(test);
-    final unfinished = await (_db.select(_db.visits)
-          ..where((t) => t.status.equals(VisitStatus.inProgress) & t.isTest.equals(test)))
-        .get();
+    final unfinished = await (_db.select(
+      _db.visits,
+    )..where((t) => t.status.equals(VisitStatus.inProgress) & t.isTest.equals(test))).get();
     return ExportPreview(
       participants: items.length,
       excluded: items.where((i) => i.$1.excluded).length,
       unfinished: unfinished.length,
+    );
+  }
+
+  /// The manifest rows an export would contain now (X-rays counted as included). No files are written.
+  Future<DatasetTable> table({required bool test}) async {
+    final built = await _build(await _items(test), includeXray: true, manifestOnly: true);
+    return DatasetTable(
+      columns: built.manifestHeader,
+      rows: [
+        for (final row in built.manifestRows)
+          {for (var i = 0; i < built.manifestHeader.length; i++) built.manifestHeader[i]: row[i]},
+      ],
+      unfinished: (await preview(test: test)).unfinished,
     );
   }
 
@@ -330,22 +373,24 @@ class DatasetExporter {
         await (_db.update(_db.participants)..where((t) => t.studyId.isIn([for (final i in items) i.$1.studyId]))).write(
           ParticipantsCompanion(exportedAt: Value(now.toUtc())),
         );
-        await _db.into(_db.exports).insert(
-          ExportsCompanion.insert(
-            id: const Uuid().v4(),
-            fileName: zipName,
-            createdAt: now.toUtc(),
-            createdBy: context.operatorId,
-            deviceId: context.deviceId,
-            appVersion: context.appVersion,
-            isTest: test,
-            participantCount: items.length,
-            includesXray: includeXray,
-            sizeBytes: zipped.size,
-            sha256: zipped.sha,
-            problems: Value(problems.isEmpty ? null : jsonEncode([for (final pr in problems) pr.toJson()])),
-          ),
-        );
+        await _db
+            .into(_db.exports)
+            .insert(
+              ExportsCompanion.insert(
+                id: const Uuid().v4(),
+                fileName: zipName,
+                createdAt: now.toUtc(),
+                createdBy: context.operatorId,
+                deviceId: context.deviceId,
+                appVersion: context.appVersion,
+                isTest: test,
+                participantCount: items.length,
+                includesXray: includeXray,
+                sizeBytes: zipped.size,
+                sha256: zipped.sha,
+                problems: Value(problems.isEmpty ? null : jsonEncode([for (final pr in problems) pr.toJson()])),
+              ),
+            );
         await AuditRepository(_db).add(
           AuditStamp.of(context, null).entry(
             at: now,
@@ -374,7 +419,11 @@ class DatasetExporter {
     }
   }
 
-  Future<_Built> _build(List<(ParticipantRow, VisitRow)> items, {required bool includeXray}) async {
+  Future<_Built> _build(
+    List<(ParticipantRow, VisitRow)> items, {
+    required bool includeXray,
+    bool manifestOnly = false,
+  }) async {
     final visitLogic = FormLogic(_visitForm);
     final labLogic = FormLogic(_labForm);
     final visitQuestions = _visitQuestions;
@@ -413,13 +462,13 @@ class DatasetExporter {
         return v == null || v.isEmpty ? AnswerCodes.notAnswered : v;
       }
 
-      final audioOk = consentAudio != null &&
-          visible[consentAudio.key] == true &&
-          values[consentAudio.key] == AnswerCodes.yes;
-      final attempts = await (_db.select(_db.audioAttempts)
-            ..where((t) => t.visitId.equals(visit.id))
-            ..orderBy([(t) => OrderingTerm.asc(t.recordedAt)]))
-          .get();
+      final audioOk =
+          consentAudio != null && visible[consentAudio.key] == true && values[consentAudio.key] == AnswerCodes.yes;
+      final attempts =
+          await (_db.select(_db.audioAttempts)
+                ..where((t) => t.visitId.equals(visit.id))
+                ..orderBy([(t) => OrderingTerm.asc(t.recordedAt)]))
+              .get();
       if (!audioOk && attempts.isNotEmpty) audioWithheld++;
       final recordings = audioOk ? attempts : const <AudioAttemptRow>[];
       for (final a in recordings) {
@@ -433,29 +482,38 @@ class DatasetExporter {
           : recordings.where((a) => a.id == cough.ambientAttemptId).firstOrNull ??
                 recordings.where((a) => a.type == AttemptType.ambient).lastOrNull;
 
-      final xrays = await (_db.select(_db.xrayFiles)
-            ..where((t) => t.visitId.equals(visit.id))
-            ..orderBy([(t) => OrderingTerm.asc(t.fileNumber)]))
-          .get();
-      final shippedXrays = includeXray ? [for (final x in xrays) if (x.status == XrayStatus.kept) x] : const <XrayFileRow>[];
+      final xrays =
+          await (_db.select(_db.xrayFiles)
+                ..where((t) => t.visitId.equals(visit.id))
+                ..orderBy([(t) => OrderingTerm.asc(t.fileNumber)]))
+              .get();
+      final shippedXrays = includeXray
+          ? [
+              for (final x in xrays)
+                if (x.status == XrayStatus.kept) x,
+            ]
+          : const <XrayFileRow>[];
       for (final x in shippedXrays) {
         media.add(_Media(p.join(_dirs.xray.path, x.fileName), '$dir/xray/${x.fileName}', x.sha256));
       }
 
-      final labs = await (_db.select(_db.labResults)
-            ..where((t) => t.studyId.equals(id))
-            ..orderBy([(t) => OrderingTerm.asc(t.testNumber)]))
-          .get();
-      final classification =
-          await (_db.select(_db.finalClassifications)..where((t) => t.studyId.equals(id))).getSingleOrNull();
+      final labs =
+          await (_db.select(_db.labResults)
+                ..where((t) => t.studyId.equals(id))
+                ..orderBy([(t) => OrderingTerm.asc(t.testNumber)]))
+              .get();
+      final classification = await (_db.select(
+        _db.finalClassifications,
+      )..where((t) => t.studyId.equals(id))).getSingleOrNull();
       final classValues = classification == null ? null : decodeAnswers(classification.answers);
       final classVisible = classValues == null ? null : labLogic.visibility(classValues);
       if (classification == null) labPending++;
 
-      final history = await (_db.select(_db.auditLog)
-            ..where((t) => t.studyId.equals(id) | t.visitId.equals(visit.id))
-            ..orderBy([(t) => OrderingTerm.asc(t.at)]))
-          .get();
+      final history =
+          await (_db.select(_db.auditLog)
+                ..where((t) => t.studyId.equals(id) | t.visitId.equals(visit.id))
+                ..orderBy([(t) => OrderingTerm.asc(t.at)]))
+              .get();
       final amendments = history
           .where((a) => a.action == AuditActions.answerAmended || a.action == AuditActions.identifierAmended)
           .length;
@@ -499,7 +557,9 @@ class DatasetExporter {
         for (final q in followUp)
           classValues == null
               ? null
-              : (classVisible![q.key] == true ? (classValues[q.key] ?? AnswerCodes.notAnswered) : AnswerCodes.notApplicable),
+              : (classVisible![q.key] == true
+                    ? (classValues[q.key] ?? AnswerCodes.notAnswered)
+                    : AnswerCodes.notApplicable),
         '$amendments',
       ]);
 
@@ -520,8 +580,11 @@ class DatasetExporter {
             shown[q.key] == true ? (v[q.key] ?? AnswerCodes.notAnswered) : AnswerCodes.notApplicable,
         ]);
       }
+      if (manifestOnly) continue;
 
-      final consent = await (_db.select(_db.consentRecords)..where((t) => t.visitId.equals(visit.id))).getSingleOrNull();
+      final consent = await (_db.select(
+        _db.consentRecords,
+      )..where((t) => t.visitId.equals(visit.id))).getSingleOrNull();
       texts['$dir/${ExportFiles.visitJson}'] = _json({
         'study_id': id,
         'participant': {
@@ -554,7 +617,11 @@ class DatasetExporter {
         },
         'consent_record': consent == null
             ? null
-            : {'form_version': consent.formVersion, 'recorded_by': consent.recordedBy, 'recorded_at': _t(consent.recordedAt)},
+            : {
+                'form_version': consent.formVersion,
+                'recorded_by': consent.recordedBy,
+                'recorded_at': _t(consent.recordedAt),
+              },
         'values': {for (final q in visitQuestions) q.key: exported(q)},
         'answers': [
           for (final a in answerRows)
@@ -629,10 +696,19 @@ class DatasetExporter {
       });
     }
 
-    texts[ExportFiles.manifest] = csvDocument(manifestHeader, manifestRows);
-    texts[ExportFiles.labResults] = csvDocument(labHeader, labRows);
-    texts[ExportFiles.dictionary] = csvDocument(DictionaryEntry.header, [for (final e in dictionary()) e.row]);
-    return _Built(texts: texts, media: media, audioWithheld: audioWithheld, labPending: labPending);
+    if (!manifestOnly) {
+      texts[ExportFiles.manifest] = csvDocument(manifestHeader, manifestRows);
+      texts[ExportFiles.labResults] = csvDocument(labHeader, labRows);
+      texts[ExportFiles.dictionary] = csvDocument(DictionaryEntry.header, [for (final e in dictionary()) e.row]);
+    }
+    return _Built(
+      texts: texts,
+      media: media,
+      audioWithheld: audioWithheld,
+      labPending: labPending,
+      manifestHeader: manifestHeader,
+      manifestRows: manifestRows,
+    );
   }
 
   /// Every column of manifest.csv and lab_results.csv, described.
@@ -641,7 +717,8 @@ class DatasetExporter {
         DictionaryEntry(file: file, column: c.$1, labelEn: c.$2, type: c.$3, allowed: c.$4);
     DictionaryEntry question(String file, FormDefinition form, Question q, {String extra = ''}) {
       final allowed = switch (q.type) {
-        _ when q.type.isChoice => q.choices.map((c) => c.label == null ? c.value : '${c.value} = ${c.label!.en}').join(' | '),
+        _ when q.type.isChoice =>
+          q.choices.map((c) => c.label == null ? c.value : '${c.value} = ${c.label!.en}').join(' | '),
         QuestionType.number || QuestionType.computed || QuestionType.year => [
           if (q.min != null) 'min ${formatNumber(q.min!)}',
           if (q.max != null) 'max ${formatNumber(q.max!)}',
@@ -739,7 +816,8 @@ class DatasetExporter {
 
   static String _json(Object? value) => '${const JsonEncoder.withIndent('  ').convert(value)}\n';
 
-  static String _readme(String folder) => '''
+  static String _readme(String folder) =>
+      '''
 $folder
 AI4TB-Mobile research dataset export (AI4TB Collect app).
 
@@ -769,9 +847,18 @@ class _Media {
 }
 
 class _Built {
-  const _Built({required this.texts, required this.media, required this.audioWithheld, required this.labPending});
+  const _Built({
+    required this.texts,
+    required this.media,
+    required this.audioWithheld,
+    required this.labPending,
+    required this.manifestHeader,
+    required this.manifestRows,
+  });
 
   final Map<String, String> texts;
+  final List<String> manifestHeader;
+  final List<List<String?>> manifestRows;
   final List<_Media> media;
   final int audioWithheld;
   final int labPending;
@@ -781,8 +868,12 @@ class _Built {
 // arguments (a closure inside the exporter would try to take the database with it).
 Future<Map<String, String?>> _hashInBackground(List<String> paths) => Isolate.run(() => _hashFiles(paths));
 
-Future<({int size, String sha})> _zipInBackground(String staging, String folder, List<(String, String)> media, String zip) =>
-    Isolate.run(() => _writeZip(staging, folder, media, zip));
+Future<({int size, String sha})> _zipInBackground(
+  String staging,
+  String folder,
+  List<(String, String)> media,
+  String zip,
+) => Isolate.run(() => _writeZip(staging, folder, media, zip));
 
 /// SHA-256 of each file, or null where the file is missing.
 Future<Map<String, String?>> _hashFiles(List<String> paths) async {
@@ -796,7 +887,12 @@ Future<Map<String, String?>> _hashFiles(List<String> paths) async {
 
 /// Writes the ZIP (files stored as they are, not compressed) and returns its size and SHA-256.
 /// Written under a temporary name first, so a half-made file never has the final name.
-Future<({int size, String sha})> _writeZip(String stagingDir, String folder, List<(String, String)> media, String zipPath) async {
+Future<({int size, String sha})> _writeZip(
+  String stagingDir,
+  String folder,
+  List<(String, String)> media,
+  String zipPath,
+) async {
   final temp = '$zipPath.part';
   final encoder = ZipFileEncoder()..create(temp, level: ZipFileEncoder.store);
   final staged = Directory(stagingDir).listSync(recursive: true).whereType<File>().toList()

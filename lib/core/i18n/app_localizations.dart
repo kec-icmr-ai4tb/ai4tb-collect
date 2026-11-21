@@ -3756,6 +3756,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The camera is off for this app. Open the phone\'s settings and allow the camera, then try again.'**
   String get cameraBlocked;
+
+  /// No description provided for @homeDataset.
+  ///
+  /// In en, this message translates to:
+  /// **'Dataset'**
+  String get homeDataset;
+
+  /// No description provided for @datasetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dataset'**
+  String get datasetTitle;
+
+  /// No description provided for @datasetTabSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get datasetTabSummary;
+
+  /// No description provided for @datasetTabTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get datasetTabTable;
+
+  /// No description provided for @datasetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished visits, exactly as they will go into the export. Names, phone numbers and hospital numbers are never shown here.'**
+  String get datasetIntro;
+
+  /// No description provided for @datasetEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No finished visits yet. When a visit is finished, it appears here.'**
+  String get datasetEmpty;
+
+  /// No description provided for @datasetUnfinishedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unfinished visit is not counted yet.} other{{count} unfinished visits are not counted yet.}}'**
+  String datasetUnfinishedNote(int count);
+
+  /// No description provided for @datasetExcludedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 excluded participant is not counted in the summary. They stay in the table and the export, marked.} other{{count} excluded participants are not counted in the summary. They stay in the table and the export, marked.}}'**
+  String datasetExcludedNote(int count);
+
+  /// No description provided for @statParticipants.
+  ///
+  /// In en, this message translates to:
+  /// **'Participants'**
+  String get statParticipants;
+
+  /// No description provided for @statCough.
+  ///
+  /// In en, this message translates to:
+  /// **'With a cough recording'**
+  String get statCough;
+
+  /// No description provided for @statXray.
+  ///
+  /// In en, this message translates to:
+  /// **'With a chest X-ray'**
+  String get statXray;
+
+  /// No description provided for @statClassified.
+  ///
+  /// In en, this message translates to:
+  /// **'Final classification done'**
+  String get statClassified;
+
+  /// No description provided for @statOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total} · {percent}%'**
+  String statOfTotal(int total, int percent);
+
+  /// No description provided for @countPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} · {percent}%'**
+  String countPercent(int count, int percent);
+
+  /// No description provided for @datasetComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'What is complete'**
+  String get datasetComplete;
+
+  /// No description provided for @completeCough.
+  ///
+  /// In en, this message translates to:
+  /// **'Cough recording'**
+  String get completeCough;
+
+  /// No description provided for @completeCoughFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 of them was used with a warning (it did not pass the quality check).} other{{count} of them were used with a warning (they did not pass the quality check).}}'**
+  String completeCoughFlagged(int count);
+
+  /// No description provided for @completeNoAudioConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 participant did not agree to storing audio.} other{{count} participants did not agree to storing audio.}}'**
+  String completeNoAudioConsent(int count);
+
+  /// No description provided for @completeXray.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest X-ray file'**
+  String get completeXray;
+
+  /// No description provided for @completeLabTest.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one lab test'**
+  String get completeLabTest;
+
+  /// No description provided for @completeClassified.
+  ///
+  /// In en, this message translates to:
+  /// **'Final classification'**
+  String get completeClassified;
+
+  /// No description provided for @datasetPerWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits finished per week'**
+  String get datasetPerWeek;
+
+  /// No description provided for @datasetPerWeekHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The last 8 weeks. Each column starts on a Monday.'**
+  String get datasetPerWeekHint;
+
+  /// No description provided for @datasetThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get datasetThisWeek;
+
+  /// No description provided for @datasetStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Space used on this phone'**
+  String get datasetStorage;
+
+  /// No description provided for @storageRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Cough recordings (1 file)} other{Cough recordings ({count} files)}}'**
+  String storageRecordings(int count);
+
+  /// No description provided for @storageXrays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{X-ray files (1 file)} other{X-ray files ({count} files)}}'**
+  String storageXrays(int count);
+
+  /// No description provided for @storageExports.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Export files (1 file)} other{Export files ({count} files)}}'**
+  String storageExports(int count);
+
+  /// No description provided for @storageTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get storageTotal;
+
+  /// No description provided for @storagePerParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'About {size} of recordings and X-rays per finished participant.'**
+  String storagePerParticipant(String size);
+
+  /// No description provided for @datasetGroupMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get datasetGroupMain;
+
+  /// No description provided for @datasetGroupLabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab results'**
+  String get datasetGroupLabs;
+
+  /// No description provided for @datasetGroupDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit details'**
+  String get datasetGroupDetails;
+
+  /// No description provided for @tableStudyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Study ID'**
+  String get tableStudyId;
+
+  /// No description provided for @tableRows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 participant · tap a row to open it} other{{count} participants · tap a row to open it}}'**
+  String tableRows(int count);
+
+  /// No description provided for @tableKey.
+  ///
+  /// In en, this message translates to:
+  /// **'— = not asked (skipped because of an earlier answer). Tap a column name to sort.'**
+  String get tableKey;
+
+  /// No description provided for @colSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Site'**
+  String get colSite;
+
+  /// No description provided for @colStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started'**
+  String get colStarted;
+
+  /// No description provided for @colFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get colFinished;
+
+  /// No description provided for @colWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker'**
+  String get colWorker;
+
+  /// No description provided for @colPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get colPhone;
+
+  /// No description provided for @colFormVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Form version'**
+  String get colFormVersion;
+
+  /// No description provided for @colAppVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get colAppVersion;
+
+  /// No description provided for @colChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes after finishing'**
+  String get colChanges;
+
+  /// No description provided for @colExcludedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why excluded'**
+  String get colExcludedReason;
+
+  /// No description provided for @colCoughStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Cough recording'**
+  String get colCoughStatus;
+
+  /// No description provided for @colCoughQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality check'**
+  String get colCoughQuality;
+
+  /// No description provided for @colCoughCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Coughs detected'**
+  String get colCoughCount;
+
+  /// No description provided for @colCoughDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get colCoughDuration;
+
+  /// No description provided for @colCoughPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudest point'**
+  String get colCoughPeak;
+
+  /// No description provided for @colNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Background noise'**
+  String get colNoise;
+
+  /// No description provided for @colAudioSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone mode'**
+  String get colAudioSource;
+
+  /// No description provided for @colRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings (all attempts)'**
+  String get colRecordings;
+
+  /// No description provided for @colXrayFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'X-ray files'**
+  String get colXrayFiles;
+
+  /// No description provided for @colLabTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab tests'**
+  String get colLabTests;
+
+  /// No description provided for @colLabStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab status'**
+  String get colLabStatus;
+
+  /// No description provided for @valueCoughGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get valueCoughGood;
+
+  /// No description provided for @valueCoughFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Used with warning'**
+  String get valueCoughFlagged;
+
+  /// No description provided for @valueCoughNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get valueCoughNone;
+
+  /// No description provided for @valueLabPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get valueLabPending;
+
+  /// No description provided for @valueLabClassified.
+  ///
+  /// In en, this message translates to:
+  /// **'Classified'**
+  String get valueLabClassified;
 }
 
 class _AppLocalizationsDelegate

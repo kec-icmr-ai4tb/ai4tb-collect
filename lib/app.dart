@@ -9,6 +9,7 @@ import 'core/i18n/app_localizations.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/cough/cough_prototype_screen.dart';
+import 'features/dataset/dataset_screen.dart';
 import 'features/dev/dev_tools_screen.dart';
 import 'features/dev/style_gallery_screen.dart';
 import 'features/export/export_screen.dart';
@@ -97,6 +98,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          GoRoute(path: 'dataset', builder: (context, state) => const DatasetScreen()),
           GoRoute(path: 'export', builder: (context, state) => const ExportScreen()),
           GoRoute(path: 'activity', builder: (context, state) => const ActivityScreen()),
           GoRoute(
@@ -140,10 +142,7 @@ class Ai4tbApp extends ConsumerWidget {
       theme: buildAppTheme(),
       locale: ref.watch(localeProvider),
       supportedLocales: supportedAppLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
+      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => AuthGate(child: child ?? const SizedBox.shrink()),
       debugShowCheckedModeBanner: false,

@@ -2199,4 +2199,264 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get cameraBlocked =>
       'இந்தச் செயலிக்குக் கேமரா அணைக்கப்பட்டுள்ளது. தொலைபேசி அமைப்புகளைத் திறந்து கேமராவை அனுமதித்து, மீண்டும் முயலவும்.';
+
+  @override
+  String get homeDataset => 'தரவுத்தொகுப்பு';
+
+  @override
+  String get datasetTitle => 'தரவுத்தொகுப்பு';
+
+  @override
+  String get datasetTabSummary => 'சுருக்கம்';
+
+  @override
+  String get datasetTabTable => 'அட்டவணை';
+
+  @override
+  String get datasetIntro =>
+      'முடிக்கப்பட்ட வருகைகள், ஏற்றுமதியில் செல்வது போலவே. பெயர், தொலைபேசி எண், மருத்துவமனை எண் ஆகியவை இங்கே ஒருபோதும் காட்டப்படாது.';
+
+  @override
+  String get datasetEmpty =>
+      'இன்னும் முடிக்கப்பட்ட வருகைகள் இல்லை. ஒரு வருகை முடிந்ததும் இங்கே தோன்றும்.';
+
+  @override
+  String datasetUnfinishedNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'முடிக்கப்படாத $count வருகைகள் இன்னும் கணக்கில் சேர்க்கப்படவில்லை.',
+      one: 'முடிக்கப்படாத 1 வருகை இன்னும் கணக்கில் சேர்க்கப்படவில்லை.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String datasetExcludedNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'விலக்கப்பட்ட $count பங்கேற்பாளர்கள் சுருக்கத்தில் கணக்கிடப்படவில்லை. அவர்கள் அட்டவணையிலும் ஏற்றுமதியிலும் குறிக்கப்பட்டு இருப்பார்கள்.',
+      one: 'விலக்கப்பட்ட 1 பங்கேற்பாளர் சுருக்கத்தில் கணக்கிடப்படவில்லை. அவர் அட்டவணையிலும் ஏற்றுமதியிலும் குறிக்கப்பட்டு இருப்பார்.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statParticipants => 'பங்கேற்பாளர்கள்';
+
+  @override
+  String get statCough => 'இருமல் பதிவு உள்ளவர்கள்';
+
+  @override
+  String get statXray => 'நெஞ்சு எக்ஸ்-ரே உள்ளவர்கள்';
+
+  @override
+  String get statClassified => 'இறுதி வகைப்பாடு முடிந்தது';
+
+  @override
+  String statOfTotal(int total, int percent) {
+    return '$total இல் · $percent%';
+  }
+
+  @override
+  String countPercent(int count, int percent) {
+    return '$count · $percent%';
+  }
+
+  @override
+  String get datasetComplete => 'எவை முழுமையாக உள்ளன';
+
+  @override
+  String get completeCough => 'இருமல் பதிவு';
+
+  @override
+  String completeCoughFlagged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'அவற்றில் $count எச்சரிக்கையுடன் பயன்படுத்தப்பட்டன (தரச் சோதனையில் தேறவில்லை).',
+      one: 'அவற்றில் 1 எச்சரிக்கையுடன் பயன்படுத்தப்பட்டது (தரச் சோதனையில் தேறவில்லை).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String completeNoAudioConsent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count பங்கேற்பாளர்கள் ஒலிப்பதிவைச் சேமிக்க ஒப்புக்கொள்ளவில்லை.',
+      one: '1 பங்கேற்பாளர் ஒலிப்பதிவைச் சேமிக்க ஒப்புக்கொள்ளவில்லை.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get completeXray => 'நெஞ்சு எக்ஸ்-ரே கோப்பு';
+
+  @override
+  String get completeLabTest => 'குறைந்தது ஒரு ஆய்வகப் பரிசோதனை';
+
+  @override
+  String get completeClassified => 'இறுதி வகைப்பாடு';
+
+  @override
+  String get datasetPerWeek => 'வாரந்தோறும் முடிக்கப்பட்ட வருகைகள்';
+
+  @override
+  String get datasetPerWeekHint =>
+      'கடைசி 8 வாரங்கள். ஒவ்வொரு நெடுவரிசையும் திங்கள்கிழமை தொடங்குகிறது.';
+
+  @override
+  String get datasetThisWeek => 'இந்த வாரம்';
+
+  @override
+  String get datasetStorage => 'இந்தத் தொலைபேசியில் பயன்படுத்தப்பட்ட இடம்';
+
+  @override
+  String storageRecordings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'இருமல் பதிவுகள் ($count கோப்புகள்)',
+      one: 'இருமல் பதிவுகள் (1 கோப்பு)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String storageXrays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'எக்ஸ்-ரே கோப்புகள் ($count கோப்புகள்)',
+      one: 'எக்ஸ்-ரே கோப்புகள் (1 கோப்பு)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String storageExports(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ஏற்றுமதிக் கோப்புகள் ($count கோப்புகள்)',
+      one: 'ஏற்றுமதிக் கோப்புகள் (1 கோப்பு)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageTotal => 'மொத்தம்';
+
+  @override
+  String storagePerParticipant(String size) {
+    return 'முடிக்கப்பட்ட ஒவ்வொரு பங்கேற்பாளருக்கும் சுமார் $size பதிவுகள் மற்றும் எக்ஸ்-ரே.';
+  }
+
+  @override
+  String get datasetGroupMain => 'முக்கியமானவை';
+
+  @override
+  String get datasetGroupLabs => 'ஆய்வக முடிவுகள்';
+
+  @override
+  String get datasetGroupDetails => 'வருகை விவரங்கள்';
+
+  @override
+  String get tableStudyId => 'ஆய்வு எண்';
+
+  @override
+  String tableRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count பங்கேற்பாளர்கள் · திறக்க ஒரு வரிசையைத் தொடவும்',
+      one: '1 பங்கேற்பாளர் · திறக்க ஒரு வரிசையைத் தொடவும்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tableKey =>
+      '— = கேட்கப்படவில்லை (முந்தைய பதிலால் தவிர்க்கப்பட்டது). வரிசைப்படுத்த நெடுவரிசைப் பெயரைத் தொடவும்.';
+
+  @override
+  String get colSite => 'மையம்';
+
+  @override
+  String get colStarted => 'தொடங்கியது';
+
+  @override
+  String get colFinished => 'முடிந்தது';
+
+  @override
+  String get colWorker => 'பணியாளர்';
+
+  @override
+  String get colPhone => 'தொலைபேசி';
+
+  @override
+  String get colFormVersion => 'படிவப் பதிப்பு';
+
+  @override
+  String get colAppVersion => 'செயலிப் பதிப்பு';
+
+  @override
+  String get colChanges => 'முடித்த பின் மாற்றங்கள்';
+
+  @override
+  String get colExcludedReason => 'விலக்கியதற்கான காரணம்';
+
+  @override
+  String get colCoughStatus => 'இருமல் பதிவு';
+
+  @override
+  String get colCoughQuality => 'தரச் சோதனை';
+
+  @override
+  String get colCoughCount => 'கண்டறியப்பட்ட இருமல்கள்';
+
+  @override
+  String get colCoughDuration => 'நீளம்';
+
+  @override
+  String get colCoughPeak => 'அதிகபட்ச ஒலி';
+
+  @override
+  String get colNoise => 'பின்னணி இரைச்சல்';
+
+  @override
+  String get colAudioSource => 'மைக்ரோஃபோன் முறை';
+
+  @override
+  String get colRecordings => 'பதிவுகள் (எல்லா முயற்சிகளும்)';
+
+  @override
+  String get colXrayFiles => 'எக்ஸ்-ரே கோப்புகள்';
+
+  @override
+  String get colLabTests => 'ஆய்வகப் பரிசோதனைகள்';
+
+  @override
+  String get colLabStatus => 'ஆய்வக நிலை';
+
+  @override
+  String get valueCoughGood => 'நன்று';
+
+  @override
+  String get valueCoughFlagged => 'எச்சரிக்கையுடன் பயன்படுத்தப்பட்டது';
+
+  @override
+  String get valueCoughNone => 'இல்லை';
+
+  @override
+  String get valueLabPending => 'நிலுவையில்';
+
+  @override
+  String get valueLabClassified => 'வகைப்படுத்தப்பட்டது';
 }

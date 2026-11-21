@@ -102,6 +102,8 @@ abstract final class AppIcons {
     // App
     'home': Symbols.home_rounded,
     'records': Symbols.folder_open_rounded,
+    'dataset': Symbols.dataset_rounded,
+    'table': Symbols.table_view_rounded,
     'unfinished': Symbols.pending_actions_rounded,
     'labs': Symbols.science_rounded,
     'export': Symbols.ios_share_rounded,

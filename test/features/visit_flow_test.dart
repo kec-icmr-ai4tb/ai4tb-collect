@@ -799,6 +799,33 @@ void main() {
     await _close(t);
   });
 
+  testWidgets('the Dataset screen shows the finished visit as a summary and as a table', (t) async {
+    await _finishVisit(t, db);
+    await t.tap(find.byKey(const ValueKey('home_dataset')));
+    await _waitFor(t, find.text('Participants'));
+    expect(find.text('Test data (1)'), findsOneWidget);
+    expect(find.text('With a cough recording'), findsOneWidget);
+    expect(find.text('of 1 · 100%'), findsOneWidget);
+    expect(find.text('OPD-123'), findsNothing);
+
+    await _tap(t, 'Table');
+    expect(find.text('TEST-HUB-0001'), findsOneWidget);
+    expect(find.text('A · Confirmed TB'), findsOneWidget);
+    final chips = find.descendant(of: find.byKey(const ValueKey('dataset_groups')), matching: find.byType(Scrollable));
+    await t.scrollUntilVisible(find.byKey(const ValueKey('group_symptoms')), 200, scrollable: chips);
+    await t.ensureVisible(find.byKey(const ValueKey('group_symptoms')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('group_symptoms')));
+    await t.pumpAndSettle();
+    expect(find.text("Don't know"), findsOneWidget);
+    expect(find.text('OPD-123'), findsNothing);
+
+    await t.tap(find.text('TEST-HUB-0001'));
+    await t.pumpAndSettle();
+    expect(find.text('Amend'), findsWidgets);
+    await _close(t);
+  });
+
   testWidgets('the export screen makes a test export file and saves a copy to Downloads', (t) async {
     await _finishVisit(t, db);
     await _tap(t, 'Export dataset');

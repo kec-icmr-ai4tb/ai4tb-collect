@@ -2189,4 +2189,263 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cameraBlocked =>
       'The camera is off for this app. Open the phone\'s settings and allow the camera, then try again.';
+
+  @override
+  String get homeDataset => 'Dataset';
+
+  @override
+  String get datasetTitle => 'Dataset';
+
+  @override
+  String get datasetTabSummary => 'Summary';
+
+  @override
+  String get datasetTabTable => 'Table';
+
+  @override
+  String get datasetIntro =>
+      'Finished visits, exactly as they will go into the export. Names, phone numbers and hospital numbers are never shown here.';
+
+  @override
+  String get datasetEmpty =>
+      'No finished visits yet. When a visit is finished, it appears here.';
+
+  @override
+  String datasetUnfinishedNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unfinished visits are not counted yet.',
+      one: '1 unfinished visit is not counted yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String datasetExcludedNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count excluded participants are not counted in the summary. They stay in the table and the export, marked.',
+      one: '1 excluded participant is not counted in the summary. They stay in the table and the export, marked.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statParticipants => 'Participants';
+
+  @override
+  String get statCough => 'With a cough recording';
+
+  @override
+  String get statXray => 'With a chest X-ray';
+
+  @override
+  String get statClassified => 'Final classification done';
+
+  @override
+  String statOfTotal(int total, int percent) {
+    return 'of $total · $percent%';
+  }
+
+  @override
+  String countPercent(int count, int percent) {
+    return '$count · $percent%';
+  }
+
+  @override
+  String get datasetComplete => 'What is complete';
+
+  @override
+  String get completeCough => 'Cough recording';
+
+  @override
+  String completeCoughFlagged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count of them were used with a warning (they did not pass the quality check).',
+      one: '1 of them was used with a warning (it did not pass the quality check).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String completeNoAudioConsent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants did not agree to storing audio.',
+      one: '1 participant did not agree to storing audio.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get completeXray => 'Chest X-ray file';
+
+  @override
+  String get completeLabTest => 'At least one lab test';
+
+  @override
+  String get completeClassified => 'Final classification';
+
+  @override
+  String get datasetPerWeek => 'Visits finished per week';
+
+  @override
+  String get datasetPerWeekHint =>
+      'The last 8 weeks. Each column starts on a Monday.';
+
+  @override
+  String get datasetThisWeek => 'This week';
+
+  @override
+  String get datasetStorage => 'Space used on this phone';
+
+  @override
+  String storageRecordings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cough recordings ($count files)',
+      one: 'Cough recordings (1 file)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String storageXrays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'X-ray files ($count files)',
+      one: 'X-ray files (1 file)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String storageExports(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Export files ($count files)',
+      one: 'Export files (1 file)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageTotal => 'Total';
+
+  @override
+  String storagePerParticipant(String size) {
+    return 'About $size of recordings and X-rays per finished participant.';
+  }
+
+  @override
+  String get datasetGroupMain => 'Main';
+
+  @override
+  String get datasetGroupLabs => 'Lab results';
+
+  @override
+  String get datasetGroupDetails => 'Visit details';
+
+  @override
+  String get tableStudyId => 'Study ID';
+
+  @override
+  String tableRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants · tap a row to open it',
+      one: '1 participant · tap a row to open it',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tableKey =>
+      '— = not asked (skipped because of an earlier answer). Tap a column name to sort.';
+
+  @override
+  String get colSite => 'Site';
+
+  @override
+  String get colStarted => 'Started';
+
+  @override
+  String get colFinished => 'Finished';
+
+  @override
+  String get colWorker => 'Worker';
+
+  @override
+  String get colPhone => 'Phone';
+
+  @override
+  String get colFormVersion => 'Form version';
+
+  @override
+  String get colAppVersion => 'App version';
+
+  @override
+  String get colChanges => 'Changes after finishing';
+
+  @override
+  String get colExcludedReason => 'Why excluded';
+
+  @override
+  String get colCoughStatus => 'Cough recording';
+
+  @override
+  String get colCoughQuality => 'Quality check';
+
+  @override
+  String get colCoughCount => 'Coughs detected';
+
+  @override
+  String get colCoughDuration => 'Length';
+
+  @override
+  String get colCoughPeak => 'Loudest point';
+
+  @override
+  String get colNoise => 'Background noise';
+
+  @override
+  String get colAudioSource => 'Microphone mode';
+
+  @override
+  String get colRecordings => 'Recordings (all attempts)';
+
+  @override
+  String get colXrayFiles => 'X-ray files';
+
+  @override
+  String get colLabTests => 'Lab tests';
+
+  @override
+  String get colLabStatus => 'Lab status';
+
+  @override
+  String get valueCoughGood => 'Good';
+
+  @override
+  String get valueCoughFlagged => 'Used with warning';
+
+  @override
+  String get valueCoughNone => 'None';
+
+  @override
+  String get valueLabPending => 'Pending';
+
+  @override
+  String get valueLabClassified => 'Classified';
 }

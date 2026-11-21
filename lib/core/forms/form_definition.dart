@@ -146,6 +146,10 @@ abstract final class QuestionRoles {
   static const cohort = 'cohort';
   static const consentObtained = 'consent_obtained';
 
+  /// Used by the dataset summary on the phone.
+  static const age = 'age';
+  static const sex = 'sex';
+
   /// "yes" allows the cough recordings to be stored and exported.
   static const consentAudio = 'consent_audio';
 

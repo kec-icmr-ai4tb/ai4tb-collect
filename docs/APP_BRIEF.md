@@ -45,6 +45,7 @@ Login (select worker + 4-digit PIN)
        ├─ Continue incomplete     → list of unfinished visits → resumes where left
        ├─ Add lab results         → search study ID → lab entry (section 8)
        ├─ Records                 → list, status badges, view (read-only after lock)
+       ├─ Dataset                 → summary (counts, bars) and table of the finished visits, as exported (Stage 6a)
        ├─ Export / Upload         → section 10
        └─ Settings (admin PIN)    → site, device registration, workers, language, test mode
 ```
@@ -185,6 +186,7 @@ export_<site>_<date>/
 - Uploads queue offline and retry automatically.
 - Local data is deleted only after a confirmed upload **and** an admin action.
 - Candidate destinations: institutional server (preferred), Kongu Google Workspace Drive, or an Indian-region cloud bucket.
+- **Decided 2026-11-21:** for the data-collection phase, the Google Drive of a project-only Google account (approved by the hospital). Details in [STAGE6_PLAN.md](STAGE6_PLAN.md) §2.
 - **[CONFIRM with PI/IEC]**: real patient data may only go to storage the ethics committee approves. Use test data only until then.
 
 ## 11. Design rules (usability for healthcare workers)

@@ -178,6 +178,7 @@
           "key": "age_years",
           "icon": "age",
           "type": "number",
+          "role": "age",
           "required": true,
           "decimals": 0,
           "min": 0,
@@ -191,6 +192,7 @@
           "key": "sex",
           "icon": "sex",
           "type": "single_choice",
+          "role": "sex",
           "required": true,
           "label": {"en": "Sex", "ta": "பாலினம்"},
           "choices": [

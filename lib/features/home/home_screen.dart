@@ -80,7 +80,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Rise(
                     child: Row(
                       children: [
-                        Expanded(child: _CountTile(label: l10n.homeParticipantsToday, count: today, icon: AppIcons.named('people'))),
+                        Expanded(
+                          child: _CountTile(
+                            label: l10n.homeParticipantsToday,
+                            count: today,
+                            icon: AppIcons.named('people'),
+                          ),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: _CountTile(
@@ -146,7 +152,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   Rise(
                     index: 5,
-                    child: _TaskRow(icon: AppIcons.named('records'), label: l10n.homeRecords, onTap: () => context.push('/records')),
+                    child: _TaskRow(
+                      icon: AppIcons.named('records'),
+                      label: l10n.homeRecords,
+                      onTap: () => context.push('/records'),
+                    ),
+                  ),
+                  Rise(
+                    index: 6,
+                    child: _TaskRow(
+                      key: const ValueKey('home_dataset'),
+                      icon: AppIcons.named('dataset'),
+                      label: l10n.homeDataset,
+                      onTap: () => context.push('/dataset'),
+                    ),
                   ),
                   if (admin) ...[
                     const SizedBox(height: 18),
@@ -164,13 +183,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ('/activity', AppIcons.named('activity'), l10n.activityTitle, null),
                     ].indexed)
                       Rise(
-                        index: 6 + i,
+                        index: 7 + i,
                         child: _TaskRow(icon: icon, label: label, count: count, onTap: () => context.push(route)),
                       ),
                   ],
                   const SizedBox(height: 16),
                   if (appContext != null)
-                    Text(l10n.appVersion(appContext.appVersion), textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                    Text(
+                      l10n.appVersion(appContext.appVersion),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall,
+                    ),
                 ],
               ),
             ),
@@ -193,7 +216,9 @@ class _Header extends ConsumerWidget {
     final me = ref.watch(signedInWorkerProvider);
     final site = ref.watch(appContextProvider).value?.siteCode;
     final now = DateTime.now();
-    final greeting = now.hour < 12 ? l10n.greetingMorning : (now.hour < 17 ? l10n.greetingAfternoon : l10n.greetingEvening);
+    final greeting = now.hour < 12
+        ? l10n.greetingMorning
+        : (now.hour < 17 ? l10n.greetingAfternoon : l10n.greetingEvening);
     final date = DateFormat('d MMM yyyy', 'en').format(now);
     Widget chip(IconData icon, String label) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -203,7 +228,12 @@ class _Header extends ConsumerWidget {
         children: [
           Icon(icon, size: 18, color: Colors.white),
           const SizedBox(width: 6),
-          Flexible(child: Text(label, style: text.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600))),
+          Flexible(
+            child: Text(
+              label,
+              style: text.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );
@@ -243,7 +273,11 @@ class _Header extends ConsumerWidget {
                                 child: Text(
                                   initials(me.displayName),
                                   textScaler: TextScaler.noScaling,
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 18,
+                                  ),
                                 ),
                               ),
                               const Positioned(
@@ -354,7 +388,9 @@ class _StartCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10))],
+        boxShadow: [
+          BoxShadow(color: AppColors.primary.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10)),
+        ],
       ),
       child: Material(
         color: AppColors.primary,
@@ -378,7 +414,10 @@ class _StartCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(l10n.homeStart, style: text.titleLarge?.copyWith(color: Colors.white)),
-                          Text(l10n.homeStartHint, style: text.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                          Text(
+                            l10n.homeStartHint,
+                            style: text.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                          ),
                         ],
                       ),
                     ),
@@ -401,7 +440,14 @@ class _StartCard extends StatelessWidget {
 
 /// One task row: icon, label, optional count badge, arrow.
 class _TaskRow extends StatelessWidget {
-  const _TaskRow({required this.icon, required this.label, required this.onTap, this.count, this.colour = AppColors.primary});
+  const _TaskRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.count,
+    this.colour = AppColors.primary,
+  });
 
   final IconData icon;
   final String label;
@@ -432,7 +478,10 @@ class _TaskRow extends StatelessWidget {
                   Container(
                     width: 42,
                     height: 42,
-                    decoration: BoxDecoration(color: colour.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(
+                      color: colour.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Icon(icon, color: colour),
                   ),
                   const SizedBox(width: 14),
@@ -444,7 +493,10 @@ class _TaskRow extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 9),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: colour, borderRadius: BorderRadius.circular(15)),
-                      child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                      child: Text(
+                        '$count',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
+                      ),
                     ),
                   const SizedBox(width: 4),
                   const Icon(Icons.chevron_right_rounded, color: AppColors.inkSoft),

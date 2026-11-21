@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-20 (Stage 5 installed and checked on the phone by Thiyagu: "ALL GOOD", including the pictures. Next: Stage 6 when the upload destination is approved; see Next step)
+Last updated: 2026-11-21 (Stage 6a, the Dataset view, built and checked on the PC; waiting for the phone check. Upload destination decided: the project Google account's Drive; see Next step)
 
 ## Status
 
@@ -13,7 +13,7 @@ Last updated: 2026-11-20 (Stage 5 installed and checked on the phone by Thiyagu:
 | 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Done**, phone check by Thiyagu 2026-11-18 ("all is working") |
 | 4 | Records list, lab results, final classification, export ZIP | **Done**: 4a records, amend, exclude, audit log, add recording; 4b lab results + final classification; 4c export ZIP + PC check tool. Installed 2026-11-18 (database upgraded v2 → v4), phone check by Thiyagu: all working |
 | 5 | Workers + PIN (Worker/Admin roles), setup wizard, settings, device registration, test mode, auto-lock, encryption, screenshot block, **design upgrade** (audit log moved to 4a) | **Done** (plan: [STAGE5_PLAN.md](STAGE5_PLAN.md), parts 5a–5e). Installed 2026-11-20 (database moved to the encrypted file, row counts checked against the PC backup), phone check by Thiyagu: all good, pictures approved |
-| 6 | Cloud upload, natural-cough mode | Not started |
+| 6 | Dataset view, cloud upload, natural-cough mode | **In progress** (plan: [STAGE6_PLAN.md](STAGE6_PLAN.md)): 6a Dataset view built 2026-11-21, waiting for the phone check; 6b Google Drive upload waiting for the Google setup and three answers (STAGE6_PLAN §2.4, §2.6); 6c natural cough not started |
 
 ## Done
 
@@ -109,7 +109,35 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
 - 134 tests in total (20 new): lab form rules, lab entry/change/set-aside/classification logging, pending count, test-data delete (labs and exports), 4a → 4b database upgrade, the export (layout, byte-for-byte media, no identifiers, audio only with consent, set-aside X-rays left out, test vs study data, X-rays optional, changed/missing files reported, CSV quoting), the check tool catching a changed file, and 2 end-to-end screen tests (lab test → amend → final classification → history; export → save to Downloads → ZIP passes the check).
 
 ## In progress
-Nothing. Stages 1–5 are done and checked on the phone.
+Stage 6 ([STAGE6_PLAN.md](STAGE6_PLAN.md)).
+
+### Stage 6a (Dataset view), built 2026-11-21
+- **Home → Dataset** (everyone; no identifiers, read-only). Two tabs, with the Study data / Test data chips of the Export screen.
+- **Summary:**
+  - tiles (participants, with cough recording, with X-ray, final classification done)
+  - "What is complete" bars
+  - bars for study group, sex, age bands and final classification
+  - finished visits per week (8 weeks)
+  - space used on the phone (recordings, X-rays, exports, average per participant)
+  - excluded participants are left out of the numbers, with a note
+- **Table:**
+  - the Study ID column and the header row stay put while scrolling
+  - one column group at a time (Main, each visit step, Lab results, Visit details)
+  - answers in words (EN/TA); "—" = not asked, *Not answered* in grey italics, Yes/No/Don't know with icons
+  - tap a column name to sort; tap a row to open the record
+  - excluded rows are red
+- The rows come from the exporter (`DatasetExporter.table()`, the same code that writes `manifest.csv`, without writing files), so the view always matches an export.
+- New package: `two_dimensional_scrollables` 0.5.6 (flutter.dev) for the table.
+- The visit form got the roles `age` and `sex` (labels only, form version unchanged, no stored data changed).
+- 6 new tests:
+  - the table has exactly manifest.csv's columns and no identifiers
+  - the summary numbers, excluded participants left out
+  - No / Don't know / Not answered / not asked cells stay distinct, Tamil labels
+  - sorting with empty cells last
+  - column groups never include identifier questions
+  - an end-to-end screen test (finish a visit → Dataset → Summary → Table → Symptoms → open the record)
+- 175 tests pass, `flutter analyze` is clean, and the debug APK builds.
+- `dart format` was run on the new files and also reflowed `dataset_exporter.dart`, `home_screen.dart` and one line in `app.dart`. That changed layout only.
 
 ## Stage 5 details
 
@@ -207,8 +235,11 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - The hidden cough recorder test still saves its WAVs as `PROTO_…` with JSON sidecars. These are practice files and are removed by "Delete all test data".
 - Sharing a WAV through some apps (e.g. WhatsApp) may recompress it. For checking recordings, use `tool/pull_recordings.dart`.
 - Open questions for the PI and clinicians are still pending (APP_BRIEF §16).
+- The Dataset view rebuilds the whole table each time it opens (one set of queries per participant). That is fine for hundreds of participants; check the speed when there are thousands.
+- Dataset "Space used" counts every recording and X-ray row of the chosen data kind, including unfinished visits and set-aside attempts; the "per participant" figure divides by finished participants, so it is an estimate.
 
 ## Decisions
+- **Stage 6 (Thiyagu, 2026-11-21):** the dataset goes to the Google Drive of a new project Google account, approved by the hospital for the data-collection phase. Only de-identified export content is uploaded, through a swappable uploader, with the `drive.file` permission only. Details and safeguards: [STAGE6_PLAN.md](STAGE6_PLAN.md) §2. A dataset view (summary + table) was added to the app first (6a).
 - **App ID `icmr.ai4tb.app`** (chosen by Thiyagu). Permanent: changing it would orphan data on the phones.
 - **Native `AudioRecord` instead of the `record` package**, so the app can confirm UNPROCESSED support, record which source was used, and confirm the effects are off.
 - **Flutter 3.50 moved Material into the `material_ui` package.** Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated).
@@ -273,4 +304,8 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-Stage 6 (cloud upload and natural-cough mode) once the PI/IEC approve an upload destination (APP_BRIEF §10, §16.7). Before real participants: clinician review of both forms (then freeze them as v1), native-speaker review of the Tamil, the other PI questions in APP_BRIEF §16 (identifiers allowed, X-ray de-identification, classification rules, export ZIP password), tuning `QualityLimits` on real coughs, buying and checking the project phones (UNPROCESSED audio), a signed release build, then turning test mode off and deleting the test data. Optional check: pull a Stage 5 cough recording (`dart run tool/pull_recordings.dart`) and confirm the WAV header again.
+1. Thiyagu checks 6a (the Dataset view) on the phone.
+2. Thiyagu does the Google setup in STAGE6_PLAN §2.6, sends the Web client ID, and answers §2.4 (upload X-rays? Wi-Fi only? planned number of participants).
+3. Then 6b (Google Drive upload), then 6c (natural-cough mode).
+
+Upload destination (decided 2026-11-21, hospital approval for the data-collection phase): the project's own Google account and Drive (STAGE6_PLAN §2). Before real participants: clinician review of both forms (then freeze them as v1), native-speaker review of the Tamil, the other PI questions in APP_BRIEF §16 (identifiers allowed, X-ray de-identification, classification rules, export ZIP password), tuning `QualityLimits` on real coughs, buying and checking the project phones (UNPROCESSED audio), a signed release build, then turning test mode off and deleting the test data. Optional check: pull a Stage 5 cough recording (`dart run tool/pull_recordings.dart`) and confirm the WAV header again.
