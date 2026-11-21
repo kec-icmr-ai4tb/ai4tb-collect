@@ -10364,6 +10364,420 @@ class WorkersCompanion extends UpdateCompanion<WorkerRow> {
   }
 }
 
+class $CloudFilesTable extends CloudFiles
+    with TableInfo<$CloudFilesTable, CloudFileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CloudFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _rootMeta = const VerificationMeta('root');
+  @override
+  late final GeneratedColumn<String> root = GeneratedColumn<String>(
+    'root',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uploadedAtMeta = const VerificationMeta(
+    'uploadedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> uploadedAt = GeneratedColumn<DateTime>(
+    'uploaded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    root,
+    path,
+    sha256,
+    sizeBytes,
+    remoteId,
+    uploadedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cloud_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CloudFileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('root')) {
+      context.handle(
+        _rootMeta,
+        root.isAcceptableOrUnknown(data['root']!, _rootMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rootMeta);
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_remoteIdMeta);
+    }
+    if (data.containsKey('uploaded_at')) {
+      context.handle(
+        _uploadedAtMeta,
+        uploadedAt.isAcceptableOrUnknown(data['uploaded_at']!, _uploadedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uploadedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {root, path};
+  @override
+  CloudFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CloudFileRow(
+      root: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}root'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      )!,
+      uploadedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}uploaded_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CloudFilesTable createAlias(String alias) {
+    return $CloudFilesTable(attachedDatabase, alias);
+  }
+}
+
+class CloudFileRow extends DataClass implements Insertable<CloudFileRow> {
+  /// The dataset folder on the cloud, e.g. `AI4TB/HUB/PH01/study`.
+  final String root;
+
+  /// Path inside that folder, e.g. `participants/HUB-0001/visit.json`.
+  final String path;
+  final String sha256;
+  final int sizeBytes;
+  final String remoteId;
+  final DateTime uploadedAt;
+  const CloudFileRow({
+    required this.root,
+    required this.path,
+    required this.sha256,
+    required this.sizeBytes,
+    required this.remoteId,
+    required this.uploadedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['root'] = Variable<String>(root);
+    map['path'] = Variable<String>(path);
+    map['sha256'] = Variable<String>(sha256);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['remote_id'] = Variable<String>(remoteId);
+    map['uploaded_at'] = Variable<DateTime>(uploadedAt);
+    return map;
+  }
+
+  CloudFilesCompanion toCompanion(bool nullToAbsent) {
+    return CloudFilesCompanion(
+      root: Value(root),
+      path: Value(path),
+      sha256: Value(sha256),
+      sizeBytes: Value(sizeBytes),
+      remoteId: Value(remoteId),
+      uploadedAt: Value(uploadedAt),
+    );
+  }
+
+  factory CloudFileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CloudFileRow(
+      root: serializer.fromJson<String>(json['root']),
+      path: serializer.fromJson<String>(json['path']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      remoteId: serializer.fromJson<String>(json['remoteId']),
+      uploadedAt: serializer.fromJson<DateTime>(json['uploadedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'root': serializer.toJson<String>(root),
+      'path': serializer.toJson<String>(path),
+      'sha256': serializer.toJson<String>(sha256),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'remoteId': serializer.toJson<String>(remoteId),
+      'uploadedAt': serializer.toJson<DateTime>(uploadedAt),
+    };
+  }
+
+  CloudFileRow copyWith({
+    String? root,
+    String? path,
+    String? sha256,
+    int? sizeBytes,
+    String? remoteId,
+    DateTime? uploadedAt,
+  }) => CloudFileRow(
+    root: root ?? this.root,
+    path: path ?? this.path,
+    sha256: sha256 ?? this.sha256,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    remoteId: remoteId ?? this.remoteId,
+    uploadedAt: uploadedAt ?? this.uploadedAt,
+  );
+  CloudFileRow copyWithCompanion(CloudFilesCompanion data) {
+    return CloudFileRow(
+      root: data.root.present ? data.root.value : this.root,
+      path: data.path.present ? data.path.value : this.path,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
+      uploadedAt: data.uploadedAt.present
+          ? data.uploadedAt.value
+          : this.uploadedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CloudFileRow(')
+          ..write('root: $root, ')
+          ..write('path: $path, ')
+          ..write('sha256: $sha256, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('uploadedAt: $uploadedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(root, path, sha256, sizeBytes, remoteId, uploadedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CloudFileRow &&
+          other.root == this.root &&
+          other.path == this.path &&
+          other.sha256 == this.sha256 &&
+          other.sizeBytes == this.sizeBytes &&
+          other.remoteId == this.remoteId &&
+          other.uploadedAt == this.uploadedAt);
+}
+
+class CloudFilesCompanion extends UpdateCompanion<CloudFileRow> {
+  final Value<String> root;
+  final Value<String> path;
+  final Value<String> sha256;
+  final Value<int> sizeBytes;
+  final Value<String> remoteId;
+  final Value<DateTime> uploadedAt;
+  final Value<int> rowid;
+  const CloudFilesCompanion({
+    this.root = const Value.absent(),
+    this.path = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.remoteId = const Value.absent(),
+    this.uploadedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CloudFilesCompanion.insert({
+    required String root,
+    required String path,
+    required String sha256,
+    required int sizeBytes,
+    required String remoteId,
+    required DateTime uploadedAt,
+    this.rowid = const Value.absent(),
+  }) : root = Value(root),
+       path = Value(path),
+       sha256 = Value(sha256),
+       sizeBytes = Value(sizeBytes),
+       remoteId = Value(remoteId),
+       uploadedAt = Value(uploadedAt);
+  static Insertable<CloudFileRow> custom({
+    Expression<String>? root,
+    Expression<String>? path,
+    Expression<String>? sha256,
+    Expression<int>? sizeBytes,
+    Expression<String>? remoteId,
+    Expression<DateTime>? uploadedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (root != null) 'root': root,
+      if (path != null) 'path': path,
+      if (sha256 != null) 'sha256': sha256,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (remoteId != null) 'remote_id': remoteId,
+      if (uploadedAt != null) 'uploaded_at': uploadedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CloudFilesCompanion copyWith({
+    Value<String>? root,
+    Value<String>? path,
+    Value<String>? sha256,
+    Value<int>? sizeBytes,
+    Value<String>? remoteId,
+    Value<DateTime>? uploadedAt,
+    Value<int>? rowid,
+  }) {
+    return CloudFilesCompanion(
+      root: root ?? this.root,
+      path: path ?? this.path,
+      sha256: sha256 ?? this.sha256,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      remoteId: remoteId ?? this.remoteId,
+      uploadedAt: uploadedAt ?? this.uploadedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (root.present) {
+      map['root'] = Variable<String>(root.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
+    if (uploadedAt.present) {
+      map['uploaded_at'] = Variable<DateTime>(uploadedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CloudFilesCompanion(')
+          ..write('root: $root, ')
+          ..write('path: $path, ')
+          ..write('sha256: $sha256, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('remoteId: $remoteId, ')
+          ..write('uploadedAt: $uploadedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10381,6 +10795,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $FinalClassificationsTable(this);
   late final $ExportsTable exports = $ExportsTable(this);
   late final $WorkersTable workers = $WorkersTable(this);
+  late final $CloudFilesTable cloudFiles = $CloudFilesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10399,6 +10814,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     finalClassifications,
     exports,
     workers,
+    cloudFiles,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -17257,6 +17673,234 @@ typedef $$WorkersTableProcessedTableManager =
       WorkerRow,
       PrefetchHooks Function()
     >;
+typedef $$CloudFilesTableCreateCompanionBuilder = CloudFilesCompanion Function({
+  required String root,
+  required String path,
+  required String sha256,
+  required int sizeBytes,
+  required String remoteId,
+  required DateTime uploadedAt,
+  Value<int> rowid,
+});
+typedef $$CloudFilesTableUpdateCompanionBuilder = CloudFilesCompanion Function({
+  Value<String> root,
+  Value<String> path,
+  Value<String> sha256,
+  Value<int> sizeBytes,
+  Value<String> remoteId,
+  Value<DateTime> uploadedAt,
+  Value<int> rowid,
+});
+
+class $$CloudFilesTableFilterComposer
+    extends Composer<_$AppDatabase, $CloudFilesTable> {
+  $$CloudFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get root => $composableBuilder(
+    column: $table.root,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get uploadedAt => $composableBuilder(
+    column: $table.uploadedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CloudFilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CloudFilesTable> {
+  $$CloudFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get root => $composableBuilder(
+    column: $table.root,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get uploadedAt => $composableBuilder(
+    column: $table.uploadedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CloudFilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CloudFilesTable> {
+  $$CloudFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get root =>
+      $composableBuilder(column: $table.root, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get uploadedAt => $composableBuilder(
+    column: $table.uploadedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$CloudFilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CloudFilesTable,
+          CloudFileRow,
+          $$CloudFilesTableFilterComposer,
+          $$CloudFilesTableOrderingComposer,
+          $$CloudFilesTableAnnotationComposer,
+          $$CloudFilesTableCreateCompanionBuilder,
+          $$CloudFilesTableUpdateCompanionBuilder,
+          (
+            CloudFileRow,
+            BaseReferences<_$AppDatabase, $CloudFilesTable, CloudFileRow>,
+          ),
+          CloudFileRow,
+          PrefetchHooks Function()
+        > {
+  $$CloudFilesTableTableManager(_$AppDatabase db, $CloudFilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CloudFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CloudFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CloudFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> root = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String> remoteId = const Value.absent(),
+                Value<DateTime> uploadedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CloudFilesCompanion(
+                root: root,
+                path: path,
+                sha256: sha256,
+                sizeBytes: sizeBytes,
+                remoteId: remoteId,
+                uploadedAt: uploadedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String root,
+                required String path,
+                required String sha256,
+                required int sizeBytes,
+                required String remoteId,
+                required DateTime uploadedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CloudFilesCompanion.insert(
+                root: root,
+                path: path,
+                sha256: sha256,
+                sizeBytes: sizeBytes,
+                remoteId: remoteId,
+                uploadedAt: uploadedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CloudFilesTable, CloudFileRow>(table),
+                  BaseReferences<_$AppDatabase, $CloudFilesTable, CloudFileRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CloudFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CloudFilesTable,
+      CloudFileRow,
+      $$CloudFilesTableFilterComposer,
+      $$CloudFilesTableOrderingComposer,
+      $$CloudFilesTableAnnotationComposer,
+      $$CloudFilesTableCreateCompanionBuilder,
+      $$CloudFilesTableUpdateCompanionBuilder,
+      (
+        CloudFileRow,
+        BaseReferences<_$AppDatabase, $CloudFilesTable, CloudFileRow>,
+      ),
+      CloudFileRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -17287,4 +17931,6 @@ class $AppDatabaseManager {
       $$ExportsTableTableManager(_db, _db.exports);
   $$WorkersTableTableManager get workers =>
       $$WorkersTableTableManager(_db, _db.workers);
+  $$CloudFilesTableTableManager get cloudFiles =>
+      $$CloudFilesTableTableManager(_db, _db.cloudFiles);
 }

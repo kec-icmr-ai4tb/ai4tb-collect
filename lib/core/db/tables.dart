@@ -355,3 +355,24 @@ class Exports extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// What this phone knows is on the cloud copy: one row per file, as last checked or sent.
+/// Only a note for showing what is waiting; the upload itself always asks the cloud.
+@DataClassName('CloudFileRow')
+class CloudFiles extends Table {
+  @override
+  String get tableName => 'cloud_files';
+
+  /// The dataset folder on the cloud, e.g. `AI4TB/HUB/PH01/study`.
+  TextColumn get root => text()();
+
+  /// Path inside that folder, e.g. `participants/HUB-0001/visit.json`.
+  TextColumn get path => text()();
+  TextColumn get sha256 => text()();
+  IntColumn get sizeBytes => integer()();
+  TextColumn get remoteId => text()();
+  DateTimeColumn get uploadedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {root, path};
+}

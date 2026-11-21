@@ -5,7 +5,7 @@ Started 2026-11-21. Adds to [APP_BRIEF.md](APP_BRIEF.md) §10 and §15; where th
 | Part | What | Status |
 |---|---|---|
 | 6a | **Dataset view** on the phone (Summary + Table) | Built 2026-11-21, waiting for the phone check |
-| 6b | **Upload to Google Drive** (queue, retry, check) | Waiting for the Google setup (§2.6) and the answers in §2.4 |
+| 6b | **Upload to Google Drive** (compare, send, check) | Built 2026-11-21 (§2.5), waiting for the phone check and Audience = "In production" (§2.6 step 4) |
 | 6c | Natural-cough mode | Not started |
 
 ---
@@ -59,25 +59,47 @@ A **new Google account created for the project**, used only for this, with its *
 - The Summary tab shows the real average per participant on this phone.
 - If space runs short, a paid Google One plan on the same account needs no change in the app.
 
-### 2.4 Questions for Thiyagu before building 6b
-1. Upload the X-ray files too? They may show the patient's name (DICOM tags or the image). Suggested: yes, since the Drive is private and approved, marked as now.
-2. Upload over mobile data, or on Wi-Fi only? Suggested: Wi-Fi only by default, with a switch.
-3. Roughly how many participants are planned in total? This decides whether 15 GB is enough (§2.3).
+### 2.4 Questions for Thiyagu before building 6b (answered 2026-11-21)
+1. Upload the X-ray files too? They may show the patient's name (DICOM tags or the image). **Yes** (a switch on the Upload screen, on by default).
+2. Upload over mobile data, or on Wi-Fi only? **Both Wi-Fi and mobile data.**
+3. Roughly how many participants are planned in total? **Not needed yet** (development stage); space is looked at again if the data grows.
 
-### 2.5 How the upload will work
-- **One swappable uploader module** (APP_BRIEF §10). Google Drive is the first destination. A Kongu Google Workspace shared drive uses the same code. A server or an Indian-region bucket can replace it later without changing the rest of the app.
-- **Same structure as the export.** On Drive it goes in `AI4TB/<site>/study/…` or `AI4TB/<site>/TEST/…`:
-  - the same `participants/<StudyID>/…` folders, CSVs, `data_dictionary.csv`, `checksums.sha256` and `export_info.json`
-  - uploaded **file by file and only once**: recordings and X-rays never change, so an upload sends only what is new
-  - the CSV and JSON files are replaced by the latest version, and each upload adds a dated copy of `export_info.json`
-- **Queue that survives everything.** A new `upload_queue` table holds one row per file: path, SHA-256, size, status, attempts, last error, Drive file ID. With no internet, or after the app is closed or the phone restarts, it carries on where it stopped and retries with growing waits.
-- **Checked.** For every file, the SHA-256 that Google reports for the stored copy must match the one saved on the phone. If not, the file is uploaded again and the problem is listed.
-- **Screens:**
-  - Settings → Cloud upload: connect / disconnect the account, Wi-Fi only, X-rays on/off
-  - Export → Upload now, with progress and the last upload time
-  - Home → "Not yet uploaded"
-- **Nothing is ever deleted from the phone** by the upload. Freeing space after a confirmed upload stays a separate admin action, for later (APP_BRIEF §10).
-- Admin only, and logged in the Activity log (who, when, how many files).
+Also asked by Thiyagu: **never delete or wipe anything from the phone because of an upload**, and make sure data changed later (e.g. an X-ray added after the upload) can still reach Drive. Both are built in (§2.5).
+
+### 2.5 How the upload works (built 2026-11-21)
+- **One swappable uploader module** (APP_BRIEF §10, `lib/core/cloud/cloud_store.dart`).
+  - Google Drive is the first destination.
+  - A Kongu Google Workspace shared drive uses the same code.
+  - A server or an Indian-region bucket can replace it later without changing the rest of the app.
+- **Same structure as the export.** One folder per phone:
+  - study data in `AI4TB/study/<site>_<phone>/`, test data in `AI4TB/TEST/TEST_<site>_<phone>/`
+  - inside: the same `participants/<StudyID>/…` folders, CSVs, `data_dictionary.csv`, `README.txt`, `checksums.sha256` and `export_info.json` as the export ZIP
+  - a downloaded copy of the folder passes `tool/verify_export.dart`
+  - each upload also adds a dated copy of `export_info.json` in `uploads/`
+- **Only what is new or changed is sent.** Each upload builds the dataset exactly as an export would (without the ZIP), asks Drive for its list of files and their checksums, and compares the two:
+  - files not on Drive are sent
+  - CSV and JSON files that changed on the phone **replace** their copy on Drive (the same Drive file gets new content; Drive keeps earlier versions for a while)
+  - files that are the same are skipped
+  - recordings and X-rays never change, so each is sent once
+  - order: recordings and X-rays first, then each participant's JSON, then the dataset-wide files, so the manifest on Drive never lists a file that isn't there yet
+- **Data changed after an upload** (Thiyagu's question, 2026-11-21): the phone keeps everything, so a later change (an X-ray added to a finished visit, an amended answer, a lab result, an exclusion) is picked up at the next upload. For an X-ray added later, that means the X-ray file plus that participant's `visit.json`, `manifest.csv` and `checksums.sha256`. This fits the rest of the app: finished visits are amended in Records as before, and the upload just mirrors the current state.
+- **No separate queue table** (changed from the first plan). Comparing with Drive each time is simpler and recovers from everything:
+  - an upload stopped by no internet, a full Drive or Stop carries on next time with what is missing
+  - a file deleted on Drive by mistake is sent again
+  - a reinstalled app doesn't send everything again
+  - a small `cloud_files` table remembers what was on Drive, only so the screen can show "waiting to upload" without internet
+- **Checked.** For every file sent, the SHA-256 (or MD5) that Google reports for the stored copy must match the phone's. A mismatch is sent again, up to 3 tries with growing waits, and then listed. A recording or X-ray that no longer matches the checksum saved when it was recorded or copied is not sent; it is listed for checking.
+- **Screen:** Home → Upload to Google Drive (admin only; also linked from Export):
+  - the account (connect / disconnect)
+  - Study / Test data
+  - what is waiting, the last upload, the Drive folder
+  - X-rays on/off
+  - Upload now with progress and Stop
+  - the result
+  - Wi-Fi and mobile data both work.
+- **Nothing is ever deleted**, from the phone or from Drive. Files that leave the dataset (an X-ray set aside later, test data deleted on the phone) stay on Drive; `visit.json` shows their status. Freeing phone space after a confirmed upload stays a separate admin action, for later (APP_BRIEF §10).
+- Logged in the Activity log: account connected/disconnected, the X-ray setting, and each upload (folder, files sent, why it stopped early).
+- For now an upload runs only while the app is open, when the admin taps Upload now. An automatic upload in the background can be added later if wanted.
 
 ### 2.6 Google setup (Thiyagu does this once, in a browser, signed in as the project account)
 1. Open https://console.cloud.google.com and create a project named **AI4TB Collect**.
@@ -90,6 +112,8 @@ A **new Google account created for the project**, used only for this, with its *
    - SHA-1 `65:0B:83:BC:63:54:B6:6C:7D:83:06:17:0B:C1:DA:BD:6B:C5:51:8E` (the signing key of the development builds on this PC; the release key is added before the release build)
 7. *Clients → Create client → Web application*, name "AI4TB Collect server ID". Send Claude only its **Client ID** (ends in `.apps.googleusercontent.com`). It is not a secret. The Android sign-in library needs it.
 8. Do **not** create a service account or download any key file. None is needed.
+
+**Done 2026-11-21, except step 4:** Audience still said "Testing" (Thiyagu, 2026-11-21); press **Publish app** before the phone check. Web client ID (not a secret): `107388886632-lukl8cs9nb2sjj5j14cgnkpvms3j3qtm.apps.googleusercontent.com`. The Android client has package `icmr.ai4tb.app` and the debug SHA-1 above. Still to do before the release build: add the release key's SHA-1 as a second Android client.
 
 ### 2.7 Alternatives considered
 | Option | For | Against |

@@ -98,6 +98,35 @@ class DatasetTable {
   final int unfinished;
 }
 
+/// Every file of the dataset as an export made now would contain it, without making the ZIP.
+/// Used by the cloud upload; checksums.sha256 and the info file are written by the uploader.
+class DatasetFiles {
+  const DatasetFiles({
+    required this.texts,
+    required this.media,
+    required this.participants,
+    required this.excluded,
+    required this.labPending,
+    required this.audioWithheld,
+    required this.unfinished,
+    required this.forms,
+  });
+
+  /// `visit_form` and `lab_form`: their IDs and versions, as in export_info.json.
+  final Map<String, Object?> forms;
+
+  /// Path inside the dataset folder → file content (CSV, JSON, README).
+  final Map<String, String> texts;
+
+  /// Recordings and X-ray files, sent as they are.
+  final List<ExportMedia> media;
+  final int participants;
+  final int excluded;
+  final int labPending;
+  final int audioWithheld;
+  final int unfinished;
+}
+
 /// One row of data_dictionary.csv.
 class DictionaryEntry {
   const DictionaryEntry({
@@ -285,6 +314,27 @@ class DatasetExporter {
     );
   }
 
+  /// The dataset as files, for the cloud upload ([name] goes into README.txt). Nothing is written.
+  Future<DatasetFiles> files({required bool test, required bool includeXray, required String name}) async {
+    final items = await _items(test);
+    final built = await _build(items, includeXray: includeXray);
+    return DatasetFiles(
+      texts: {...built.texts, ExportFiles.readme: _readme(name)},
+      media: built.media,
+      participants: items.length,
+      excluded: items.where((i) => i.$1.excluded).length,
+      labPending: built.labPending,
+      audioWithheld: built.audioWithheld,
+      unfinished: (await preview(test: test)).unfinished,
+      forms: _formsInfo,
+    );
+  }
+
+  Map<String, Object?> get _formsInfo => {
+    'visit_form': {'id': _visitForm.formId, 'version': _visitForm.version},
+    'lab_form': {'id': _labForm.formId, 'version': _labForm.version},
+  };
+
   /// Names the export `export_<site>_<date>` (`TEST_` in front for test data).
   static String folderName({required String siteCode, required DateTime at, required bool test}) =>
       '${test ? testExportPrefix : ''}export_${siteCode}_${at.year}-${_two(at.month)}-${_two(at.day)}';
@@ -341,8 +391,7 @@ class DatasetExporter {
           'device_model': context.deviceModel,
           'android_version': context.androidVersion,
           'app_version': context.appVersion,
-          'visit_form': {'id': _visitForm.formId, 'version': _visitForm.version},
-          'lab_form': {'id': _labForm.formId, 'version': _labForm.version},
+          ..._formsInfo,
           'participant_count': items.length,
           'excluded_count': items.where((i) => i.$1.excluded).length,
           'lab_pending_count': built.labPending,
@@ -445,7 +494,7 @@ class DatasetExporter {
     final manifestRows = <List<String?>>[];
     final labRows = <List<String?>>[];
     final texts = <String, String>{};
-    final media = <_Media>[];
+    final media = <ExportMedia>[];
     var audioWithheld = 0;
     var labPending = 0;
 
@@ -472,7 +521,7 @@ class DatasetExporter {
       if (!audioOk && attempts.isNotEmpty) audioWithheld++;
       final recordings = audioOk ? attempts : const <AudioAttemptRow>[];
       for (final a in recordings) {
-        media.add(_Media(p.join(_dirs.recordings.path, a.fileName), '$dir/cough/${a.fileName}', a.sha256));
+        media.add(ExportMedia(p.join(_dirs.recordings.path, a.fileName), '$dir/cough/${a.fileName}', a.sha256));
       }
       final cough = recordings
           .where((a) => a.type == AttemptType.solicited && AttemptStatus.used.contains(a.status))
@@ -494,7 +543,7 @@ class DatasetExporter {
             ]
           : const <XrayFileRow>[];
       for (final x in shippedXrays) {
-        media.add(_Media(p.join(_dirs.xray.path, x.fileName), '$dir/xray/${x.fileName}', x.sha256));
+        media.add(ExportMedia(p.join(_dirs.xray.path, x.fileName), '$dir/xray/${x.fileName}', x.sha256));
       }
 
       final labs =
@@ -838,8 +887,10 @@ CSV files are UTF-8 with a byte-order mark (Python: encoding="utf-8-sig").
 ''';
 }
 
-class _Media {
-  const _Media(this.source, this.path, this.expectedSha);
+/// A recording or X-ray file: where it is on the phone, where it goes in the dataset,
+/// and the SHA-256 saved when it was recorded or copied.
+class ExportMedia {
+  const ExportMedia(this.source, this.path, this.expectedSha);
 
   final String source;
   final String path;
@@ -859,7 +910,7 @@ class _Built {
   final Map<String, String> texts;
   final List<String> manifestHeader;
   final List<List<String?>> manifestRows;
-  final List<_Media> media;
+  final List<ExportMedia> media;
   final int audioWithheld;
   final int labPending;
 }

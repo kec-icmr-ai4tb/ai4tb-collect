@@ -41,6 +41,11 @@ abstract final class AuditActions {
   static const testDataDeleted = 'test_data_deleted';
   static const deviceRegistered = 'device_registered';
   static const exportCreated = 'export_created';
+  static const cloudConnected = 'cloud_connected';
+  static const cloudDisconnected = 'cloud_disconnected';
+
+  /// Target = the cloud folder, new value = files sent, note = why it stopped early (if it did).
+  static const uploadDone = 'upload_done';
 
   /// Logins, PINs and staff changes.
   static const peopleActions = {
@@ -57,8 +62,18 @@ abstract final class AuditActions {
     recoveryCodeRenewed,
   };
 
-  /// Phone set-up, test mode and exports.
-  static const settingsActions = {settingChanged, testModeOn, testModeOff, testDataDeleted, deviceRegistered, exportCreated};
+  /// Phone set-up, test mode, exports and uploads.
+  static const settingsActions = {
+    settingChanged,
+    testModeOn,
+    testModeOff,
+    testDataDeleted,
+    deviceRegistered,
+    exportCreated,
+    cloudConnected,
+    cloudDisconnected,
+    uploadDone,
+  };
 }
 
 /// Why a finished visit is being changed. Stored as codes; the text comes from the translation files.

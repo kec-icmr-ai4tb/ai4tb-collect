@@ -4122,6 +4122,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Classified'**
   String get valueLabClassified;
+
+  /// No description provided for @homeUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to Google Drive'**
+  String get homeUpload;
+
+  /// No description provided for @uploadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to Google Drive'**
+  String get uploadTitle;
+
+  /// No description provided for @uploadIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies the dataset to the project\'s Google Drive, file by file. Only what is new or changed is sent, and every file is checked against Google\'s copy. Nothing is deleted from the phone. Names, phone numbers and hospital numbers are never included.'**
+  String get uploadIntro;
+
+  /// No description provided for @uploadAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Google account'**
+  String get uploadAccount;
+
+  /// No description provided for @uploadNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected yet'**
+  String get uploadNotConnected;
+
+  /// No description provided for @uploadConnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the project\'s Google account. The app can see only the files it uploads, nothing else on that Drive.'**
+  String get uploadConnectHint;
+
+  /// No description provided for @uploadConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google account'**
+  String get uploadConnect;
+
+  /// No description provided for @uploadDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get uploadDisconnect;
+
+  /// No description provided for @uploadDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect the Google account?'**
+  String get uploadDisconnectTitle;
+
+  /// No description provided for @uploadDisconnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} will no longer be used on this phone. Nothing is deleted from the phone or from Google Drive. You can connect again later.'**
+  String uploadDisconnectBody(String email);
+
+  /// No description provided for @uploadWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to upload'**
+  String get uploadWaitingTitle;
+
+  /// No description provided for @uploadWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{files} files · {size}'**
+  String uploadWaiting(String files, String size);
+
+  /// No description provided for @uploadWaitingPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No participant changed: only files for the whole dataset.} =1{From 1 new or changed participant.} other{From {count} new or changed participants.}}'**
+  String uploadWaitingPeople(int count);
+
+  /// No description provided for @uploadAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is uploaded.'**
+  String get uploadAllDone;
+
+  /// No description provided for @uploadNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing uploaded from this phone yet.'**
+  String get uploadNever;
+
+  /// No description provided for @uploadLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last upload: {time}'**
+  String uploadLast(String time);
+
+  /// No description provided for @uploadFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder on Drive: {folder}'**
+  String uploadFolder(String folder);
+
+  /// No description provided for @uploadNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload now'**
+  String get uploadNow;
+
+  /// No description provided for @uploadNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the Google account first.'**
+  String get uploadNeedsAccount;
+
+  /// No description provided for @uploadNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to upload yet: no visit has been finished.'**
+  String get uploadNothing;
+
+  /// No description provided for @uploadMobileData.
+  ///
+  /// In en, this message translates to:
+  /// **'Works on Wi-Fi and on mobile data. A large upload can use a lot of mobile data.'**
+  String get uploadMobileData;
+
+  /// No description provided for @uploadChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking what is already on Google Drive…'**
+  String get uploadChecking;
+
+  /// No description provided for @uploadWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… You can keep using the app, but do not close it.'**
+  String get uploadWorking;
+
+  /// No description provided for @uploadProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'File {done} of {total} · {sent} of {size}'**
+  String uploadProgress(String done, String total, String sent, String size);
+
+  /// No description provided for @uploadStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop after this file'**
+  String get uploadStop;
+
+  /// No description provided for @uploadDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload finished'**
+  String get uploadDone;
+
+  /// No description provided for @uploadDoneLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{sent} new files, {replaced} updated, {same} already there.'**
+  String uploadDoneLine(String sent, String replaced, String same);
+
+  /// No description provided for @uploadVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Every file sent was checked against Google\'s copy.'**
+  String get uploadVerified;
+
+  /// No description provided for @uploadStoppedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection was lost after {count} files. Tap Upload now to carry on: only what is missing is sent.'**
+  String uploadStoppedOffline(String count);
+
+  /// No description provided for @uploadStoppedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive is full ({count} files were sent). Make space on the Drive or buy more storage, then upload again.'**
+  String uploadStoppedFull(String count);
+
+  /// No description provided for @uploadStoppedSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Google needs you to sign in again. Tap Upload now and choose the project account.'**
+  String get uploadStoppedSignIn;
+
+  /// No description provided for @uploadStoppedCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped after {count} files. Tap Upload now to carry on.'**
+  String uploadStoppedCancelled(String count);
+
+  /// No description provided for @uploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files could not be uploaded (also listed in export_info.json on Drive):'**
+  String uploadFailed(String count);
+
+  /// No description provided for @uploadNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent, please check on the phone:'**
+  String get uploadNotSent;
+
+  /// No description provided for @uploadErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to Google Drive. Check the internet and try again.'**
+  String get uploadErrorOffline;
+
+  /// No description provided for @uploadErrorFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive is full. Make space on the Drive or buy more storage, then upload again.'**
+  String get uploadErrorFull;
+
+  /// No description provided for @uploadErrorCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in was cancelled. If you did not cancel it, the Google setup may not be finished: in Google Cloud, Audience must say \"In production\".'**
+  String get uploadErrorCancelled;
+
+  /// No description provided for @uploadErrorWrongAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'That is a different Google account ({chosen}). This phone uploads to {expected}. Choose that account, or tap Disconnect first.'**
+  String uploadErrorWrongAccount(String chosen, String expected);
+
+  /// No description provided for @uploadErrorSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in to Google: {detail}'**
+  String uploadErrorSignIn(String detail);
+
+  /// No description provided for @historyUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded to Google Drive: {count} files sent ({folder})'**
+  String historyUpload(String count, String folder);
+
+  /// No description provided for @historyUploadStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload to Google Drive stopped early: {count} files sent ({folder})'**
+  String historyUploadStopped(String count, String folder);
+
+  /// No description provided for @historyCloudConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google account connected: {email}'**
+  String historyCloudConnected(String email);
+
+  /// No description provided for @historyCloudDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google account disconnected: {email}'**
+  String historyCloudDisconnected(String email);
+
+  /// No description provided for @settingUploadXray.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload X-ray files'**
+  String get settingUploadXray;
 }
 
 class _AppLocalizationsDelegate

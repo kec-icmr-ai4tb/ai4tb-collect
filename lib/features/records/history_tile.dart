@@ -85,6 +85,7 @@ String _settingLabel(AppLocalizations l10n, String? key) => switch (key) {
   SettingKeys.deviceId => l10n.deviceIdLabel,
   SettingKeys.studyIdFirst => l10n.settingRangeFirst,
   SettingKeys.studyIdLast => l10n.settingRangeLast,
+  SettingKeys.uploadXray => l10n.settingUploadXray,
   _ => key ?? '',
 };
 
@@ -112,5 +113,12 @@ String peopleAndSettingsText(AppLocalizations l10n, AuditRow a) => switch (a.act
   AuditActions.testDataDeleted => l10n.historyTestDataDeleted(a.newValue ?? '0', a.note ?? '0'),
   AuditActions.deviceRegistered => l10n.historyDeviceRegistered(a.target ?? '', a.newValue ?? ''),
   AuditActions.exportCreated => l10n.historyExportCreated(a.target ?? '', a.newValue ?? ''),
+  AuditActions.uploadDone when a.note == null || a.note!.startsWith('problems') => l10n.historyUpload(
+    a.newValue ?? '0',
+    a.target ?? '',
+  ),
+  AuditActions.uploadDone => l10n.historyUploadStopped(a.newValue ?? '0', a.target ?? ''),
+  AuditActions.cloudConnected => l10n.historyCloudConnected(a.target ?? ''),
+  AuditActions.cloudDisconnected => l10n.historyCloudDisconnected(a.target ?? ''),
   _ => a.action,
 };

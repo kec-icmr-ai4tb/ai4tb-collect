@@ -24,11 +24,12 @@ import 'features/records/records_screen.dart';
 import 'features/settings/activity_screen.dart';
 import 'features/settings/person_screens.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/upload/upload_screen.dart';
 import 'features/visit/unfinished_screen.dart';
 import 'features/visit/visit_screen.dart';
 
 /// Routes only the admin may open; anyone else is sent back to Home.
-const _adminOnly = ['/export', '/settings', '/activity', '/dev'];
+const _adminOnly = ['/export', '/upload', '/settings', '/activity', '/dev'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -100,6 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: 'dataset', builder: (context, state) => const DatasetScreen()),
           GoRoute(path: 'export', builder: (context, state) => const ExportScreen()),
+          GoRoute(path: 'upload', builder: (context, state) => const UploadScreen()),
           GoRoute(path: 'activity', builder: (context, state) => const ActivityScreen()),
           GoRoute(
             path: 'settings',

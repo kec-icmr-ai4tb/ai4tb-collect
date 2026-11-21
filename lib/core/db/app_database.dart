@@ -21,13 +21,14 @@ part 'app_database.g.dart';
     FinalClassifications,
     Exports,
     Workers,
+    CloudFiles,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -53,6 +54,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         await m.addColumn(answers, answers.savedBy);
         await m.createTable(workers);
+      }
+      if (from < 6) {
+        await m.createTable(cloudFiles);
       }
     },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),

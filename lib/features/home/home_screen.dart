@@ -179,6 +179,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: 10),
                     for (final (i, (route, icon, label, count)) in [
                       ('/export', AppIcons.named('export'), l10n.homeExport, notExported),
+                      ('/upload', AppIcons.named('upload'), l10n.homeUpload, null),
                       ('/settings', AppIcons.named('settings'), l10n.settingsTitle, null),
                       ('/activity', AppIcons.named('activity'), l10n.activityTitle, null),
                     ].indexed)

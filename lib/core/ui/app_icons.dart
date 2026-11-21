@@ -107,6 +107,7 @@ abstract final class AppIcons {
     'unfinished': Symbols.pending_actions_rounded,
     'labs': Symbols.science_rounded,
     'export': Symbols.ios_share_rounded,
+    'upload': Symbols.cloud_upload_rounded,
     'settings': Symbols.settings_rounded,
     'activity': Symbols.manage_history_rounded,
     'people': Symbols.groups_rounded,

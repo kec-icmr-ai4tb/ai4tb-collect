@@ -2448,4 +2448,187 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get valueLabClassified => 'Classified';
+
+  @override
+  String get homeUpload => 'Upload to Google Drive';
+
+  @override
+  String get uploadTitle => 'Upload to Google Drive';
+
+  @override
+  String get uploadIntro =>
+      'Copies the dataset to the project\'s Google Drive, file by file. Only what is new or changed is sent, and every file is checked against Google\'s copy. Nothing is deleted from the phone. Names, phone numbers and hospital numbers are never included.';
+
+  @override
+  String get uploadAccount => 'Google account';
+
+  @override
+  String get uploadNotConnected => 'Not connected yet';
+
+  @override
+  String get uploadConnectHint =>
+      'Sign in with the project\'s Google account. The app can see only the files it uploads, nothing else on that Drive.';
+
+  @override
+  String get uploadConnect => 'Connect Google account';
+
+  @override
+  String get uploadDisconnect => 'Disconnect';
+
+  @override
+  String get uploadDisconnectTitle => 'Disconnect the Google account?';
+
+  @override
+  String uploadDisconnectBody(String email) {
+    return '$email will no longer be used on this phone. Nothing is deleted from the phone or from Google Drive. You can connect again later.';
+  }
+
+  @override
+  String get uploadWaitingTitle => 'Waiting to upload';
+
+  @override
+  String uploadWaiting(String files, String size) {
+    return '$files files · $size';
+  }
+
+  @override
+  String uploadWaitingPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'From $count new or changed participants.',
+      one: 'From 1 new or changed participant.',
+      zero: 'No participant changed: only files for the whole dataset.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uploadAllDone => 'Everything is uploaded.';
+
+  @override
+  String get uploadNever => 'Nothing uploaded from this phone yet.';
+
+  @override
+  String uploadLast(String time) {
+    return 'Last upload: $time';
+  }
+
+  @override
+  String uploadFolder(String folder) {
+    return 'Folder on Drive: $folder';
+  }
+
+  @override
+  String get uploadNow => 'Upload now';
+
+  @override
+  String get uploadNeedsAccount => 'Connect the Google account first.';
+
+  @override
+  String get uploadNothing =>
+      'Nothing to upload yet: no visit has been finished.';
+
+  @override
+  String get uploadMobileData =>
+      'Works on Wi-Fi and on mobile data. A large upload can use a lot of mobile data.';
+
+  @override
+  String get uploadChecking => 'Checking what is already on Google Drive…';
+
+  @override
+  String get uploadWorking =>
+      'Uploading… You can keep using the app, but do not close it.';
+
+  @override
+  String uploadProgress(String done, String total, String sent, String size) {
+    return 'File $done of $total · $sent of $size';
+  }
+
+  @override
+  String get uploadStop => 'Stop after this file';
+
+  @override
+  String get uploadDone => 'Upload finished';
+
+  @override
+  String uploadDoneLine(String sent, String replaced, String same) {
+    return '$sent new files, $replaced updated, $same already there.';
+  }
+
+  @override
+  String get uploadVerified =>
+      'Every file sent was checked against Google\'s copy.';
+
+  @override
+  String uploadStoppedOffline(String count) {
+    return 'The connection was lost after $count files. Tap Upload now to carry on: only what is missing is sent.';
+  }
+
+  @override
+  String uploadStoppedFull(String count) {
+    return 'Google Drive is full ($count files were sent). Make space on the Drive or buy more storage, then upload again.';
+  }
+
+  @override
+  String get uploadStoppedSignIn =>
+      'Google needs you to sign in again. Tap Upload now and choose the project account.';
+
+  @override
+  String uploadStoppedCancelled(String count) {
+    return 'Stopped after $count files. Tap Upload now to carry on.';
+  }
+
+  @override
+  String uploadFailed(String count) {
+    return '$count files could not be uploaded (also listed in export_info.json on Drive):';
+  }
+
+  @override
+  String get uploadNotSent => 'Not sent, please check on the phone:';
+
+  @override
+  String get uploadErrorOffline =>
+      'No connection to Google Drive. Check the internet and try again.';
+
+  @override
+  String get uploadErrorFull =>
+      'Google Drive is full. Make space on the Drive or buy more storage, then upload again.';
+
+  @override
+  String get uploadErrorCancelled =>
+      'Sign-in was cancelled. If you did not cancel it, the Google setup may not be finished: in Google Cloud, Audience must say \"In production\".';
+
+  @override
+  String uploadErrorWrongAccount(String chosen, String expected) {
+    return 'That is a different Google account ($chosen). This phone uploads to $expected. Choose that account, or tap Disconnect first.';
+  }
+
+  @override
+  String uploadErrorSignIn(String detail) {
+    return 'Could not sign in to Google: $detail';
+  }
+
+  @override
+  String historyUpload(String count, String folder) {
+    return 'Uploaded to Google Drive: $count files sent ($folder)';
+  }
+
+  @override
+  String historyUploadStopped(String count, String folder) {
+    return 'Upload to Google Drive stopped early: $count files sent ($folder)';
+  }
+
+  @override
+  String historyCloudConnected(String email) {
+    return 'Google account connected: $email';
+  }
+
+  @override
+  String historyCloudDisconnected(String email) {
+    return 'Google account disconnected: $email';
+  }
+
+  @override
+  String get settingUploadXray => 'Upload X-ray files';
 }

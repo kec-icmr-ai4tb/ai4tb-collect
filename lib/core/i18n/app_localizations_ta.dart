@@ -2459,4 +2459,189 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get valueLabClassified => 'வகைப்படுத்தப்பட்டது';
+
+  @override
+  String get homeUpload => 'Google Drive-இல் பதிவேற்றவும்';
+
+  @override
+  String get uploadTitle => 'Google Drive-இல் பதிவேற்றவும்';
+
+  @override
+  String get uploadIntro =>
+      'தரவுத்தொகுப்பை திட்டத்தின் Google Drive-க்கு ஒவ்வொரு கோப்பாக நகலெடுக்கிறது. புதியவை அல்லது மாற்றப்பட்டவை மட்டுமே அனுப்பப்படும்; ஒவ்வொரு கோப்பும் Google-இன் நகலுடன் சரிபார்க்கப்படும். தொலைபேசியிலிருந்து எதுவும் நீக்கப்படாது. பெயர், தொலைபேசி எண், மருத்துவமனை எண் ஒருபோதும் சேர்க்கப்படாது.';
+
+  @override
+  String get uploadAccount => 'Google கணக்கு';
+
+  @override
+  String get uploadNotConnected => 'இன்னும் இணைக்கப்படவில்லை';
+
+  @override
+  String get uploadConnectHint =>
+      'திட்டத்தின் Google கணக்கில் உள்நுழையவும். செயலி தான் பதிவேற்றும் கோப்புகளை மட்டுமே பார்க்க முடியும்; அந்த Drive-இல் உள்ள வேறு எதையும் பார்க்காது.';
+
+  @override
+  String get uploadConnect => 'Google கணக்கை இணைக்கவும்';
+
+  @override
+  String get uploadDisconnect => 'இணைப்பைத் துண்டிக்கவும்';
+
+  @override
+  String get uploadDisconnectTitle => 'Google கணக்கின் இணைப்பைத் துண்டிக்கவா?';
+
+  @override
+  String uploadDisconnectBody(String email) {
+    return '$email இனி இந்தத் தொலைபேசியில் பயன்படுத்தப்படாது. தொலைபேசியிலிருந்தோ Google Drive-இலிருந்தோ எதுவும் நீக்கப்படாது. பின்னர் மீண்டும் இணைக்கலாம்.';
+  }
+
+  @override
+  String get uploadWaitingTitle => 'பதிவேற்றக் காத்திருப்பவை';
+
+  @override
+  String uploadWaiting(String files, String size) {
+    return '$files கோப்புகள் · $size';
+  }
+
+  @override
+  String uploadWaitingPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'புதிய அல்லது மாற்றப்பட்ட $count பங்கேற்பாளர்களிடமிருந்து.',
+      one: 'புதிய அல்லது மாற்றப்பட்ட 1 பங்கேற்பாளரிடமிருந்து.',
+      zero: 'எந்தப் பங்கேற்பாளரும் மாறவில்லை: முழுத் தரவுத்தொகுப்புக்கான கோப்புகள் மட்டும்.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uploadAllDone => 'அனைத்தும் பதிவேற்றப்பட்டுவிட்டன.';
+
+  @override
+  String get uploadNever =>
+      'இந்தத் தொலைபேசியிலிருந்து இன்னும் எதுவும் பதிவேற்றப்படவில்லை.';
+
+  @override
+  String uploadLast(String time) {
+    return 'கடைசிப் பதிவேற்றம்: $time';
+  }
+
+  @override
+  String uploadFolder(String folder) {
+    return 'Drive-இல் உள்ள கோப்புறை: $folder';
+  }
+
+  @override
+  String get uploadNow => 'இப்போது பதிவேற்றவும்';
+
+  @override
+  String get uploadNeedsAccount => 'முதலில் Google கணக்கை இணைக்கவும்.';
+
+  @override
+  String get uploadNothing =>
+      'பதிவேற்ற இன்னும் எதுவும் இல்லை: எந்த வருகையும் முடிக்கப்படவில்லை.';
+
+  @override
+  String get uploadMobileData =>
+      'Wi-Fi மற்றும் மொபைல் டேட்டா இரண்டிலும் வேலை செய்யும். பெரிய பதிவேற்றம் அதிக மொபைல் டேட்டாவைப் பயன்படுத்தலாம்.';
+
+  @override
+  String get uploadChecking =>
+      'Google Drive-இல் ஏற்கெனவே உள்ளவற்றைச் சரிபார்க்கிறது…';
+
+  @override
+  String get uploadWorking =>
+      'பதிவேற்றுகிறது… செயலியைத் தொடர்ந்து பயன்படுத்தலாம், ஆனால் மூட வேண்டாம்.';
+
+  @override
+  String uploadProgress(String done, String total, String sent, String size) {
+    return 'கோப்பு $done / $total · $sent / $size';
+  }
+
+  @override
+  String get uploadStop => 'இந்தக் கோப்புக்குப் பின் நிறுத்தவும்';
+
+  @override
+  String get uploadDone => 'பதிவேற்றம் முடிந்தது';
+
+  @override
+  String uploadDoneLine(String sent, String replaced, String same) {
+    return '$sent புதிய கோப்புகள், $replaced புதுப்பிக்கப்பட்டவை, $same ஏற்கெனவே உள்ளவை.';
+  }
+
+  @override
+  String get uploadVerified =>
+      'அனுப்பிய ஒவ்வொரு கோப்பும் Google-இன் நகலுடன் சரிபார்க்கப்பட்டது.';
+
+  @override
+  String uploadStoppedOffline(String count) {
+    return '$count கோப்புகளுக்குப் பின் இணைப்பு துண்டிக்கப்பட்டது. தொடர \"இப்போது பதிவேற்றவும்\" அழுத்தவும்: விடுபட்டவை மட்டுமே அனுப்பப்படும்.';
+  }
+
+  @override
+  String uploadStoppedFull(String count) {
+    return 'Google Drive நிரம்பிவிட்டது ($count கோப்புகள் அனுப்பப்பட்டன). Drive-இல் இடம் ஒதுக்கவும் அல்லது கூடுதல் சேமிப்பிடம் வாங்கவும், பின்னர் மீண்டும் பதிவேற்றவும்.';
+  }
+
+  @override
+  String get uploadStoppedSignIn =>
+      'Google மீண்டும் உள்நுழையக் கேட்கிறது. \"இப்போது பதிவேற்றவும்\" அழுத்தி, திட்டக் கணக்கைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String uploadStoppedCancelled(String count) {
+    return '$count கோப்புகளுக்குப் பின் நிறுத்தப்பட்டது. தொடர \"இப்போது பதிவேற்றவும்\" அழுத்தவும்.';
+  }
+
+  @override
+  String uploadFailed(String count) {
+    return '$count கோப்புகளைப் பதிவேற்ற முடியவில்லை (Drive-இல் உள்ள export_info.json-இலும் உள்ளன):';
+  }
+
+  @override
+  String get uploadNotSent => 'அனுப்பப்படவில்லை, தொலைபேசியில் சரிபார்க்கவும்:';
+
+  @override
+  String get uploadErrorOffline =>
+      'Google Drive-உடன் இணைப்பு இல்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.';
+
+  @override
+  String get uploadErrorFull =>
+      'Google Drive நிரம்பிவிட்டது. Drive-இல் இடம் ஒதுக்கவும் அல்லது கூடுதல் சேமிப்பிடம் வாங்கவும், பின்னர் மீண்டும் பதிவேற்றவும்.';
+
+  @override
+  String get uploadErrorCancelled =>
+      'உள்நுழைவு ரத்து செய்யப்பட்டது. நீங்கள் ரத்து செய்யவில்லை என்றால், Google அமைப்பு முடியாமல் இருக்கலாம்: Google Cloud-இல் Audience \"In production\" என்று இருக்க வேண்டும்.';
+
+  @override
+  String uploadErrorWrongAccount(String chosen, String expected) {
+    return 'அது வேறு Google கணக்கு ($chosen). இந்தத் தொலைபேசி $expected-க்குப் பதிவேற்றுகிறது. அந்தக் கணக்கைத் தேர்ந்தெடுக்கவும், அல்லது முதலில் இணைப்பைத் துண்டிக்கவும்.';
+  }
+
+  @override
+  String uploadErrorSignIn(String detail) {
+    return 'Google-இல் உள்நுழைய முடியவில்லை: $detail';
+  }
+
+  @override
+  String historyUpload(String count, String folder) {
+    return 'Google Drive-இல் பதிவேற்றப்பட்டது: $count கோப்புகள் அனுப்பப்பட்டன ($folder)';
+  }
+
+  @override
+  String historyUploadStopped(String count, String folder) {
+    return 'Google Drive பதிவேற்றம் முன்கூட்டியே நின்றது: $count கோப்புகள் அனுப்பப்பட்டன ($folder)';
+  }
+
+  @override
+  String historyCloudConnected(String email) {
+    return 'Google கணக்கு இணைக்கப்பட்டது: $email';
+  }
+
+  @override
+  String historyCloudDisconnected(String email) {
+    return 'Google கணக்கின் இணைப்பு துண்டிக்கப்பட்டது: $email';
+  }
+
+  @override
+  String get settingUploadXray => 'எக்ஸ்-ரே கோப்புகளைப் பதிவேற்றவும்';
 }

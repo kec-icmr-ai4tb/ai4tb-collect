@@ -187,6 +187,7 @@ export_<site>_<date>/
 - Local data is deleted only after a confirmed upload **and** an admin action.
 - Candidate destinations: institutional server (preferred), Kongu Google Workspace Drive, or an Indian-region cloud bucket.
 - **Decided 2026-11-21:** for the data-collection phase, the Google Drive of a project-only Google account (approved by the hospital). Details in [STAGE6_PLAN.md](STAGE6_PLAN.md) §2.
+- **Built 2026-11-21 (6b):** upload from Home → Upload to Google Drive (admin), over Wi-Fi or mobile data, X-rays included by default. Only new or changed files are sent and each is checked against Google's checksum; nothing is deleted from the phone or from Drive, and changes made later (e.g. an X-ray added) go up at the next upload. STAGE6_PLAN §2.5.
 - **[CONFIRM with PI/IEC]**: real patient data may only go to storage the ethics committee approves. Use test data only until then.
 
 ## 11. Design rules (usability for healthcare workers)

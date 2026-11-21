@@ -20,6 +20,12 @@ abstract final class SettingKeys {
   static const recoveryFailed = 'recovery_failed';
   static const recoveryLockedUntil = 'recovery_locked_until';
 
+  /// The Google account the dataset is uploaded to (its email), set by the admin.
+  static const cloudAccount = 'cloud_account';
+
+  /// 'false' to leave X-ray files out of the upload. Missing counts as on.
+  static const uploadXray = 'upload_xray';
+
   static String nextSerial(String idPrefix) => 'next_serial_$idPrefix';
 }
 

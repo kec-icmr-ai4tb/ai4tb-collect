@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
@@ -78,6 +79,15 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         padding: const EdgeInsets.all(AppSizes.gutter),
         children: [
           Text(l10n.exportIntro, style: theme.textTheme.bodyMedium),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('export_to_upload'),
+              onPressed: () => context.push('/upload'),
+              icon: const Icon(Icons.cloud_upload_rounded),
+              label: Text(l10n.homeUpload),
+            ),
+          ),
           if (studyPreview.participants == 0 && testPreview.participants == 0) ...[
             const SizedBox(height: 8),
             EmptyState(picture: Illustrations.nothingToExport, message: l10n.exportNothing),

@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-21 (Stage 6a, the Dataset view, built and checked on the PC; waiting for the phone check. Upload destination decided: the project Google account's Drive; see Next step)
+Last updated: 2026-11-21 (Stage 6a Dataset view and 6b Google Drive upload built and checked on the PC; neither installed on the phone yet, at Thiyagu's request. Google setup: Audience still says "Testing"; see Next step)
 
 ## Status
 
@@ -13,7 +13,7 @@ Last updated: 2026-11-21 (Stage 6a, the Dataset view, built and checked on the P
 | 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Done**, phone check by Thiyagu 2026-11-18 ("all is working") |
 | 4 | Records list, lab results, final classification, export ZIP | **Done**: 4a records, amend, exclude, audit log, add recording; 4b lab results + final classification; 4c export ZIP + PC check tool. Installed 2026-11-18 (database upgraded v2 → v4), phone check by Thiyagu: all working |
 | 5 | Workers + PIN (Worker/Admin roles), setup wizard, settings, device registration, test mode, auto-lock, encryption, screenshot block, **design upgrade** (audit log moved to 4a) | **Done** (plan: [STAGE5_PLAN.md](STAGE5_PLAN.md), parts 5a–5e). Installed 2026-11-20 (database moved to the encrypted file, row counts checked against the PC backup), phone check by Thiyagu: all good, pictures approved |
-| 6 | Dataset view, cloud upload, natural-cough mode | **In progress** (plan: [STAGE6_PLAN.md](STAGE6_PLAN.md)): 6a Dataset view built 2026-11-21, waiting for the phone check; 6b Google Drive upload waiting for the Google setup and three answers (STAGE6_PLAN §2.4, §2.6); 6c natural cough not started |
+| 6 | Dataset view, cloud upload, natural-cough mode | **In progress** (plan: [STAGE6_PLAN.md](STAGE6_PLAN.md)): 6a Dataset view and 6b Google Drive upload built 2026-11-21, both waiting for the phone check (6b also needs Audience = "In production"); 6c natural cough not started |
 
 ## Done
 
@@ -139,6 +139,50 @@ Stage 6 ([STAGE6_PLAN.md](STAGE6_PLAN.md)).
 - 175 tests pass, `flutter analyze` is clean, and the debug APK builds.
 - `dart format` was run on the new files and also reflowed `dataset_exporter.dart`, `home_screen.dart` and one line in `app.dart`. That changed layout only.
 
+### Stage 6b (Google Drive upload), built 2026-11-21
+- **Home → Upload to Google Drive** (admin only; also a button on the Export screen). One screen:
+  - connect / disconnect the project Google account
+  - Study data / Test data chips
+  - what is waiting (files, size, new or changed participants), last upload, the folder on Drive
+  - X-rays on/off (on by default; Thiyagu: yes)
+  - Upload now, with progress and Stop
+  - a result card
+- **Works on Wi-Fi and mobile data** (Thiyagu: both); the screen says a large upload can use a lot of mobile data.
+- **Nothing is ever deleted**, from the phone or from Drive. Thiyagu asked on 2026-11-21. The app never deleted anything on upload (it had no upload before); this is now also a test.
+- **Changes after an upload are sent automatically** (Thiyagu's example: an X-ray added later). Each upload compares the dataset on the phone with what is on Drive:
+  - new files are sent
+  - changed CSV/JSON files replace their copy on Drive (same file, so Drive keeps the earlier version for a while)
+  - unchanged files are skipped
+  - so an X-ray added to a finished visit later sends only that X-ray plus the updated `visit.json`, `manifest.csv` and `checksums.sha256`
+- **Same layout as an export ZIP.** Downloading the Drive folder gives a folder that passes the PC check tool (`tool/verify_export.dart`); tested.
+  - Folders: `AI4TB/study/<site>_<phone>` and `AI4TB/TEST/TEST_<site>_<phone>`, so test data stays apart and two phones never overwrite each other.
+  - Each upload also leaves a dated copy of `export_info.json` in `uploads/`.
+- **Checked:** Google's own SHA-256 (or MD5) of every stored copy must match the phone's. A mismatch is sent again (3 tries), then listed. A recording or X-ray that no longer matches its saved checksum on the phone is not sent and is listed.
+- **Interrupted uploads carry on.** No internet, a full Drive, or Stop ends the run cleanly; the next Upload now sends only what is missing.
+  - Retries wait 3 s, then 15 s.
+  - What is on Drive is asked each time, so a file deleted on Drive by mistake is sent again.
+- Logged in the Activity log: account connected/disconnected, X-ray setting changed, each upload (folder, files sent, why it stopped).
+- Code:
+  - `lib/core/cloud/`:
+    - `cloud_store.dart`: the swappable destination
+    - `drive_store.dart`: Google Drive through its web API, `drive.file` permission only
+    - `google_account.dart`: sign-in through `google_sign_in` 7.2, with the Web client ID
+    - `cloud_settings.dart`
+    - `dataset_uploader.dart`: compares, sends, checks
+  - `lib/features/upload/`
+  - The exporter got `files()`: the same files as an export, without the ZIP.
+- Database v6: new table `cloud_files`, a note of what is on Drive so the screen can show what is waiting without internet. Upgrade test from v5 added (`test/core/db/schema_v5.sql`).
+- New packages: `google_sign_in` 7.2.0 and `http` 1.6.0 (both by the Dart/Flutter team).
+- The app now asks for the INTERNET permission (needed for release builds).
+- 15 new tests:
+  - upload logic against a pretend Drive (first upload; nothing changed; X-ray added later; connection lost halfway; damaged copy; MD5 only; file changed on the phone; admin only; study/test folders; X-rays off)
+  - Drive requests against pretend Google replies (paths, folders, replace, expired sign-in, full Drive, no network, file types)
+  - account settings
+  - the v5 → v6 upgrade
+  - a whole-app test (connect → upload → everything uploaded → second upload sends nothing new → Activity log)
+- 190 tests pass, `flutter analyze` is clean, and the debug APK builds.
+- **Not yet tried against the real Google Drive.** That needs the phone and Audience = "In production".
+
 ## Stage 5 details
 
 Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of one part at a time. Installed 2026-11-20: the phone's database was backed up first (`C:/dev/ai4tb_backups/2026-11-20/`, 3 visits, 1 participant, 48 answers, 2 recordings, schema v4); on first start the app moved it into `ai4tb_secure.sqlite` and removed the plain file; a copy of the new file pulled to the PC has no readable text. Phone check by Thiyagu: "ALL GOOD", including the 19 pictures.
@@ -237,9 +281,20 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - Open questions for the PI and clinicians are still pending (APP_BRIEF §16).
 - The Dataset view rebuilds the whole table each time it opens (one set of queries per participant). That is fine for hundreds of participants; check the speed when there are thousands.
 - Dataset "Space used" counts every recording and X-ray row of the chosen data kind, including unfinished visits and set-aside attempts; the "per participant" figure divides by finished participants, so it is an estimate.
+- **Upload runs only while the app is open** and only when the admin taps Upload now. There is no automatic upload in the background yet. If Android stops the app mid-way, tapping Upload now again carries on.
+- Files that leave the dataset after an upload stay on Drive (never deleted). Examples: an X-ray set aside later, test data deleted on the phone, X-rays switched off after they were uploaded. `visit.json` on Drive shows their status. If a participant withdraws consent, removing their files from Drive is a manual step for the study team.
+- Google Drive keeps the earlier versions of a replaced CSV/JSON only for a limited time (about 30 days). The full change history stays on the phone and in `visit.json`.
+- Sign-in works only with this PC's debug signing key (SHA-1 in STAGE6_PLAN §2.6). Before a release build, add the release key's SHA-1 as another Android client in Google Cloud.
+- Each upload rebuilds every text file and asks Drive for its whole file list. Fine for hundreds of participants; check the speed when there are thousands.
 
 ## Decisions
 - **Stage 6 (Thiyagu, 2026-11-21):** the dataset goes to the Google Drive of a new project Google account, approved by the hospital for the data-collection phase. Only de-identified export content is uploaded, through a swappable uploader, with the `drive.file` permission only. Details and safeguards: [STAGE6_PLAN.md](STAGE6_PLAN.md) §2. A dataset view (summary + table) was added to the app first (6a).
+- **Upload (Thiyagu, 2026-11-21):**
+  - X-rays are uploaded (switch, on by default)
+  - Wi-Fi and mobile data are both used
+  - the planned participant count is not needed yet (development stage)
+  - nothing is ever deleted from the phone because of an upload, and changes made later are uploaded again
+- **No upload queue table** (unlike the first plan). Each upload compares the phone's dataset with Drive's own file list and checksums. That is simpler and recovers from anything: an interrupted upload, a file deleted on Drive, a reinstalled app.
 - **App ID `icmr.ai4tb.app`** (chosen by Thiyagu). Permanent: changing it would orphan data on the phones.
 - **Native `AudioRecord` instead of the `record` package**, so the app can confirm UNPROCESSED support, record which source was used, and confirm the effects are off.
 - **Flutter 3.50 moved Material into the `material_ui` package.** Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated).
@@ -304,8 +359,8 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-1. Thiyagu checks 6a (the Dataset view) on the phone.
-2. Thiyagu does the Google setup in STAGE6_PLAN §2.6, sends the Web client ID, and answers §2.4 (upload X-rays? Wi-Fi only? planned number of participants).
-3. Then 6b (Google Drive upload), then 6c (natural-cough mode).
+1. Thiyagu presses **Publish app** in Google Cloud (Google Auth Platform → Audience) so it says "In production" (STAGE6_PLAN §2.6 step 4).
+2. When Thiyagu says so (not before), install on the phone and check 6a (Dataset) and 6b (Upload): connect the project account, upload test data, look at the folder on Drive, add an X-ray to a finished test visit, upload again.
+3. Then 6c (natural-cough mode): plan first.
 
 Upload destination (decided 2026-11-21, hospital approval for the data-collection phase): the project's own Google account and Drive (STAGE6_PLAN §2). Before real participants: clinician review of both forms (then freeze them as v1), native-speaker review of the Tamil, the other PI questions in APP_BRIEF §16 (identifiers allowed, X-ray de-identification, classification rules, export ZIP password), tuning `QualityLimits` on real coughs, buying and checking the project phones (UNPROCESSED audio), a signed release build, then turning test mode off and deleting the test data. Optional check: pull a Stage 5 cough recording (`dart run tool/pull_recordings.dart`) and confirm the WAV header again.

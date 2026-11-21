@@ -16,6 +16,7 @@ import 'package:ai4tb_collect/core/forms/form_providers.dart';
 import 'package:ai4tb_collect/core/i18n/locale_controller.dart';
 import 'package:ai4tb_collect/core/storage/download_saver.dart';
 import 'package:ai4tb_collect/core/storage/media_dirs.dart';
+import 'package:ai4tb_collect/features/upload/upload_providers.dart';
 import 'package:ai4tb_collect/features/xray/xray_section.dart';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/fake_cloud.dart';
 import '../helpers/fake_devices.dart';
 import '../helpers/motion_off.dart';
 import '../helpers/test_db.dart';
@@ -49,12 +51,16 @@ Widget _app(AppDatabase db, {List<int> Function(double)? samples}) => ProviderSc
     xrayPickerProvider.overrideWithValue(FakeXrayPicker(_xraySource)),
     labFormProvider.overrideWith((ref) async => _labForm),
     downloadSaverProvider.overrideWithValue(_downloads),
+    cloudAccountProvider.overrideWithValue(_account),
+    cloudStoreFactoryProvider.overrideWithValue(() => _cloud),
   ],
   child: const Ai4tbApp(),
 );
 
 final _labForm = FormDefinition.parse(File(labFormAsset).readAsStringSync());
 late _FakeDownloads _downloads;
+late FakeCloud _cloud;
+late FakeCloudAccount _account;
 
 class _FakeDownloads implements DownloadSaver {
   final saved = <String>[];
@@ -72,6 +78,19 @@ class _FakeDownloads implements DownloadSaver {
 /// Waits for work that runs outside the test's fake clock (files, background isolates).
 Future<void> _waitFor(WidgetTester t, Finder finder) async {
   for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
+  await t.pumpAndSettle();
+}
+
+/// Like [_waitFor], and also waits until no spinner is turning (so the screen can settle).
+Future<void> _waitQuiet(WidgetTester t, Finder finder) async {
+  bool busy() =>
+      finder.evaluate().isEmpty ||
+      find.byType(CircularProgressIndicator).evaluate().isNotEmpty ||
+      find.byType(LinearProgressIndicator).evaluate().isNotEmpty;
+  for (var i = 0; i < 300 && busy(); i++) {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
     await t.pump(const Duration(milliseconds: 100));
   }
@@ -272,6 +291,8 @@ void main() {
   setUp(() {
     db = memoryDatabase();
     _downloads = _FakeDownloads();
+    _cloud = FakeCloud();
+    _account = FakeCloudAccount();
     _media = Directory.systemTemp.createTempSync('ai4tb_media');
     _xraySource = File(p.join(_media.path, 'picked_scan.dcm'))
       ..writeAsBytesSync(List<int>.generate(5000, (i) => (i * 7) % 256));
@@ -849,6 +870,49 @@ void main() {
     expect(checkExport(archive!, visitForm: _form).errors, isEmpty);
     expect(archive.files.where((f) => f.name.endsWith('_solicited_a1.wav')), hasLength(1));
     expect((await VisitRepository(db).participant('TEST-HUB-0001'))!.exportedAt, isNotNull);
+    await _close(t);
+  });
+
+  testWidgets('the upload screen connects the project account, uploads the finished visit once, and logs it', (t) async {
+    await _finishVisit(t, db);
+    await _scrollTo(t, 'Upload to Google Drive');
+    await t.tap(find.text('Upload to Google Drive'));
+    await _waitQuiet(t, find.textContaining('new or changed participant'));
+    expect(find.text('Not connected yet'), findsOneWidget);
+    final uploadNow = find.byKey(const ValueKey('upload_now'));
+    await t.scrollUntilVisible(uploadNow, 200, scrollable: find.byType(Scrollable).first);
+    expect(t.widget<FilledButton>(uploadNow).onPressed, isNull);
+    await t.scrollUntilVisible(find.byKey(const ValueKey('upload_connect')), -200, scrollable: find.byType(Scrollable).first);
+
+    await t.tap(find.byKey(const ValueKey('upload_connect')));
+    await _waitQuiet(t, find.text('ai4tb.project@gmail.com'));
+    expect(find.text('Test data (1)'), findsOneWidget);
+    expect(find.textContaining('From 1 new or changed participant'), findsOneWidget);
+    expect(find.text('Nothing uploaded from this phone yet.'), findsOneWidget);
+
+    await t.scrollUntilVisible(uploadNow, 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(uploadNow);
+    await t.pump();
+    await _waitQuiet(t, find.text('Upload finished'));
+    expect(find.text('Every file sent was checked against Google\'s copy.'), findsOneWidget);
+    await _waitQuiet(t, find.text('Everything is uploaded.'));
+    expect(find.textContaining('Last upload: '), findsOneWidget);
+
+    final onCloud = _cloud.under('AI4TB/TEST/TEST_HUB_device-1');
+    expect(onCloud.keys, contains('manifest.csv'));
+    expect(onCloud.keys.where((k) => k.endsWith('_solicited_a1.wav')), hasLength(1));
+    expect(onCloud.values.any((b) => utf8.decode(b, allowMalformed: true).contains('OPD-123')), isFalse);
+    final logged = await (db.select(db.auditLog)..where((a) => a.action.isIn(['cloud_connected', 'upload_done']))).get();
+    expect(logged.map((a) => a.action), ['cloud_connected', 'upload_done']);
+    expect((await db.select(db.audioAttempts).get()).every((a) => File(p.join(_media.path, 'recordings', a.fileName)).existsSync()), isTrue);
+
+    _cloud.puts.clear();
+    await t.scrollUntilVisible(uploadNow, 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(uploadNow);
+    await t.pump();
+    await _waitQuiet(t, find.textContaining('already there'));
+    expect(_cloud.puts.where((path) => path.endsWith('.wav')), isEmpty);
+    expect(find.text('0 new files, 0 updated, ${onCloud.length - 3} already there.'), findsOneWidget);
     await _close(t);
   });
 }
