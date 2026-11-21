@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cough recording</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&amp;family=Noto+Sans+Tamil:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+.ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip{min-height:56px;border-radius:16px;border:2px solid #C9D6E3;background:#fff;color:#0F1B2A;font:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;padding:0 10px;cursor:pointer;text-align:left;transition:background .2s,border-color .2s,transform .12s}
+.chip:active{transform:scale(.96)}
+.chip .box{width:26px;height:26px;flex:none;border-radius:8px;border:2px solid #8FA3B8;display:flex;align-items:center;justify-content:center;color:#fff;transition:background .2s,border-color .2s}
+.chip.on{border-color:#1B6E34;background:#EEF7F0}
+.chip.on .box{background:#1B6E34;border-color:#1B6E34}
+.chip .box svg{opacity:0}
+.chip.on .box svg{opacity:1}
+.chip.on .box path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .3s ease-out forwards}
+.env{height:44px;padding:0 14px;border-radius:22px;border:2px solid #C9D6E3;background:#fff;font:inherit;font-size:16px;font-weight:600;color:#0F1B2A;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.env.on{border-color:#0B4F8A;background:#0B4F8A;color:#fff}
+.rec{width:176px;height:176px;border-radius:50%;border:none;background:#0B4F8A;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;position:relative;z-index:1;transition:transform .15s}
+.rec:active{transform:scale(.95)}
+.breathe{position:absolute;inset:0;border-radius:50%;background:#0B4F8A;opacity:.18;animation:breathe 2.4s ease-out infinite}
+@keyframes breathe{0%{transform:scale(1);opacity:.28}100%{transform:scale(1.35);opacity:0}}
+.ring3{stroke-dasharray:578;stroke-dashoffset:0;animation:deplete 3s linear forwards}
+.ring10{stroke-dasharray:578;stroke-dashoffset:0;animation:deplete 10s linear forwards}
+@keyframes deplete{to{stroke-dashoffset:578}}
+.bar{width:6px;height:56px;border-radius:3px;background:#B3261E;transform-origin:center;animation:bar .5s ease-in-out infinite alternate}
+@keyframes bar{from{transform:scaleY(.12)}to{transform:scaleY(1)}}
+.hd{width:22px;height:22px;border-radius:50%;background:#D5DEE8;transition:background .2s}
+.hd.on{background:#0B4F8A;animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+.btn{flex:1;height:60px;border-radius:18px;font:inherit;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn.primary{background:#0B4F8A;color:#fff;border:none}
+.btn.primary:hover{color:#fff}
+.btn.ghost{background:#fff;color:#0B4F8A;border:2px solid #0B4F8A}
+.btn.good{background:#1B6E34;color:#fff;border:none}
+.rise{animation:rise .4s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.light{animation:light .5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes light{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.tick{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .45s .25s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.away{animation:away 1.6s ease-in-out infinite}
+@keyframes away{0%,15%{transform:translateX(0)}60%,100%{transform:translateX(56px)}}
+.closer{animation:closer 1.6s ease-in-out infinite}
+@keyframes closer{0%,15%{transform:translateX(70px)}60%,100%{transform:translateX(0)}}
+.wiggle{transform-box:fill-box;transform-origin:center;animation:wiggle .5s ease-in-out infinite alternate}
+@keyframes wiggle{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.wv{width:5px;border-radius:3px;background:#8FA3B8}
+.playwrap{position:relative;height:48px;display:flex;align-items:center;gap:3px;overflow:hidden}
+.playbar{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(11,79,138,.22);border-right:3px solid #0B4F8A;animation:play 10s linear forwards}
+@keyframes play{to{width:100%}}
+a{color:#0B4F8A}a:hover{color:#083B68}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}.tick,.chip.on .box path{stroke-dashoffset:0}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F4F7FB; font-family: 'Noto Sans', 'Noto Sans Tamil', system-ui, sans-serif; color: #0F1B2A; display: flex; flex-direction: column; overflow: hidden">
+  <div style="background: #0B4F8A; color: #fff; height: 64px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 4px">
+    <a href="CoughGuide.dc.html" aria-label="Back to the guide" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #fff">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <span style="flex: 1; font-size: 20px; font-weight: 700">Cough recording</span>
+    <button aria-label="Change language" style="height: 38px; padding: 0 12px; border-radius: 19px; border: 1.5px solid rgba(255,255,255,.7); background: transparent; color: #fff; font: inherit; font-size: 15px; font-weight: 700">EN | தமிழ்</button>
+  </div>
+  <div style="padding: 12px 20px 0; display: flex; justify-content: space-between; font-size: 15px">
+    <span style="font-weight: 700; color: #0B4F8A">Step 5 of 7 · Attempt {{attempt}}</span>
+    <a href="CoughGuide.dc.html" style="font-weight: 600">See the guide again</a>
+  </div>
+
+  <sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+    <div class="rise" style="padding: 14px 20px 0; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 18px; font-weight: 700">Before you start</span>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button class="{{cq}}" onClick="{{tq}}"><span class="box"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" style="stroke-width: 3.2" d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>Quiet room</button>
+        <button class="{{cf}}" onClick="{{tf}}"><span class="box"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" style="stroke-width: 3.2" d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>Fan / AC off</button>
+        <button class="{{cm}}" onClick="{{tm}}"><span class="box"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" style="stroke-width: 3.2" d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>Mask removed</button>
+        <button class="{{ct}}" onClick="{{tt}}"><span class="box"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" style="stroke-width: 3.2" d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>No one talking</button>
+      </div>
+      <span style="font-size: 18px; font-weight: 700; margin-top: 4px">Where are you?</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <span class="env on"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M12 8v4M10 10h4"></path></svg>OPD room</span>
+        <span class="env"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"></path><circle class="ic" cx="7" cy="11" r="2"></circle></svg>Ward</span>
+        <span class="env"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"></path></svg>Lab</span>
+        <span class="env"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M3 11l9-7 9 7M5 9v12h14V9"></path></svg>Home</span>
+        <span class="env"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle class="ic" cx="12" cy="12" r="4"></circle><path class="ic" d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"></path></svg>Outdoor</span>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 18px">
+        <div style="position: relative; width: 176px; height: 176px">
+          <span class="breathe"></span>
+          <span class="breathe" style="animation-delay: 1.2s"></span>
+          <button class="rec" onClick="{{start}}">
+            <svg width="54" height="54" viewBox="0 0 24 24" aria-hidden="true"><rect class="ic" x="9" y="3" width="6" height="11" rx="3"></rect><path class="ic" d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+            Tap to start
+          </button>
+        </div>
+        <span style="font-size: 16px; color: #4A5868; text-align: center; line-height: 1.4">First 3 seconds of silence,<br>then 10 seconds for the coughs</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ambient}}" hint-placeholder-val="{{ false }}">
+    <div class="rise" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 0 24px 60px">
+      <div style="position: relative; width: 200px; height: 200px">
+        <svg width="200" height="200" viewBox="0 0 200 200" aria-hidden="true" style="position: absolute; inset: 0">
+          <circle cx="100" cy="100" r="92" fill="#EAF2FA" stroke="#D5DEE8" stroke-width="10"></circle>
+          <circle class="ring3" cx="100" cy="100" r="92" fill="none" stroke="#0B4F8A" stroke-width="10" stroke-linecap="round" transform="rotate(-90 100 100)"></circle>
+        </svg>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #0B4F8A">
+          <svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic" d="M17 9l4 6M21 9l-4 6"></path></svg>
+          <span style="font-size: 40px; font-weight: 800">{{ambLeft}}</span>
+        </div>
+      </div>
+      <span style="font-size: 26px; font-weight: 800">Please stay quiet</span>
+      <span style="font-size: 18px; color: #4A5868; text-align: center">Recording the room's background sound</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{recording}}" hint-placeholder-val="{{ false }}">
+    <div class="rise" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 30px 20px 20px">
+      <div style="position: relative; width: 200px; height: 200px">
+        <svg width="200" height="200" viewBox="0 0 200 200" aria-hidden="true" style="position: absolute; inset: 0">
+          <circle cx="100" cy="100" r="92" fill="#FCE8E6" stroke="#F3C6C2" stroke-width="10"></circle>
+          <circle class="ring10" cx="100" cy="100" r="92" fill="none" stroke="#B3261E" stroke-width="10" stroke-linecap="round" transform="rotate(-90 100 100)"></circle>
+        </svg>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #B3261E">
+          <span style="font-size: 56px; font-weight: 800; line-height: 1">{{recLeft}}</span>
+          <span style="font-size: 17px; font-weight: 700">seconds</span>
+        </div>
+      </div>
+      <span style="display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 800"><span style="width: 12px; height: 12px; border-radius: 50%; background: #B3261E"></span>Recording</span>
+      <span style="font-size: 18px; color: #2E3B4A">Ask for 5 strong coughs</span>
+      <div style="display: flex; align-items: center; gap: 4px; height: 60px">
+        <sc-for list="{{bars}}" as="b" hint-placeholder-count="26">
+          <span class="bar" style="animation-duration: {{b.dur}}; animation-delay: {{b.delay}}"></span>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+        <span style="font-size: 16px; color: #4A5868">Coughs heard</span>
+        <div style="display: flex; gap: 12px">
+          <sc-for list="{{heard}}" as="h" hint-placeholder-count="5">
+            <span class="{{h.cls}}"></span>
+          </sc-for>
+        </div>
+      </div>
+      <div style="flex: 1"></div>
+      <button class="btn ghost" style="width: 100%; flex: none" onClick="{{stop}}">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect class="ic" x="6" y="6" width="12" height="12" rx="2"></rect></svg>Stop early
+      </button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{result}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 20px">
+      <div class="rise" style="border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px; background: {{cardBg}}; border: 2px solid {{cardInk}}">
+        <div style="display: flex; align-items: center; gap: 14px">
+          <span class="light" style="width: 60px; height: 60px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: {{cardInk}}">
+            <sc-if value="{{isGood}}" hint-placeholder-val="{{ false }}"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path class="ic tick" style="stroke-width: 3" d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+            <sc-if value="{{isBad}}" hint-placeholder-val="{{ true }}"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" style="stroke-width: 3" d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+            <sc-if value="{{isWarn}}" hint-placeholder-val="{{ false }}"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" style="stroke-width: 3" d="M12 6v8M12 18h.01"></path></svg></sc-if>
+          </span>
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 800; letter-spacing: .6px; color: {{cardInk}}">{{verdict}}</span>
+            <span style="font-size: 24px; font-weight: 800; line-height: 1.2">{{resTitle}}</span>
+          </div>
+        </div>
+        <span style="font-size: 19px; line-height: 1.4; font-weight: 600">{{resMsg}}</span>
+
+        <sc-if value="{{rLoud}}" hint-placeholder-val="{{ true }}">
+          <svg width="310" height="80" viewBox="0 0 310 80" aria-hidden="true">
+            <circle cx="40" cy="40" r="28" fill="#8D5B3E"></circle>
+            <path d="M14 36C12 8 66 8 66 32C58 22 24 20 14 36Z" fill="#1E1A17"></path>
+            <g class="away"><rect x="86" y="28" width="70" height="26" rx="7" fill="#1F2A37"></rect><rect x="95" y="32" width="56" height="18" rx="3" fill="#CFE3F7"></rect></g>
+            <path d="M230 40h44M262 30l12 10-12 10" fill="none" stroke="#B3261E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </sc-if>
+        <sc-if value="{{rQuiet}}" hint-placeholder-val="{{ false }}">
+          <svg width="310" height="80" viewBox="0 0 310 80" aria-hidden="true">
+            <circle cx="40" cy="40" r="28" fill="#8D5B3E"></circle>
+            <path d="M14 36C12 8 66 8 66 32C58 22 24 20 14 36Z" fill="#1E1A17"></path>
+            <g class="closer"><rect x="86" y="28" width="70" height="26" rx="7" fill="#1F2A37"></rect><rect x="95" y="32" width="56" height="18" rx="3" fill="#CFE3F7"></rect></g>
+            <path d="M274 40h-44M242 30l-12 10 12 10" fill="none" stroke="#B3261E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </sc-if>
+        <sc-if value="{{rNoisy}}" hint-placeholder-val="{{ false }}">
+          <svg width="310" height="80" viewBox="0 0 310 80" aria-hidden="true">
+            <g class="wiggle"><ellipse cx="60" cy="28" rx="7" ry="16" fill="#8FA3B8"></ellipse><ellipse cx="60" cy="28" rx="7" ry="16" fill="#8FA3B8" transform="rotate(120 60 44)"></ellipse><ellipse cx="60" cy="28" rx="7" ry="16" fill="#8FA3B8" transform="rotate(240 60 44)"></ellipse></g>
+            <circle cx="60" cy="44" r="5" fill="#4A5868"></circle>
+            <g class="wiggle" style="animation-delay: .25s"><rect x="130" y="18" width="40" height="28" rx="10" fill="#8FA3B8"></rect><path d="M138 46l-4 11 13-11z" fill="#8FA3B8"></path></g>
+            <g class="wiggle" style="animation-delay: .1s"><rect x="210" y="24" width="56" height="38" rx="5" fill="#4A5868"></rect><rect x="215" y="29" width="46" height="28" rx="3" fill="#8FA3B8"></rect></g>
+          </svg>
+        </sc-if>
+
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700">
+          <div style="display: flex; gap: 6px">
+            <sc-for list="{{found}}" as="f" hint-placeholder-count="5">
+              <span class="{{f.cls}}" style="width: 18px; height: 18px"></span>
+            </sc-for>
+          </div>
+          {{foundText}}
+        </div>
+      </div>
+
+      <div class="rise" style="background: #fff; border: 1px solid #E1E8F0; border-radius: 20px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; animation-delay: .1s">
+        <button aria-label="Play the recording" onClick="{{play}}" style="width: 52px; height: 52px; flex: none; border-radius: 50%; border: none; background: #0B4F8A; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"></path></svg>
+        </button>
+        <div class="playwrap" style="flex: 1">
+          <sc-for list="{{wave}}" as="w" hint-placeholder-count="34">
+            <span class="wv" style="height: {{w.h}}px"></span>
+          </sc-for>
+          <sc-if value="{{playing}}" hint-placeholder-val="{{ false }}"><span class="playbar"></span></sc-if>
+        </div>
+      </div>
+
+      <sc-if value="{{notGood}}" hint-placeholder-val="{{ true }}">
+        <span class="rise" style="display: flex; align-items: center; gap: 8px; font-size: 16px; color: #4A5868; animation-delay: .15s">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M3 7l9-4 9 4v10l-9 4-9-4z"></path><path class="ic" d="M3 7l9 4 9-4M12 11v10"></path></svg>This attempt is kept and marked "rejected".
+        </span>
+      </sc-if>
+      <div style="flex: 1"></div>
+      <sc-if value="{{notGood}}" hint-placeholder-val="{{ true }}">
+        <button class="btn primary" style="flex: none" onClick="{{retry}}">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"></path></svg>Record again
+        </button>
+      </sc-if>
+      <sc-if value="{{isGood}}" hint-placeholder-val="{{ false }}">
+        <button class="btn good" style="flex: none" onClick="{{accept}}">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Keep this recording
+        </button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{saved}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 0 24px 40px; text-align: center">
+      <div class="light" style="width: 128px; height: 128px; border-radius: 50%; background: #E5F3E8; display: flex; align-items: center; justify-content: center">
+        <div style="width: 96px; height: 96px; border-radius: 50%; background: #1B6E34; display: flex; align-items: center; justify-content: center">
+          <svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true"><path class="ic tick" style="color: #fff; stroke-width: 2.6" d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+        </div>
+      </div>
+      <span class="rise" style="font-size: 26px; font-weight: 800; animation-delay: .2s">Cough recording saved</span>
+      <span class="rise" style="font-size: 18px; color: #2E3B4A; line-height: 1.45; animation-delay: .28s">2 attempts kept · 1 marked rejected<br>Uncompressed WAV, checked</span>
+      <a class="btn primary rise" href="Home.dc.html" style="width: 100%; flex: none; margin-top: 20px; animation-delay: .36s">Next: X-ray
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M5 12h14M13 6l6 6-6 6"></path></svg>
+      </a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"firstResult":{"editor":"enum","options":["loud","quiet","noisy"],"default":"loud"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { phase: 'ready', attempt: 1, e: 0, playing: false, checks: { q: false, f: false, m: false, t: false } };
+    this.times = [1400, 2900, 4300, 5800, 7200];
+  }
+  componentWillUnmount() { clearInterval(this.iv); clearTimeout(this.pt); }
+  start() {
+    clearInterval(this.iv);
+    this.t0 = Date.now();
+    this.setState({ phase: 'ambient', e: 0 });
+    this.iv = setInterval(() => {
+      const e = Date.now() - this.t0;
+      if (this.state.phase === 'ambient' && e >= 3000) { this.t0 = Date.now(); this.setState({ phase: 'rec', e: 0 }); return; }
+      if (this.state.phase === 'rec' && e >= 10000) { this.finish(); return; }
+      this.setState({ e });
+    }, 100);
+  }
+  finish() { clearInterval(this.iv); this.setState({ phase: 'result', playing: false }); }
+  kind() { return this.state.attempt === 1 ? (this.props.firstResult ?? 'loud') : 'good'; }
+  renderVals() {
+    const s = this.state;
+    const k = this.kind();
+    const toggle = (key) => () => this.setState({ checks: { ...this.state.checks, [key]: !this.state.checks[key] } });
+    const chip = (key) => (s.checks[key] ? 'chip on' : 'chip');
+    const nHeard = s.phase === 'rec' ? this.times.filter((t, i) => t <= s.e && (k !== 'good' || i < 4)).length : 0;
+    const nFound = { loud: 5, quiet: 1, noisy: 3, good: 4 }[k];
+    const look = {
+      loud: { bg: '#FCE8E6', ink: '#B3261E', verdict: 'RETRY', title: 'Too loud', msg: 'Hold the phone a little further away.' },
+      quiet: { bg: '#FCE8E6', ink: '#B3261E', verdict: 'RETRY', title: 'Too quiet', msg: 'Move closer, or ask for stronger coughs.' },
+      noisy: { bg: '#FFF2DC', ink: '#8A5300', verdict: 'CHECK', title: 'Background is noisy', msg: 'Turn off the fan, or ask people nearby to stop talking.' },
+      good: { bg: '#E5F3E8', ink: '#1B6E34', verdict: 'GOOD', title: 'Good recording', msg: 'Coughs are clear. You can keep this one.' },
+    }[k];
+    return {
+      attempt: s.attempt,
+      ready: s.phase === 'ready', ambient: s.phase === 'ambient', recording: s.phase === 'rec', result: s.phase === 'result', saved: s.phase === 'saved',
+      cq: chip('q'), cf: chip('f'), cm: chip('m'), ct: chip('t'),
+      tq: toggle('q'), tf: toggle('f'), tm: toggle('m'), tt: toggle('t'),
+      start: () => this.start(),
+      stop: () => this.finish(),
+      ambLeft: Math.max(1, Math.ceil((3000 - s.e) / 1000)),
+      recLeft: Math.max(0, Math.ceil((10000 - s.e) / 1000)),
+      bars: Array.from({ length: 26 }, (_, i) => ({ dur: (0.35 + ((i * 37) % 40) / 100).toFixed(2) + 's', delay: '-' + (((i * 53) % 70) / 100).toFixed(2) + 's' })),
+      heard: [0, 1, 2, 3, 4].map((i) => ({ cls: i < nHeard ? 'hd on' : 'hd' })),
+      found: [0, 1, 2, 3, 4].map((i) => ({ cls: i < nFound ? 'hd on' : 'hd' })),
+      foundText: nFound === 1 ? '1 cough detected' : nFound + ' coughs detected',
+      cardBg: look.bg, cardInk: look.ink, verdict: look.verdict, resTitle: look.title, resMsg: look.msg,
+      isGood: k === 'good', isBad: k === 'loud' || k === 'quiet', isWarn: k === 'noisy', notGood: k !== 'good',
+      rLoud: k === 'loud', rQuiet: k === 'quiet', rNoisy: k === 'noisy',
+      wave: Array.from({ length: 34 }, (_, i) => ({ h: 6 + Math.round(Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.45)) * 38) })),
+      playing: s.playing,
+      play: () => {
+        clearTimeout(this.pt);
+        this.setState({ playing: false });
+        setTimeout(() => this.setState({ playing: true }), 30);
+        this.pt = setTimeout(() => this.setState({ playing: false }), 10050);
+      },
+      retry: () => { clearTimeout(this.pt); this.setState({ phase: 'ready', attempt: this.state.attempt + 1, e: 0, playing: false }); },
+      accept: () => { clearTimeout(this.pt); this.setState({ phase: 'saved', playing: false }); },
+    };
+  }
+}
+</script>
+</body>
+</html>
