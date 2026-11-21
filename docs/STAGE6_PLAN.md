@@ -5,7 +5,7 @@ Started 2026-11-21. Adds to [APP_BRIEF.md](APP_BRIEF.md) §10 and §15; where th
 | Part | What | Status |
 |---|---|---|
 | 6a | **Dataset view** on the phone (Summary + Table) | Built 2026-11-21, waiting for the phone check |
-| 6b | **Upload to Google Drive** (compare, send, check) | Built 2026-11-21 (§2.5), waiting for the phone check and Audience = "In production" (§2.6 step 4) |
+| 6b | **Upload to Google Drive** (compare, send, check) | Built 2026-11-21 (§2.5), waiting for the phone check |
 | 6c | Natural-cough mode | Not started |
 
 ---
@@ -113,7 +113,7 @@ Also asked by Thiyagu: **never delete or wipe anything from the phone because of
 7. *Clients → Create client → Web application*, name "AI4TB Collect server ID". Send Claude only its **Client ID** (ends in `.apps.googleusercontent.com`). It is not a secret. The Android sign-in library needs it.
 8. Do **not** create a service account or download any key file. None is needed.
 
-**Done 2026-11-21, except step 4:** Audience still said "Testing" (Thiyagu, 2026-11-21); press **Publish app** before the phone check. Web client ID (not a secret): `107388886632-lukl8cs9nb2sjj5j14cgnkpvms3j3qtm.apps.googleusercontent.com`. The Android client has package `icmr.ai4tb.app` and the debug SHA-1 above. Still to do before the release build: add the release key's SHA-1 as a second Android client.
+**Done 2026-11-21.** Step 4: "Publish app" was refused, because production needs a home page URL and a privacy policy URL, and the project has neither yet. Decision (2026-11-21): stay in **Testing** for development, with the project account added under *Audience → Test users*. Google may ask for sign-in again about every 7 days; the app shows "sign in again" and the next upload carries on. Before real participants: make a home page and privacy policy (e.g. Google Sites with the project account; Claude drafts the wording, the ethics committee checks it), put both links in Branding, then Publish. Web client ID (not a secret): `107388886632-lukl8cs9nb2sjj5j14cgnkpvms3j3qtm.apps.googleusercontent.com`. The Android client has package `icmr.ai4tb.app` and the debug SHA-1 above. Still to do before the release build: add the release key's SHA-1 as a second Android client.
 
 ### 2.7 Alternatives considered
 | Option | For | Against |

@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-21 (Stage 6a Dataset view and 6b Google Drive upload built and checked on the PC; neither installed on the phone yet, at Thiyagu's request. Google setup: Audience still says "Testing"; see Next step)
+Last updated: 2026-11-21 (Stage 6a Dataset view and 6b Google Drive upload built and checked on the PC; neither installed on the phone yet, at Thiyagu's request. Google setup done; Audience stays "Testing" with the project account as a test user until a home page and privacy policy exist)
 
 ## Status
 
@@ -13,7 +13,7 @@ Last updated: 2026-11-21 (Stage 6a Dataset view and 6b Google Drive upload built
 | 3 | Full cough step with quality check and retries, X-ray, review/finish (+ test-data delete) | **Done**, phone check by Thiyagu 2026-11-18 ("all is working") |
 | 4 | Records list, lab results, final classification, export ZIP | **Done**: 4a records, amend, exclude, audit log, add recording; 4b lab results + final classification; 4c export ZIP + PC check tool. Installed 2026-11-18 (database upgraded v2 → v4), phone check by Thiyagu: all working |
 | 5 | Workers + PIN (Worker/Admin roles), setup wizard, settings, device registration, test mode, auto-lock, encryption, screenshot block, **design upgrade** (audit log moved to 4a) | **Done** (plan: [STAGE5_PLAN.md](STAGE5_PLAN.md), parts 5a–5e). Installed 2026-11-20 (database moved to the encrypted file, row counts checked against the PC backup), phone check by Thiyagu: all good, pictures approved |
-| 6 | Dataset view, cloud upload, natural-cough mode | **In progress** (plan: [STAGE6_PLAN.md](STAGE6_PLAN.md)): 6a Dataset view and 6b Google Drive upload built 2026-11-21, both waiting for the phone check (6b also needs Audience = "In production"); 6c natural cough not started |
+| 6 | Dataset view, cloud upload, natural-cough mode | **In progress** (plan: [STAGE6_PLAN.md](STAGE6_PLAN.md)): 6a Dataset view and 6b Google Drive upload built 2026-11-21, both waiting for the phone check; 6c natural cough not started |
 
 ## Done
 
@@ -181,7 +181,7 @@ Stage 6 ([STAGE6_PLAN.md](STAGE6_PLAN.md)).
   - the v5 → v6 upgrade
   - a whole-app test (connect → upload → everything uploaded → second upload sends nothing new → Activity log)
 - 190 tests pass, `flutter analyze` is clean, and the debug APK builds.
-- **Not yet tried against the real Google Drive.** That needs the phone and Audience = "In production".
+- **Not yet tried against the real Google Drive.** That needs the phone check.
 
 ## Stage 5 details
 
@@ -309,7 +309,7 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - **Deleting:** only test data can be deleted (the user needs a clean practice dataset). Real recordings and X-rays are only ever set aside (`rejected` + reason), never deleted.
 - **One cough recording in use per visit;** the quiet-room sample in use is the latest one, and each cough attempt records which quiet sample it was compared with.
 - **Plan agreed for Stage 4:** Records table on the phone (key columns), logged "Amend" for finished visits with the audit log moved into Stage 4, "Exclude participant" + reason instead of deleting rows, and "Add cough recording" for an already-finished participant.
-- **Stage 4 choices (Thiyagu: "do whichever is best", 2026-11-17):** three parts with a phone check each; X-rays go into the export byte for byte, flagged `may_contain_identifiers`, with an export option to leave them out; "consent to future research use" is exported as a column (it does not block export); excluded participants are exported with an `excluded` flag and reason (not left out); free-text boxes get a "no names or phone numbers" warning.
+                - **Stage 4 choices (Thiyagu: "do whichever is best", 2026-11-17):** three parts with a phone check each; X-rays go into the export byte for byte, flagged `may_contain_identifiers`, with an export option to leave them out; "consent to future research use" is exported as a column (it does not block export); excluded participants are exported with an `excluded` flag and reason (not left out); free-text boxes get a "no names or phone numbers" warning.
 - The records list is cards with badges, not a wide table, because the phone is used in portrait.
 - An amendment's reason is chosen before the Amend screen opens and applies to everything done there (answers, recordings, X-rays).
 - Placeholders in the translation files must not be Dart words (e.g. `new`); use `before` / `after`.
@@ -359,8 +359,9 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-1. Thiyagu presses **Publish app** in Google Cloud (Google Auth Platform → Audience) so it says "In production" (STAGE6_PLAN §2.6 step 4).
-2. When Thiyagu says so (not before), install on the phone and check 6a (Dataset) and 6b (Upload): connect the project account, upload test data, look at the folder on Drive, add an X-ray to a finished test visit, upload again.
+1. Google setup is done. It stays in "Testing" with the project account as a test user (STAGE6_PLAN §2.6). A home page and privacy policy are needed before "In production".
+2. Phone check of 6a (Dataset) and 6b (Upload), installed 2026-11-21: connect the project account, upload test data, look at the folder on Drive, add an X-ray to a finished test visit, upload again.
+   Also new, not yet on the phone: a temporary stand-in app icon (plain white lungs on the app blue) replacing the Flutter one. Files: `res/drawable/ic_launcher_foreground.xml`, `res/mipmap-anydpi-v26/ic_launcher.xml`, PNGs in `res/mipmap-*`.
 3. Then 6c (natural-cough mode): plan first.
 
 Upload destination (decided 2026-11-21, hospital approval for the data-collection phase): the project's own Google account and Drive (STAGE6_PLAN §2). Before real participants: clinician review of both forms (then freeze them as v1), native-speaker review of the Tamil, the other PI questions in APP_BRIEF §16 (identifiers allowed, X-ray de-identification, classification rules, export ZIP password), tuning `QualityLimits` on real coughs, buying and checking the project phones (UNPROCESSED audio), a signed release build, then turning test mode off and deleting the test data. Optional check: pull a Stage 5 cough recording (`dart run tool/pull_recordings.dart`) and confirm the WAV header again.

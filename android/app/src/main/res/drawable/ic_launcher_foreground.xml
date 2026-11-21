@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Temporary stand-in icon: plain lungs, drawn on a 108 grid and shrunk to fit the launcher's safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.85"
+        android:scaleY="0.85">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M48,40 C42,36 33,40 29,50 C25,60 24,72 27,79 C30,85 40,84 48,80 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M60,40 C66,36 75,40 79,50 C83,60 84,72 81,79 C78,85 68,84 60,80 Z" />
+        <path
+            android:pathData="M54,24 V44 M54,44 Q54,47 48,48 M54,44 Q54,47 60,48"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5" />
+    </group>
+</vector>
