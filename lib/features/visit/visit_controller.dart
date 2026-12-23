@@ -19,6 +19,27 @@ class VisitNotFound implements Exception {
   final String visitId;
 }
 
+/// What Next did.
+sealed class NextOutcome {
+  const NextOutcome();
+}
+
+final class NextMoved extends NextOutcome {
+  const NextMoved();
+}
+
+/// Something is missing, or the save failed.
+final class NextBlocked extends NextOutcome {
+  const NextBlocked();
+}
+
+/// The hospital ID typed is already used by [studyId] at this site. Nothing was saved.
+final class NextAlreadyRegistered extends NextOutcome {
+  const NextAlreadyRegistered(this.studyId);
+
+  final String studyId;
+}
+
 /// Something a step needs besides its questions.
 enum StepNeed { coughRecording, xrayFile, earlierSteps }
 
@@ -62,8 +83,18 @@ class VisitState {
   bool get completed => visit.status == VisitStatus.completed;
   Map<String, bool> get visibility => logic.visibility(values);
   List<bool> get stepVisibility => logic.stepVisibility(values);
-  StepStatus get status => logic.stepStatus(step, values, invalid: invalid);
+  StepStatus get status => logic.stepStatus(step, values, invalid: invalid, savedWith: savedWith);
+
+  /// For a finished visit, the form version it was made with: questions added later are not missing.
+  String? get savedWith => completed ? visit.formVersion : null;
   int? get reviewStep => form.stepOfKind(StepKind.review);
+
+  /// The hospital patient ID typed on the registration step (shown on the phone only).
+  String? get hospitalId {
+    final key = form.questionWithRole(QuestionRoles.hospitalId)?.key;
+    final value = key == null ? null : values[key];
+    return isAnswered(value) ? value : null;
+  }
 
   bool get coughDone => attempts.any((a) => a.type == AttemptType.solicited && AttemptStatus.used.contains(a.status));
 
@@ -82,7 +113,8 @@ class VisitState {
     _ => const [],
   };
 
-  bool isStepComplete(int index) => logic.stepStatus(index, values, invalid: invalid).canProceed && needs(index).isEmpty;
+  bool isStepComplete(int index) =>
+      logic.stepStatus(index, values, invalid: invalid, savedWith: savedWith).canProceed && needs(index).isEmpty;
 
   /// Shown steps before the review that are not finished yet.
   List<int> get incompleteSteps {
@@ -151,7 +183,7 @@ class VisitController extends AsyncNotifier<VisitState> {
 
     final values = <String, String?>{...await _repo.answers(visitId)};
     final registration = form.registrationStep;
-    if (visit.studyId == null && registration != null && visit.currentStep >= registration) {
+    if (visit.studyId == null && registration != null && visit.currentStep > registration) {
       final studyId = await _repo.assignStudyId(visitId, cohort: _cohort(form, values));
       visit = visit.copyWith(studyId: Value(studyId));
     }
@@ -202,7 +234,7 @@ class VisitController extends AsyncNotifier<VisitState> {
 
     final studyId = s.visit.studyId;
     return _enqueue(() async {
-      await _store(q, value, studyId, s.form.version);
+      await _store(q, value, s.form.version);
       for (final e in computed.entries) {
         await _repo.saveAnswer(visitId: visitId, key: e.key, value: e.value, formVersion: s.form.version, savedBy: _savedBy);
       }
@@ -218,10 +250,11 @@ class VisitController extends AsyncNotifier<VisitState> {
   }
 
   /// Moves on if everything needed is done: to the review screen when the worker came from
-  /// there, otherwise to the next shown step. Returns false if blocked.
-  Future<bool> next() async {
+  /// there, otherwise to the next shown step. Leaving the registration step saves the identifiers
+  /// and makes the study ID, unless the hospital ID is already used.
+  Future<NextOutcome> next() async {
     final s = _s;
-    if (!s.canProceed || s.currentStep.kind == StepKind.review) return false;
+    if (!s.canProceed || s.currentStep.kind == StepKind.review) return const NextBlocked();
 
     final step = s.step;
     final skipped = s.logic.unansweredOptional(step, s.values);
@@ -229,11 +262,18 @@ class VisitController extends AsyncNotifier<VisitState> {
     final consentQuestion = s.currentStep.questions.where((q) => q.role == QuestionRoles.consentObtained).firstOrNull;
     final review = s.reviewStep;
     final newStep = s.returnToReview && review != null ? review : s.logic.nextShownStep(step, values);
-    if (newStep == null) return false;
+    if (newStep == null) return const NextBlocked();
     final registration = s.form.registrationStep;
-    final assignId = s.visit.studyId == null && registration != null && newStep >= registration;
+    final registering = step == registration;
+    final assignId = !registering && s.visit.studyId == null && registration != null && newStep > registration;
+    final identifiers = {
+      if (registering)
+        for (final q in s.currentStep.questions)
+          if (q.store == AnswerStore.identifiers && !q.isRetired) q.key: values[q.key],
+    };
 
     var visit = s.visit;
+    String? duplicate;
     final ok = await _enqueue(() async {
       for (final q in skipped) {
         await _repo.saveAnswer(
@@ -247,17 +287,32 @@ class VisitController extends AsyncNotifier<VisitState> {
       if (consentQuestion != null && values[consentQuestion.key] == consentQuestion.mustEqual) {
         await _repo.recordConsent(visitId: visitId, formVersion: s.form.version, operatorId: _savedBy ?? visit.operatorId);
       }
+      if (registering) {
+        try {
+          final studyId = await _repo.register(
+            visitId,
+            identifiers: identifiers,
+            uniqueKey: s.form.questionWithRole(QuestionRoles.hospitalId)?.key,
+            cohort: _cohort(s.form, values),
+          );
+          visit = visit.copyWith(studyId: Value(studyId));
+        } on AlreadyRegistered catch (e) {
+          duplicate = e.studyId;
+          return;
+        }
+      }
       if (assignId) {
         final studyId = await _repo.assignStudyId(visitId, cohort: _cohort(s.form, values));
         visit = visit.copyWith(studyId: Value(studyId));
       }
       await _repo.setCurrentStep(visitId, newStep);
     });
-    if (!ok || !ref.mounted) return false;
+    if (!ok || !ref.mounted) return const NextBlocked();
+    if (duplicate case final studyId?) return NextAlreadyRegistered(studyId);
     state = AsyncData(
       _s.copyWith(visit: visit.copyWith(currentStep: newStep), values: values, returnToReview: newStep != review && s.returnToReview),
     );
-    return true;
+    return const NextMoved();
   }
 
   /// Goes back one shown step. Returns false on the first step (the screen then leaves the visit).
@@ -297,6 +352,10 @@ class VisitController extends AsyncNotifier<VisitState> {
     await _enqueue(() => _repo.endVisit(visitId, reason));
   }
 
+  /// The patient is already in the study as [studyId]: this visit is ended and kept, without a study ID.
+  Future<void> endAsAlreadyRegistered(String studyId) =>
+      _enqueue(() => _repo.endVisit(visitId, '${VisitEndReasons.alreadyRegistered}=$studyId'));
+
   /// Waits for all saves to finish (used before leaving the screen).
   Future<void> flush() => _queue;
 
@@ -311,11 +370,9 @@ class VisitController extends AsyncNotifier<VisitState> {
 
   void dismissSaveError() => state = AsyncData(_s.copyWith(saveFailed: false));
 
-  Future<void> _store(Question q, String? value, String? studyId, String formVersion) {
-    if (q.store == AnswerStore.identifiers) {
-      if (studyId == null) throw StateError('identifier ${q.key} before the study ID exists');
-      return _repo.saveIdentifier(visitId: visitId, studyId: studyId, key: q.key, value: value);
-    }
+  /// Identifiers are held on screen and saved by Next, after the duplicate check.
+  Future<void> _store(Question q, String? value, String formVersion) {
+    if (q.store == AnswerStore.identifiers) return Future.value();
     return _repo.saveAnswer(visitId: visitId, key: q.key, value: value, formVersion: formVersion, savedBy: _savedBy);
   }
 

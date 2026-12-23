@@ -2644,4 +2644,214 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get settingUploadXray => 'எக்ஸ்-ரே கோப்புகளைப் பதிவேற்றவும்';
+
+  @override
+  String get typeItAgain => 'மீண்டும் தட்டச்சு செய்யவும்';
+
+  @override
+  String get entriesDontMatch =>
+      '✕ இரண்டு பதிவுகளும் ஒன்றாக இல்லை. சரிபார்க்கவும்.';
+
+  @override
+  String get problemIdCharacters => '✕ எழுத்துகள், எண்கள், / மற்றும் - மட்டும்';
+
+  @override
+  String hospitalIdLine(String id) {
+    return 'மருத்துவமனை அடையாள எண்: $id';
+  }
+
+  @override
+  String get alreadyRegisteredTitle => 'ஏற்கனவே ஆய்வில் உள்ளார்';
+
+  @override
+  String alreadyRegisteredBody(String studyId) {
+    return 'இந்த நோயாளி ஏற்கனவே $studyId ஆக ஆய்வில் உள்ளார். அந்தப் பதிவைத் திறக்கவா?';
+  }
+
+  @override
+  String get alreadyRegisteredCheck => 'எண்ணைச் சரிபார்';
+
+  @override
+  String alreadyRegisteredOpen(String studyId) {
+    return '$studyId ஐத் திற';
+  }
+
+  @override
+  String get moreDetails => 'மேலும் விவரங்கள் (விருப்பத்தேர்வு)';
+
+  @override
+  String get moreDetailsHide => 'கூடுதல் விவரங்களை மறை';
+
+  @override
+  String get workingAt => 'பணியிடம்';
+
+  @override
+  String get workingAtPick =>
+      'நீங்கள் எந்த மருத்துவமனையில் பணியாற்றுகிறீர்கள்?';
+
+  @override
+  String visitSiteQuestion(String site, String code) {
+    return 'இந்த நோயாளி $site ($code) இல் உள்ளார். சரியா?';
+  }
+
+  @override
+  String get visitSiteChange => 'மருத்துவமனையை மாற்று';
+
+  @override
+  String get noLongerAsked => 'இனி கேட்கப்படுவதில்லை';
+
+  @override
+  String get notAskedValue => 'கேட்கப்படவில்லை (பழைய படிவம்)';
+
+  @override
+  String hospitalIdUsedBy(String studyId) {
+    return 'இந்த மருத்துவமனை அடையாள எண் இந்த மருத்துவமனையில் ஏற்கனவே $studyId க்குப் பயன்படுத்தப்பட்டுள்ளது. எதுவும் மாற்றப்படவில்லை.';
+  }
+
+  @override
+  String get siteTestsSection =>
+      'ஒவ்வொரு மருத்துவமனையிலும் செய்யப்படும் பரிசோதனைகள்';
+
+  @override
+  String siteTestsTitle(String site) {
+    return '$site இல் செய்யப்படும் பரிசோதனைகள்';
+  }
+
+  @override
+  String get siteTestsNone => 'எதுவும் இல்லை';
+
+  @override
+  String get setupTestsTitle =>
+      'இந்த மருத்துவமனையில் எந்தப் பரிசோதனைகள் செய்யப்படுகின்றன?';
+
+  @override
+  String setupTestsBody(String site) {
+    return '$site இல் செய்யப்படும் ஒவ்வொரு பரிசோதனையையும் டிக் செய்யவும். வருகையில் இவை மட்டுமே காட்டப்படும். இதையும் மற்ற மருத்துவமனைகளுக்கானதையும் பின்னர் அமைப்புகளில் மாற்றலாம்.';
+  }
+
+  @override
+  String get reportsWaiting => 'அறிக்கைகள் காத்திருப்பு';
+
+  @override
+  String reportsWaitingCount(String count) {
+    return 'காத்திருக்கும் அறிக்கைகள்: $count';
+  }
+
+  @override
+  String get labWarnPositiveNotTb =>
+      'ஒரு பரிசோதனை பாசிட்டிவ், ஆனால் இறுதி முடிவு காசநோய் இல்லை.';
+
+  @override
+  String get labWarnConfirmedNoPositive =>
+      'இறுதி முடிவு உறுதிசெய்யப்பட்ட காசநோய், ஆனால் எந்தப் பரிசோதனையும் பாசிட்டிவ் இல்லை.';
+
+  @override
+  String labWarnWaiting(String tests) {
+    return 'சில பரிசோதனைகளின் அறிக்கை இன்னும் வரவில்லை: $tests.';
+  }
+
+  @override
+  String get labCardWaiting => 'அறிக்கைக்காகக் காத்திருப்பு';
+
+  @override
+  String get labCardEntered => 'பதிவு செய்யப்பட்டது';
+
+  @override
+  String get labCardNotDone => 'செய்யப்படவில்லை';
+
+  @override
+  String get readbackTitle => 'சேமிக்கும் முன் சரிபார்க்கவும்';
+
+  @override
+  String get readbackChanges => 'என்ன மாறுகிறது:';
+
+  @override
+  String get readbackAsk => 'இது எழுதப்பட்ட அறிக்கையுடன் ஒன்றாக உள்ளதா?';
+
+  @override
+  String get readbackBack => 'திரும்பிச் செல்';
+
+  @override
+  String get readbackSave => 'சரி, சேமி';
+
+  @override
+  String get labCopyFromReport => 'எழுதப்பட்ட அறிக்கையிலிருந்து நகலெடுக்கவும்.';
+
+  @override
+  String get labCheckAndSave => 'சரிபார்த்துச் சேமி';
+
+  @override
+  String labRemoveAddedTitle(String test) {
+    return '$test ஐ நீக்கவா? இது தவறுதலாகச் சேர்க்கப்பட்டது.';
+  }
+
+  @override
+  String get labAddTestTitle => 'எந்தப் பரிசோதனை?';
+
+  @override
+  String get labNoTestsChosen =>
+      'வருகையில் எந்தப் பரிசோதனையும் தேர்வு செய்யப்படவில்லை.';
+
+  @override
+  String get labAddUnplanned => 'திட்டமிடாத பரிசோதனையைச் சேர்';
+
+  @override
+  String get labAddedLater => 'வருகைக்குப் பின் சேர்க்கப்பட்டது';
+
+  @override
+  String labResultNumber(String number) {
+    return 'முடிவு (ஆய்வகப் பதிவு $number)';
+  }
+
+  @override
+  String get labRemoveAdded => 'தவறுதலாகச் சேர்க்கப்பட்டது';
+
+  @override
+  String get labEnterReport => 'அறிக்கையைப் பதிவு செய்';
+
+  @override
+  String get labAddAnother => 'இந்தப் பரிசோதனைக்கு மற்றொரு முடிவைச் சேர்';
+
+  @override
+  String get labsFilterNoFinal => 'இறுதி முடிவு இல்லை';
+
+  @override
+  String get labsSearchHint =>
+      'ஆய்வு எண், வரிசை எண் அல்லது முழு மருத்துவமனை அடையாள எண்';
+
+  @override
+  String get hospitalMatchTitle => 'இவர் சரியான நோயாளியா?';
+
+  @override
+  String hospitalMatchBody(String hospitalId, String studyId) {
+    return 'மருத்துவமனை அடையாள எண் $hospitalId = ஆய்வு எண் $studyId. இவர் சரியான நோயாளியா?';
+  }
+
+  @override
+  String get hospitalMatchOpen => 'ஆம், திற';
+
+  @override
+  String get hospitalMatchFound =>
+      'மருத்துவமனை அடையாள எண் மூலம் கண்டறியப்பட்டது: சரிபார்க்கத் தட்டவும்';
+
+  @override
+  String historyEntered(String question, String value) {
+    return 'பதிவு செய்யப்பட்டது: $question: $value';
+  }
+
+  @override
+  String historyTestAddedLater(String test) {
+    return 'வருகைக்குப் பின் பரிசோதனை சேர்க்கப்பட்டது: $test';
+  }
+
+  @override
+  String historyTestAddedSetAside(String test) {
+    return 'பரிசோதனை நீக்கப்பட்டது (தவறுதலாகச் சேர்க்கப்பட்டது): $test';
+  }
+
+  @override
+  String get colTestsAddedLater => 'பின்னர் சேர்க்கப்பட்ட பரிசோதனைகள்';
+
+  @override
+  String get colTestsWaiting => 'காத்திருக்கும் அறிக்கைகள்';
 }

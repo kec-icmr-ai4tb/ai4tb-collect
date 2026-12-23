@@ -6,14 +6,15 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The databases of Stage 2 (schema version 1), Stage 3 (version 2), Stage 4a (version 3), Stage 4 (version 4)
-/// and Stage 5 (version 5).
+/// Stage 5 (version 5) and Stage 6 (version 6).
 final _v1 = File('test/core/db/schema_v1.sql').readAsStringSync();
 final _v2 = File('test/core/db/schema_v2.sql').readAsStringSync();
 final _v3 = File('test/core/db/schema_v3.sql').readAsStringSync();
 final _v4 = File('test/core/db/schema_v4.sql').readAsStringSync();
 final _v5 = File('test/core/db/schema_v5.sql').readAsStringSync();
+final _v6 = File('test/core/db/schema_v6.sql').readAsStringSync();
 
-const _current = 6;
+const _current = 7;
 
 /// Opens an old database holding [rows], which the app then upgrades.
 AppDatabase _open(String schema, int version, List<String> rows) {
@@ -126,6 +127,46 @@ void main() {
     expect((await db.select(db.answers).getSingle()).savedBy, 'W-01');
     expect(await db.select(db.cloudFiles).get(), isEmpty);
     expect(await _version(db), _current);
+    await db.close();
+  });
+
+  test('a Stage 6 database is upgraded to Stage 7: every row and value kept, the added-tests table is new', () async {
+    const t = '2026-11-21T03:00:00.000Z';
+    final oldLab = '{"lab_test_type":"zn_smear","lab_sample_type":"sputum_spot","lab_sample_date":"2026-11-20",'
+        '"lab_result":"mtb_detected","lab_smear_grade":"2plus","lab_result_date":"2026-11-21","lab_notes":"not_answered"}';
+    final oldPending = '{"lab_test_type":"culture_lj","lab_sample_type":"sputum_morning","lab_sample_date":"2026-11-20",'
+        '"lab_culture_result":"pending","lab_notes":"not_answered"}';
+    final rows = [
+      "INSERT INTO participants VALUES ('TEST-HUB-0001', 'HUB', 1, 'A', 1, 'W-01', '$t', 0, NULL, NULL, NULL, '$t')",
+      "INSERT INTO identifiers VALUES ('TEST-HUB-0001', 'hospital_reg_no', 'opd-1', '$t')",
+      "INSERT INTO identifiers VALUES ('TEST-HUB-0001', 'nikshay_id', 'NK-9', '$t')",
+      "INSERT INTO identifiers VALUES ('TEST-HUB-0001', 'contact_phone', '9876543210', '$t')",
+      "INSERT INTO visits VALUES ('v1', 'TEST-HUB-0001', 'visit', '1.2.0-draft', 'completed', NULL, 10, 'HUB', 'd', 'm', "
+          "'16', '1.0.0+1', 'W-01', 1, '$t', '$t', '$t')",
+      "INSERT INTO answers VALUES ('v1', 'education', 'primary', '1.2.0-draft', '$t', '$t', 'W-01')",
+      "INSERT INTO lab_results VALUES ('l1', 'TEST-HUB-0001', 1, 'labs', '1.1.0-draft', '$oldLab', 'kept', NULL, NULL, "
+          "'$t', 'W-01', '$t', 'd', '1.0.0+1', 1)",
+      "INSERT INTO lab_results VALUES ('l2', 'TEST-HUB-0001', 2, 'labs', '1.1.0-draft', '$oldPending', 'kept', NULL, NULL, "
+          "'$t', 'W-01', '$t', 'd', '1.0.0+1', 1)",
+      "INSERT INTO final_classification VALUES ('TEST-HUB-0001', 'labs', '1.1.0-draft', "
+          "'{\"xray_read\":\"normal\",\"final_classification\":\"not_tb\",\"final_notes\":\"not_answered\"}', "
+          "'$t', 'W-01', '$t', 'W-01', 'd', '1.0.0+1', 1)",
+      "INSERT INTO exports VALUES ('e1', 'TEST_export.zip', '$t', 'W-01', 'd', '1.0.0+1', 1, 1, 1, 10, 'abc', NULL)",
+      "INSERT INTO cloud_files VALUES ('AI4TB/TEST/x', 'manifest.csv', 'abc', 10, 'r1', '$t')",
+    ];
+    final db = _open(_v6, 6, rows);
+
+    expect(await _version(db), _current);
+    final ids = {for (final r in await db.select(db.identifiers).get()) r.key: r.value};
+    expect(ids, {'hospital_reg_no': 'opd-1', 'nikshay_id': 'NK-9', 'contact_phone': '9876543210'});
+    expect((await db.select(db.answers).getSingle()).value, 'primary');
+    final labs = await db.select(db.labResults).get();
+    expect(labs.map((l) => l.answers), [oldLab, oldPending]);
+    expect(labs.map((l) => l.formVersion), everyElement('1.1.0-draft'));
+    expect((await db.select(db.finalClassifications).getSingle()).answers, contains('not_tb'));
+    expect(await db.select(db.exports).get(), hasLength(1));
+    expect(await db.select(db.cloudFiles).get(), hasLength(1));
+    expect(await db.select(db.labTestsAdded).get(), isEmpty);
     await db.close();
   });
 }

@@ -19,10 +19,22 @@ abstract final class AuditActions {
   static const labAdded = 'lab_added';
   static const labAmended = 'lab_amended';
   static const labSetAside = 'lab_set_aside';
+
+  /// A test that wasn't chosen in the visit, added on the lab screen (target = the test code).
+  static const labTestAddedLater = 'lab_test_added_later';
+  static const labTestAddedSetAside = 'lab_test_added_set_aside';
   static const classificationAdded = 'classification_added';
   static const classificationAmended = 'classification_amended';
 
-  static const labActions = {labAdded, labAmended, labSetAside, classificationAdded, classificationAmended};
+  static const labActions = {
+    labAdded,
+    labAmended,
+    labSetAside,
+    labTestAddedLater,
+    labTestAddedSetAside,
+    classificationAdded,
+    classificationAmended,
+  };
 
   static const login = 'login';
   static const loginFailed = 'login_failed';

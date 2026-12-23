@@ -8,7 +8,9 @@ import '../../core/context/app_context.dart';
 import '../../core/db/amend_repository.dart';
 import '../../core/db/audit_repository.dart';
 import '../../core/db/db_providers.dart';
+import '../../core/db/visit_repository.dart';
 import '../../core/forms/form_definition.dart';
+import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
@@ -107,6 +109,7 @@ class _AmendViewState extends ConsumerState<_AmendView> {
             newValue: after[key],
             isIdentifier: form.questions[key]!.store == AnswerStore.identifiers,
             isCohort: form.questions[key]!.role == QuestionRoles.cohort,
+            mustBeUnique: form.questions[key]!.role == QuestionRoles.hospitalId,
           ),
     ];
   }
@@ -147,8 +150,10 @@ class _AmendViewState extends ConsumerState<_AmendView> {
           .amendAnswers(visitId: _visitId, formVersion: widget.base.form.version, changes: changes, stamp: stamp);
       await ref.read(visitControllerProvider(_visitId).notifier).reload();
       if (mounted) context.pop(true);
+    } on AlreadyRegistered catch (e) {
+      if (mounted) setState(() => _error = AppLocalizations.of(context).hospitalIdUsedBy(e.studyId));
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = AppLocalizations.of(context).openFailed('$e'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -219,6 +224,7 @@ class _AmendViewState extends ConsumerState<_AmendView> {
     final s = _state;
     final step = _formStep;
     final busy = step.kind == StepKind.cough && ref.watch(coughStepProvider(_visitId).select((c) => c.busy));
+    final siteTests = ref.watch(siteTestsProvider(s.visit.siteCode)).value;
     final changes = _changes();
     final status = s.status;
     final visible = s.visibility;
@@ -232,6 +238,9 @@ class _AmendViewState extends ConsumerState<_AmendView> {
             child: QuestionTile(
               question: q,
               value: _draft[q.key],
+              values: _draft,
+              site: s.visit.siteCode,
+              allowed: q.role == QuestionRoles.testsPlanned ? siteTests : null,
               logic: s.logic,
               invalid: _invalid.contains(q.key),
               onAnswer: _answer,
@@ -287,7 +296,7 @@ class _AmendViewState extends ConsumerState<_AmendView> {
                   if (_error case final error?)
                     MessageBanner(
                       icon: Icons.error_outline,
-                      text: l10n.openFailed(error),
+                      text: error,
                       actionLabel: l10n.dismiss,
                       onTap: () => setState(() => _error = null),
                     ),

@@ -2631,4 +2631,208 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingUploadXray => 'Upload X-ray files';
+
+  @override
+  String get typeItAgain => 'Type it again';
+
+  @override
+  String get entriesDontMatch =>
+      '✕ The two entries are not the same. Please check.';
+
+  @override
+  String get problemIdCharacters => '✕ Only letters, numbers, / and -';
+
+  @override
+  String hospitalIdLine(String id) {
+    return 'Hospital ID: $id';
+  }
+
+  @override
+  String get alreadyRegisteredTitle => 'Already in the study';
+
+  @override
+  String alreadyRegisteredBody(String studyId) {
+    return 'This patient is already in the study as $studyId. Open that record?';
+  }
+
+  @override
+  String get alreadyRegisteredCheck => 'Check the number';
+
+  @override
+  String alreadyRegisteredOpen(String studyId) {
+    return 'Open $studyId';
+  }
+
+  @override
+  String get moreDetails => 'More details (optional)';
+
+  @override
+  String get moreDetailsHide => 'Hide more details';
+
+  @override
+  String get workingAt => 'Working at';
+
+  @override
+  String get workingAtPick => 'Which hospital are you working at?';
+
+  @override
+  String visitSiteQuestion(String site, String code) {
+    return 'This patient is at $site ($code). Right?';
+  }
+
+  @override
+  String get visitSiteChange => 'Change hospital';
+
+  @override
+  String get noLongerAsked => 'no longer asked';
+
+  @override
+  String get notAskedValue => 'Not asked (older form)';
+
+  @override
+  String hospitalIdUsedBy(String studyId) {
+    return 'This hospital ID is already used by $studyId at this hospital. Nothing was changed.';
+  }
+
+  @override
+  String get siteTestsSection => 'Tests done at each hospital';
+
+  @override
+  String siteTestsTitle(String site) {
+    return 'Tests done at $site';
+  }
+
+  @override
+  String get siteTestsNone => 'None';
+
+  @override
+  String get setupTestsTitle => 'Which tests are done at this hospital?';
+
+  @override
+  String setupTestsBody(String site) {
+    return 'Tick every test done at $site. Only these are offered in the visit. You can change this later in Settings, also for the other hospitals.';
+  }
+
+  @override
+  String get reportsWaiting => 'Reports waiting';
+
+  @override
+  String reportsWaitingCount(String count) {
+    return 'Reports waiting: $count';
+  }
+
+  @override
+  String get labWarnPositiveNotTb =>
+      'A test is Positive, but the final diagnosis is Not TB.';
+
+  @override
+  String get labWarnConfirmedNoPositive =>
+      'The final diagnosis is Confirmed TB, but no test is Positive.';
+
+  @override
+  String labWarnWaiting(String tests) {
+    return 'Some tests are still waiting for their report: $tests.';
+  }
+
+  @override
+  String get labCardWaiting => 'Waiting for report';
+
+  @override
+  String get labCardEntered => 'Entered';
+
+  @override
+  String get labCardNotDone => 'Not done';
+
+  @override
+  String get readbackTitle => 'Check before saving';
+
+  @override
+  String get readbackChanges => 'What changes:';
+
+  @override
+  String get readbackAsk => 'Is this the same as the written report?';
+
+  @override
+  String get readbackBack => 'Go back';
+
+  @override
+  String get readbackSave => 'Correct, save';
+
+  @override
+  String get labCopyFromReport => 'Copy from the written report.';
+
+  @override
+  String get labCheckAndSave => 'Check and save';
+
+  @override
+  String labRemoveAddedTitle(String test) {
+    return 'Remove $test? It was added by mistake.';
+  }
+
+  @override
+  String get labAddTestTitle => 'Which test?';
+
+  @override
+  String get labNoTestsChosen => 'No tests were chosen in the visit.';
+
+  @override
+  String get labAddUnplanned => 'Add a test that wasn\'t planned';
+
+  @override
+  String get labAddedLater => 'Added after the visit';
+
+  @override
+  String labResultNumber(String number) {
+    return 'Result (lab entry $number)';
+  }
+
+  @override
+  String get labRemoveAdded => 'Added by mistake';
+
+  @override
+  String get labEnterReport => 'Enter report';
+
+  @override
+  String get labAddAnother => 'Add another result for this test';
+
+  @override
+  String get labsFilterNoFinal => 'No final diagnosis';
+
+  @override
+  String get labsSearchHint => 'Study ID, number, or the whole hospital ID';
+
+  @override
+  String get hospitalMatchTitle => 'Is this the right patient?';
+
+  @override
+  String hospitalMatchBody(String hospitalId, String studyId) {
+    return 'Hospital ID $hospitalId = Study ID $studyId. Is this the right patient?';
+  }
+
+  @override
+  String get hospitalMatchOpen => 'Yes, open';
+
+  @override
+  String get hospitalMatchFound => 'Found by hospital ID: tap to check';
+
+  @override
+  String historyEntered(String question, String value) {
+    return 'Entered: $question: $value';
+  }
+
+  @override
+  String historyTestAddedLater(String test) {
+    return 'Test added after the visit: $test';
+  }
+
+  @override
+  String historyTestAddedSetAside(String test) {
+    return 'Test removed (added by mistake): $test';
+  }
+
+  @override
+  String get colTestsAddedLater => 'Tests added later';
+
+  @override
+  String get colTestsWaiting => 'Reports waiting';
 }

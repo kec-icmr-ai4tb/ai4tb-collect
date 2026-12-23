@@ -1,6 +1,7 @@
 // Checks an export ZIP made by the app: folder layout, every SHA-256 checksum, every WAV
 // header (44,100 Hz / 16-bit / mono PCM), columns against the data dictionary, no identifier
-// columns, participant counts, and that test data is not mixed with study data.
+// columns, every coded answer one of the form's codes, participant counts, and that test data
+// is not mixed with study data.
 // Usage: dart run tool/verify_export.dart <export.zip>
 import 'dart:io';
 
@@ -19,10 +20,11 @@ void main(List<String> args) {
     exit(66);
   }
   final visitForm = FormDefinition.parse(File('assets/forms/visit_form_v1.json').readAsStringSync());
+  final labForm = FormDefinition.parse(File('assets/forms/lab_form_v1.json').readAsStringSync());
   final input = InputFileStream(zip.path);
   final ExportCheckReport report;
   try {
-    report = checkExport(ZipDecoder().decodeStream(input), visitForm: visitForm);
+    report = checkExport(ZipDecoder().decodeStream(input), visitForm: visitForm, labForm: labForm);
   } finally {
     input.closeSync();
   }

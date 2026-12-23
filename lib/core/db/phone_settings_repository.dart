@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../context/app_context.dart';
+import '../forms/form_definition.dart';
 import 'app_database.dart';
 import 'audit_repository.dart';
 import 'settings_store.dart';
@@ -78,8 +79,27 @@ class PhoneSettingsRepository {
     return serial > range.last ? null : serial;
   }
 
-  Future<void> _change(AuditStamp by, String key, String value, {String? label}) => _db.transaction(() async {
-    by.requireAdmin('change the phone set-up');
+  /// The tests done at [site] (codes of the visit form's tests question), or null when the admin
+  /// has not chosen them yet; the form's defaults for the site are used then.
+  Future<Set<String>?> siteTests(String site) async {
+    final stored = await _settings.get(SettingKeys.siteTests(site));
+    return stored == null ? null : splitCodes(stored).toSet();
+  }
+
+  /// [codes] in the form's order. Admin only, logged as old → new.
+  Future<void> changeSiteTests(String site, List<String> codes, AuditStamp by) async {
+    if (!siteCodes.contains(site)) throw InvalidSetting('unknown site $site');
+    return _change(by, SettingKeys.siteTests(site), codes.join(AnswerCodes.listSeparator));
+  }
+
+  /// "Working at": the hospital the phone is used at now. Any staff member may change it; logged.
+  Future<void> changeWorkingSite(String site, AuditStamp by) async {
+    if (!siteCodes.contains(site)) throw InvalidSetting('unknown site $site');
+    return _change(by, SettingKeys.siteCode, site, adminOnly: false);
+  }
+
+  Future<void> _change(AuditStamp by, String key, String value, {String? label, bool adminOnly = true}) => _db.transaction(() async {
+    if (adminOnly) by.requireAdmin('change the phone set-up');
     final old = await _settings.get(key);
     if (old == value) return;
     await _settings.set(key, value);

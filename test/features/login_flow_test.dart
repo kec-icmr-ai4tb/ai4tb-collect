@@ -147,6 +147,10 @@ void main() {
     await _tap(t, 'Ooty · GMCH');
     await _tap(t, 'Next');
 
+    expect(find.text('Which tests are done at this hospital?'), findsOneWidget);
+    await _tap(t, 'TrueNat');
+    await _tap(t, 'Next');
+
     await t.enterText(find.byKey(const ValueKey('setup_name')), 'Thiyagu');
     await _pin(t, '123456');
     await _pin(t, '654321');
@@ -175,6 +179,7 @@ void main() {
     final admin = (await db.select(db.workers).get()).single;
     expect((admin.id, admin.displayName, admin.role), ('W-01', 'Thiyagu', WorkerRoles.admin));
     expect(await SettingsStore(db).get(SettingKeys.siteCode), 'OTY');
+    expect(await SettingsStore(db).get(SettingKeys.siteTests('OTY')), 'cbnaat;afb_smear;culture;chest_xray');
     expect(await _actions(db), [AuditActions.deviceRegistered, AuditActions.workerAdded, AuditActions.testModeOn]);
   });
 

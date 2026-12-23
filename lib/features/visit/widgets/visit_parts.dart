@@ -274,10 +274,13 @@ class _Bar extends StatelessWidget {
 }
 
 class StudyIdCard extends StatelessWidget {
-  const StudyIdCard({super.key, required this.studyId, this.showHint = true});
+  const StudyIdCard({super.key, required this.studyId, this.showHint = true, this.hospitalId});
 
   final String studyId;
   final bool showHint;
+
+  /// Shown smaller under the study ID (Finish screen, on the phone only).
+  final String? hospitalId;
 
   @override
   Widget build(BuildContext context) {
@@ -304,6 +307,8 @@ class StudyIdCard extends StatelessWidget {
               style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, letterSpacing: 1, color: AppColors.primary),
             ),
           ),
+          if (hospitalId != null)
+            Text(l10n.hospitalIdLine(hospitalId!), style: theme.textTheme.titleMedium?.copyWith(color: AppColors.ink)),
           if (showHint) ...[
             const SizedBox(height: 4),
             Text(l10n.studyIdHint, style: theme.textTheme.bodySmall),
@@ -416,4 +421,42 @@ Future<String?> pickReason(
       ],
     ),
   );
+}
+
+/// "More details (optional)": optional questions folded at the bottom of a step.
+class MoreDetails extends StatefulWidget {
+  const MoreDetails({super.key, required this.children, this.initiallyOpen = false});
+
+  final List<Widget> children;
+  final bool initiallyOpen;
+
+  @override
+  State<MoreDetails> createState() => _MoreDetailsState();
+}
+
+class _MoreDetailsState extends State<MoreDetails> {
+  late bool _open = widget.initiallyOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: OutlinedButton.icon(
+            onPressed: () => setState(() => _open = !_open),
+            icon: Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            label: Text(_open ? l10n.moreDetailsHide : l10n.moreDetails),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(AppSizes.touchTarget)),
+          ),
+        ),
+        Reveal(
+          visible: _open,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
+        ),
+      ],
+    );
+  }
 }

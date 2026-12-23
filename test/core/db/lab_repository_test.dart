@@ -158,6 +158,94 @@ void main() {
     expect(records.singleWhere((r) => r.visit.id == a.id).labPending, isFalse);
   });
 
+  group('Stage 7: X-ray reading, final diagnosis and tests added later', () {
+    Future<void> classify(String studyId, Map<String, String?> values, String summaryKey, AuditStamp stamp) =>
+        labs.saveClassification(
+          studyId: studyId,
+          formId: 'labs',
+          formVersion: '1.2.0-draft',
+          values: values,
+          summaryKey: summaryKey,
+          stamp: stamp,
+        );
+
+    test('the X-ray reading and the final diagnosis are saved separately into one row', () async {
+      final v = await finishedVisit();
+      const finalKey = 'final_classification';
+
+      await classify(v.studyId!, {'xray_read': 'abnormal_tb', 'xray_read_date': '2026-12-01'}, 'xray_read', _first);
+      expect(hasFinalAnswer(await labs.classification(v.studyId!), finalKey), isFalse);
+      expect(await labs.watchPendingCount(finalKey: finalKey).first, 1, reason: 'an X-ray reading alone is not final');
+
+      await classify(v.studyId!, {finalKey: 'not_tb'}, finalKey, _first);
+      final row = await labs.classification(v.studyId!);
+      expect(decodeAnswers(row!.answers), {
+        'xray_read': 'abnormal_tb',
+        'xray_read_date': '2026-12-01',
+        finalKey: 'not_tb',
+      });
+      expect(hasFinalAnswer(row, finalKey), isTrue);
+      expect(await labs.watchPendingCount(finalKey: finalKey).first, 0);
+
+      await classify(v.studyId!, {finalKey: 'clinical_tb'}, finalKey, _update);
+      expect(decodeAnswers((await labs.classification(v.studyId!))!.answers)['xray_read'], 'abnormal_tb');
+      expect((await log()).map((e) => (e.action, e.target, e.oldValue, e.newValue)), [
+        (AuditActions.classificationAdded, 'xray_read', null, 'abnormal_tb'),
+        (AuditActions.classificationAdded, finalKey, null, 'not_tb'),
+        (AuditActions.classificationAmended, finalKey, 'not_tb', 'clinical_tb'),
+      ]);
+    });
+
+    test('a test added later is logged; one added by mistake is set aside, not deleted', () async {
+      final v = await finishedVisit();
+      await visits.saveAnswer(visitId: v.id, key: 'tests_planned', value: 'cbnaat;chest_xray', formVersion: 'v');
+
+      final culture = await labs.addTestLater(
+        studyId: v.studyId!,
+        testCode: 'culture',
+        formVersion: '1.2.0-draft',
+        stamp: _first,
+      );
+      final truenat = await labs.addTestLater(
+        studyId: v.studyId!,
+        testCode: 'truenat',
+        formVersion: '1.2.0-draft',
+        stamp: _first,
+      );
+      expect(culture.isTest, isTrue);
+      expect(culture.addedBy, 'LAB1');
+
+      await labs.setAsideAddedTest(
+        truenat.id,
+        const AuditStamp(operatorId: 'LAB1', deviceId: 'device-1', appVersion: '1', reason: 'added_by_mistake'),
+      );
+      expect((await labs.addedTests(v.studyId!)).map((a) => (a.testCode, a.status)), [
+        ('culture', LabStatus.kept),
+        ('truenat', LabStatus.rejected),
+      ]);
+
+      final summary = (await labs.followUps(plannedKey: 'tests_planned')).single;
+      expect(summary.planned, 'cbnaat;chest_xray');
+      expect(summary.added.map((a) => a.testCode), ['culture'], reason: 'set-aside tests are left out');
+
+      expect((await log()).map((e) => (e.action, e.target, e.reason)), [
+        (AuditActions.labTestAddedLater, 'culture', EntryReasons.firstEntry),
+        (AuditActions.labTestAddedLater, 'truenat', EntryReasons.firstEntry),
+        (AuditActions.labTestAddedSetAside, 'truenat', 'added_by_mistake'),
+      ]);
+    });
+
+    test('a test can only be added after the visit is finished', () async {
+      final v = await visits.createVisit(context: testAppContext, formId: 'visit', formVersion: 'v');
+      await visits.assignStudyId(v.id, cohort: 'B');
+      await expectLater(
+        labs.addTestLater(studyId: (await visits.visit(v.id))!.studyId!, testCode: 'culture', formVersion: 'v', stamp: _first),
+        throwsA(anything),
+      );
+      expect(await db.select(db.labTestsAdded).get(), isEmpty);
+    });
+  });
+
   test('deleting test data removes test lab entries, never real ones', () async {
     final test = await finishedVisit();
     final real = await finishedVisit(context: _realContext);
@@ -171,6 +259,7 @@ void main() {
         summaryKey: 'final_classification',
         stamp: _first,
       );
+      await labs.addTestLater(studyId: v.studyId!, testCode: 'culture', formVersion: 'v', stamp: _first);
     }
     final root = Directory.systemTemp.createTempSync('ai4tb_labs');
     addTearDown(() => root.deleteSync(recursive: true));
@@ -178,6 +267,7 @@ void main() {
 
     expect((await db.select(db.labResults).get()).map((r) => r.studyId), [real.studyId]);
     expect((await db.select(db.finalClassifications).get()).map((r) => r.studyId), [real.studyId]);
+    expect((await db.select(db.labTestsAdded).get()).map((r) => r.studyId), [real.studyId]);
     expect((await log()).every((e) => !e.isTest), isTrue);
   });
 }

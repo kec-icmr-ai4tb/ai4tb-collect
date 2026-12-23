@@ -1,8 +1,8 @@
 {
   "formId": "labs",
-  "version": "1.1.0-draft",
+  "version": "1.2.0-draft",
   "draft": true,
-  "notes": "Draft built from APP_BRIEF section 8. Needs clinician review of tests, choices and the final classification rules (APP_BRIEF 16.6), and native-speaker review of the Tamil. Step with role lab_test is filled once per lab test; the other steps once per participant.",
+  "notes": "Draft built from APP_BRIEF section 8. Needs clinician review of tests, choices and the final classification rules (APP_BRIEF 16.6), and native-speaker review of the Tamil. Step with role lab_test is filled once per lab test, copied from the written report; the other steps once per participant. 1.2.0 (Stage 7): one card per test, buttons matching the report words, follow-ups with 'Not written', report date defaults to today; sample date, 'other' test and sample, and notes are no longer asked. Retired questions and choices stay in this file so old entries can be shown and exported.",
   "steps": [
     {
       "key": "lab_test",
@@ -20,82 +20,82 @@
           "choices": [
             {"value": "cbnaat", "icon": "lab_naat", "label": {"en": "CBNAAT / GeneXpert", "ta": "CBNAAT / GeneXpert"}},
             {"value": "truenat", "icon": "lab_naat", "label": {"en": "TrueNat", "ta": "TrueNat"}},
-            {"value": "zn_smear", "icon": "lab_smear", "label": {"en": "ZN smear (Ziehl–Neelsen)", "ta": "ZN ஸ்மியர் (Ziehl–Neelsen)"}},
-            {"value": "fluorescent_smear", "icon": "lab_smear", "label": {"en": "Fluorescent (LED) smear", "ta": "ஃப்ளோரசன்ட் (LED) ஸ்மியர்"}},
-            {"value": "culture_lj", "icon": "lab_culture", "label": {"en": "Culture – LJ", "ta": "கல்ச்சர் – LJ"}},
-            {"value": "culture_mgit", "icon": "lab_culture", "label": {"en": "Culture – MGIT", "ta": "கல்ச்சர் – MGIT"}},
-            {"value": "other", "icon": "place_other", "label": {"en": "Other test", "ta": "பிற பரிசோதனை"}}
+            {"value": "afb_smear", "icon": "lab_smear", "label": {"en": "AFB smear", "ta": "AFB ஸ்மியர்"}},
+            {"value": "culture", "icon": "lab_culture", "label": {"en": "Culture", "ta": "கல்ச்சர்"}},
+            {"value": "zn_smear", "icon": "lab_smear", "retired": "1.2.0-draft", "sameAs": "afb_smear", "label": {"en": "ZN smear (Ziehl–Neelsen)", "ta": "ZN ஸ்மியர் (Ziehl–Neelsen)"}},
+            {"value": "fluorescent_smear", "icon": "lab_smear", "retired": "1.2.0-draft", "sameAs": "afb_smear", "label": {"en": "Fluorescent (LED) smear", "ta": "ஃப்ளோரசன்ட் (LED) ஸ்மியர்"}},
+            {"value": "culture_lj", "icon": "lab_culture", "retired": "1.2.0-draft", "sameAs": "culture", "label": {"en": "Culture – LJ", "ta": "கல்ச்சர் – LJ"}},
+            {"value": "culture_mgit", "icon": "lab_culture", "retired": "1.2.0-draft", "sameAs": "culture", "label": {"en": "Culture – MGIT", "ta": "கல்ச்சர் – MGIT"}},
+            {"value": "other", "icon": "place_other", "retired": "1.2.0-draft", "label": {"en": "Other test", "ta": "பிற பரிசோதனை"}}
           ]
         },
         {
           "key": "lab_test_other",
           "icon": "notes",
           "type": "text",
+          "retired": "1.2.0-draft",
           "required": true,
           "maxLength": 100,
           "showIf": {"field": "lab_test_type", "equals": "other"},
           "label": {"en": "Name of the test", "ta": "பரிசோதனையின் பெயர்"}
         },
         {
-          "key": "lab_sample_type",
-          "icon": "lab_culture",
-          "type": "single_choice",
-          "required": true,
-          "label": {"en": "Sample", "ta": "மாதிரி"},
-          "choices": [
-            {"value": "sputum_spot", "label": {"en": "Sputum – spot", "ta": "சளி – உடனடி மாதிரி"}},
-            {"value": "sputum_morning", "label": {"en": "Sputum – early morning", "ta": "சளி – அதிகாலை மாதிரி"}},
-            {"value": "induced_sputum", "label": {"en": "Induced sputum", "ta": "தூண்டப்பட்ட சளி"}},
-            {"value": "bal", "label": {"en": "BAL (bronchoscopy wash)", "ta": "BAL (மூச்சுக்குழாய் கழுவல்)"}},
-            {"value": "other", "label": {"en": "Other sample", "ta": "பிற மாதிரி"}}
-          ]
-        },
-        {
-          "key": "lab_sample_other",
-          "icon": "notes",
-          "type": "text",
-          "required": true,
-          "maxLength": 100,
-          "showIf": {"field": "lab_sample_type", "equals": "other"},
-          "label": {"en": "What sample?", "ta": "என்ன மாதிரி?"}
-        },
-        {
-          "key": "lab_sample_date",
-          "icon": "calendar",
-          "type": "date",
-          "required": true,
-          "minDate": "2020-01-01",
-          "softMaxDaysAgo": 90,
-          "label": {"en": "Date the sample was taken", "ta": "மாதிரி எடுக்கப்பட்ட தேதி"}
-        },
-        {
           "key": "lab_result",
           "icon": "research",
           "type": "single_choice",
+          "role": "result",
           "required": true,
-          "showIf": {"field": "lab_test_type", "in": ["cbnaat", "truenat", "zn_smear", "fluorescent_smear", "other"]},
-          "label": {"en": "Result", "ta": "முடிவு"},
+          "showIf": {"field": "lab_test_type", "in": ["cbnaat", "truenat", "afb_smear", "zn_smear", "fluorescent_smear", "other"]},
+          "label": {"en": "Result on the report", "ta": "அறிக்கையில் உள்ள முடிவு"},
           "choices": [
-            {"value": "mtb_detected", "label": {"en": "MTB detected", "ta": "MTB கண்டறியப்பட்டது"}},
-            {"value": "mtb_not_detected", "label": {"en": "MTB not detected", "ta": "MTB கண்டறியப்படவில்லை"}},
-            {"value": "invalid", "label": {"en": "Invalid", "ta": "செல்லாதது"}},
-            {"value": "error", "label": {"en": "Error", "ta": "பிழை"}},
-            {"value": "pending", "label": {"en": "Result not ready yet", "ta": "முடிவு இன்னும் வரவில்லை"}}
+            {
+              "value": "mtb_detected",
+              "tbPositive": true,
+              "label": {"en": "Positive (MTB detected)", "ta": "பாசிட்டிவ் (MTB கண்டறியப்பட்டது)"},
+              "labelIf": [
+                {"if": {"field": "lab_test_type", "in": ["afb_smear", "zn_smear", "fluorescent_smear"]}, "label": {"en": "Positive", "ta": "பாசிட்டிவ்"}}
+              ]
+            },
+            {
+              "value": "mtb_not_detected",
+              "label": {"en": "Negative (MTB not detected)", "ta": "நெகட்டிவ் (MTB கண்டறியப்படவில்லை)"},
+              "labelIf": [
+                {"if": {"field": "lab_test_type", "in": ["afb_smear", "zn_smear", "fluorescent_smear"]}, "label": {"en": "Negative", "ta": "நெகட்டிவ்"}}
+              ]
+            },
+            {
+              "value": "no_valid_result",
+              "showIf": {"field": "lab_test_type", "in": ["cbnaat", "truenat"]},
+              "label": {"en": "Invalid / error / no result", "ta": "செல்லாதது / பிழை / முடிவு இல்லை"}
+            },
+            {"value": "not_done", "notDone": true, "label": {"en": "Test not done / sample rejected", "ta": "பரிசோதனை செய்யப்படவில்லை / மாதிரி நிராகரிக்கப்பட்டது"}},
+            {"value": "invalid", "retired": "1.2.0-draft", "label": {"en": "Invalid", "ta": "செல்லாதது"}},
+            {"value": "error", "retired": "1.2.0-draft", "label": {"en": "Error", "ta": "பிழை"}},
+            {"value": "pending", "retired": "1.2.0-draft", "waiting": true, "label": {"en": "Result not ready yet", "ta": "முடிவு இன்னும் வரவில்லை"}}
           ]
         },
         {
           "key": "lab_culture_result",
           "icon": "lab_culture",
           "type": "single_choice",
+          "role": "result",
           "required": true,
-          "showIf": {"field": "lab_test_type", "in": ["culture_lj", "culture_mgit"]},
-          "label": {"en": "Culture result", "ta": "கல்ச்சர் முடிவு"},
+          "showIf": {"field": "lab_test_type", "in": ["culture", "culture_lj", "culture_mgit"]},
+          "label": {"en": "Result on the report", "ta": "அறிக்கையில் உள்ள முடிவு"},
+          "groups": {
+            "positive": {
+              "label": {"en": "Positive", "ta": "பாசிட்டிவ்"},
+              "prompt": {"en": "Type written on the report", "ta": "அறிக்கையில் எழுதப்பட்ட வகை"}
+            }
+          },
           "choices": [
-            {"value": "positive_mtb", "label": {"en": "Positive – MTB", "ta": "பாசிட்டிவ் – MTB"}},
-            {"value": "positive_ntm", "label": {"en": "Positive – NTM", "ta": "பாசிட்டிவ் – NTM"}},
+            {"value": "positive_mtb", "group": "positive", "tbPositive": true, "label": {"en": "Positive – TB (MTB)", "ta": "பாசிட்டிவ் – காசநோய் (MTB)"}},
+            {"value": "positive_ntm", "group": "positive", "label": {"en": "Positive – NTM", "ta": "பாசிட்டிவ் – NTM"}},
+            {"value": "positive_type_not_written", "group": "positive", "tbPositive": true, "label": {"en": "Positive – type not written", "ta": "பாசிட்டிவ் – வகை எழுதப்படவில்லை"}},
             {"value": "negative", "label": {"en": "Negative", "ta": "நெகட்டிவ்"}},
             {"value": "contaminated", "label": {"en": "Contaminated", "ta": "மாசுபட்டது"}},
-            {"value": "pending", "label": {"en": "Result not ready yet", "ta": "முடிவு இன்னும் வரவில்லை"}}
+            {"value": "not_done", "notDone": true, "label": {"en": "Test not done / sample rejected", "ta": "பரிசோதனை செய்யப்படவில்லை / மாதிரி நிராகரிக்கப்பட்டது"}},
+            {"value": "pending", "retired": "1.2.0-draft", "waiting": true, "label": {"en": "Result not ready yet", "ta": "முடிவு இன்னும் வரவில்லை"}}
           ]
         },
         {
@@ -106,15 +106,16 @@
           "showIf": {
             "all": [
               {"field": "lab_test_type", "in": ["cbnaat", "truenat"]},
-              {"field": "lab_result", "in": ["mtb_detected", "mtb_not_detected", "invalid", "error"]}
+              {"field": "lab_result", "equals": "mtb_detected"}
             ]
           },
-          "label": {"en": "Rifampicin resistance", "ta": "ரிஃபாம்பிசின் எதிர்ப்பு"},
+          "label": {"en": "Rifampicin resistance on the report", "ta": "அறிக்கையில் ரிஃபாம்பிசின் எதிர்ப்பு"},
           "choices": [
             {"value": "detected", "label": {"en": "Detected", "ta": "கண்டறியப்பட்டது"}},
             {"value": "not_detected", "label": {"en": "Not detected", "ta": "கண்டறியப்படவில்லை"}},
-            {"value": "indeterminate", "label": {"en": "Indeterminate", "ta": "உறுதியற்றது"}},
-            {"value": "no_mtb", "label": {"en": "Not applicable (MTB not detected)", "ta": "பொருந்தாது (MTB கண்டறியப்படவில்லை)"}}
+            {"value": "not_written", "label": {"en": "Not written", "ta": "எழுதப்படவில்லை"}},
+            {"value": "indeterminate", "retired": "1.2.0-draft", "label": {"en": "Indeterminate", "ta": "உறுதியற்றது"}},
+            {"value": "no_mtb", "retired": "1.2.0-draft", "label": {"en": "Not applicable (MTB not detected)", "ta": "பொருந்தாது (MTB கண்டறியப்படவில்லை)"}}
           ]
         },
         {
@@ -124,38 +125,77 @@
           "required": true,
           "showIf": {
             "all": [
-              {"field": "lab_test_type", "in": ["zn_smear", "fluorescent_smear"]},
-              {"field": "lab_result", "in": ["mtb_detected", "mtb_not_detected"]}
+              {"field": "lab_test_type", "in": ["afb_smear", "zn_smear", "fluorescent_smear"]},
+              {"field": "lab_result", "equals": "mtb_detected"}
             ]
           },
-          "label": {"en": "Smear grade", "ta": "ஸ்மியர் தரம்"},
+          "label": {"en": "Grade on the report", "ta": "அறிக்கையில் உள்ள தரம்"},
           "choices": [
-            {"value": "negative", "label": {"en": "Negative", "ta": "நெகட்டிவ்"}},
             {"value": "scanty", "label": {"en": "Scanty", "ta": "குறைவு (Scanty)"}},
             {"value": "1plus", "label": {"en": "1+", "ta": "1+"}},
             {"value": "2plus", "label": {"en": "2+", "ta": "2+"}},
-            {"value": "3plus", "label": {"en": "3+", "ta": "3+"}}
+            {"value": "3plus", "label": {"en": "3+", "ta": "3+"}},
+            {"value": "not_written", "label": {"en": "Not written", "ta": "எழுதப்படவில்லை"}},
+            {"value": "negative", "retired": "1.2.0-draft", "label": {"en": "Negative", "ta": "நெகட்டிவ்"}}
           ]
+        },
+        {
+          "key": "lab_sample_type",
+          "icon": "lab_culture",
+          "type": "single_choice",
+          "required": true,
+          "default": "sputum",
+          "label": {"en": "Sample", "ta": "மாதிரி"},
+          "choices": [
+            {"value": "sputum", "label": {"en": "Sputum", "ta": "சளி"}},
+            {"value": "bal", "label": {"en": "Bronchoscopy wash (BAL)", "ta": "மூச்சுக்குழாய் கழுவல் (BAL)"}},
+            {"value": "sputum_spot", "retired": "1.2.0-draft", "label": {"en": "Sputum – spot", "ta": "சளி – உடனடி மாதிரி"}},
+            {"value": "sputum_morning", "retired": "1.2.0-draft", "label": {"en": "Sputum – early morning", "ta": "சளி – அதிகாலை மாதிரி"}},
+            {"value": "induced_sputum", "retired": "1.2.0-draft", "label": {"en": "Induced sputum", "ta": "தூண்டப்பட்ட சளி"}},
+            {"value": "other", "retired": "1.2.0-draft", "label": {"en": "Other sample", "ta": "பிற மாதிரி"}}
+          ]
+        },
+        {
+          "key": "lab_sample_other",
+          "icon": "notes",
+          "type": "text",
+          "retired": "1.2.0-draft",
+          "required": true,
+          "maxLength": 100,
+          "showIf": {"field": "lab_sample_type", "equals": "other"},
+          "label": {"en": "What sample?", "ta": "என்ன மாதிரி?"}
+        },
+        {
+          "key": "lab_sample_date",
+          "icon": "calendar",
+          "type": "date",
+          "retired": "1.2.0-draft",
+          "required": true,
+          "minDate": "2020-01-01",
+          "softMaxDaysAgo": 90,
+          "label": {"en": "Date the sample was taken", "ta": "மாதிரி எடுக்கப்பட்ட தேதி"}
         },
         {
           "key": "lab_result_date",
           "icon": "calendar",
           "type": "date",
           "required": true,
+          "default": "today",
           "minDate": "2020-01-01",
           "softMaxDaysAgo": 120,
           "showIf": {
             "any": [
-              {"field": "lab_result", "in": ["mtb_detected", "mtb_not_detected", "invalid", "error"]},
-              {"field": "lab_culture_result", "in": ["positive_mtb", "positive_ntm", "negative", "contaminated"]}
+              {"field": "lab_result", "in": ["mtb_detected", "mtb_not_detected", "no_valid_result", "not_done", "invalid", "error"]},
+              {"field": "lab_culture_result", "in": ["positive_mtb", "positive_ntm", "positive_type_not_written", "negative", "contaminated", "not_done"]}
             ]
           },
-          "label": {"en": "Date of the result", "ta": "முடிவு வந்த தேதி"}
+          "label": {"en": "Date on the report", "ta": "அறிக்கையில் உள்ள தேதி"}
         },
         {
           "key": "lab_notes",
           "icon": "notes",
           "type": "text",
+          "retired": "1.2.0-draft",
           "maxLength": 200,
           "label": {"en": "Notes", "ta": "குறிப்புகள்"}
         }
@@ -164,19 +204,21 @@
     {
       "key": "xray_read",
       "icon": "step_xray",
+      "testCode": "chest_xray",
       "title": {"en": "Radiologist's X-ray reading", "ta": "கதிரியக்க நிபுணரின் எக்ஸ்-ரே அறிக்கை"},
       "questions": [
         {
           "key": "xray_read",
           "icon": "step_xray",
           "type": "single_choice",
+          "role": "result",
           "required": true,
           "label": {"en": "What did the radiologist report?", "ta": "கதிரியக்க நிபுணர் என்ன அறிக்கை அளித்தார்?"},
           "choices": [
             {"value": "normal", "label": {"en": "Normal", "ta": "இயல்பானது"}},
             {"value": "abnormal_tb", "label": {"en": "Abnormal – suggests TB", "ta": "இயல்பற்றது – காசநோயைக் குறிக்கிறது"}},
             {"value": "abnormal_other", "label": {"en": "Abnormal – other", "ta": "இயல்பற்றது – பிற காரணம்"}},
-            {"value": "not_read", "label": {"en": "Not read (or no X-ray)", "ta": "படிக்கப்படவில்லை (அல்லது எக்ஸ்-ரே இல்லை)"}}
+            {"value": "not_read", "notDone": true, "label": {"en": "Not done / not read", "ta": "எடுக்கப்படவில்லை / படிக்கப்படவில்லை"}}
           ]
         },
         {
@@ -184,9 +226,10 @@
           "icon": "calendar",
           "type": "date",
           "required": true,
+          "default": "today",
           "minDate": "2020-01-01",
           "showIf": {"field": "xray_read", "in": ["normal", "abnormal_tb", "abnormal_other"]},
-          "label": {"en": "Date of the reading", "ta": "அறிக்கை தேதி"}
+          "label": {"en": "Date on the report", "ta": "அறிக்கையில் உள்ள தேதி"}
         }
       ]
     },
@@ -204,9 +247,9 @@
           "label": {"en": "Final classification by the study doctor", "ta": "ஆய்வு மருத்துவரின் இறுதி வகைப்பாடு"},
           "hint": {"en": "As decided by the study pulmonologist.", "ta": "ஆய்வு நுரையீரல் நிபுணர் முடிவு செய்தபடி."},
           "choices": [
-            {"value": "confirmed_ptb", "label": {"en": "Confirmed pulmonary TB", "ta": "உறுதிசெய்யப்பட்ட நுரையீரல் காசநோய்"}},
+            {"value": "confirmed_ptb", "confirmedTb": true, "label": {"en": "Confirmed pulmonary TB", "ta": "உறுதிசெய்யப்பட்ட நுரையீரல் காசநோய்"}},
             {"value": "clinical_tb", "label": {"en": "Clinically diagnosed TB", "ta": "மருத்துவ ரீதியாகக் கண்டறியப்பட்ட காசநோய்"}},
-            {"value": "not_tb", "label": {"en": "Not TB", "ta": "காசநோய் இல்லை"}},
+            {"value": "not_tb", "notTb": true, "label": {"en": "Not TB", "ta": "காசநோய் இல்லை"}},
             {"value": "indeterminate", "label": {"en": "Cannot be decided (indeterminate)", "ta": "முடிவு செய்ய இயலவில்லை"}}
           ]
         },
@@ -231,6 +274,7 @@
           "key": "final_not_tb_other",
           "icon": "notes",
           "type": "text",
+          "retired": "1.2.0-draft",
           "required": true,
           "maxLength": 100,
           "showIf": {"field": "final_not_tb_condition", "equals": "other"},
@@ -241,6 +285,7 @@
           "icon": "calendar",
           "type": "date",
           "required": true,
+          "default": "today",
           "minDate": "2020-01-01",
           "label": {"en": "Date of the classification", "ta": "வகைப்படுத்திய தேதி"}
         },
@@ -248,6 +293,7 @@
           "key": "final_notes",
           "icon": "notes",
           "type": "text",
+          "retired": "1.2.0-draft",
           "maxLength": 200,
           "label": {"en": "Notes", "ta": "குறிப்புகள்"}
         }

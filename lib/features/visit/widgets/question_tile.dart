@@ -22,6 +22,9 @@ class QuestionTile extends StatelessWidget {
     required this.onAnswer,
     this.invalid = false,
     this.checklist = false,
+    this.values = const {},
+    this.site,
+    this.allowed,
   });
 
   final Question question;
@@ -29,6 +32,15 @@ class QuestionTile extends StatelessWidget {
   final FormLogic logic;
   final AnswerCallback onAnswer;
   final bool invalid;
+
+  /// All answers of the visit or entry: some choices and labels depend on earlier answers.
+  final Map<String, String?> values;
+
+  /// The site of the visit, for site-specific labels.
+  final String? site;
+
+  /// Multi-choice: the codes this site offers (null = all).
+  final Set<String>? allowed;
 
   /// A "before you record" checklist item: a tick is drawn when the answer is Yes.
   final bool checklist;
@@ -40,6 +52,7 @@ class QuestionTile extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final q = question;
     final optional = !q.required && q.type != QuestionType.computed;
+    final choices = q.type.isChoice ? offeredChoices(logic, q, value, values, allowed: allowed) : const <Choice>[];
 
     final input = switch (q.type) {
       QuestionType.yesNo || QuestionType.yesNoDontKnow => _AnswerButtons(
@@ -47,12 +60,33 @@ class QuestionTile extends StatelessWidget {
         value: value,
         onSelect: (v) => onAnswer(q, v),
       ),
-      QuestionType.singleChoice when q.choices.any((c) => c.icon != null) => _PictureChoices(
+      QuestionType.multiChoice => PictureChoices(
+        choices: choices,
+        values: values,
+        isChosen: (c) => splitCodes(value).contains(c.value),
+        onTap: (c) => onAnswer(q, logic.toggle(q, value, c.value)),
+        multi: true,
+      ),
+      QuestionType.singleChoice when q.groups.isNotEmpty => _GroupedChoices(
         question: q,
+        choices: choices,
+        values: values,
         value: value,
         onSelect: (v) => onAnswer(q, v),
       ),
-      QuestionType.singleChoice => _ChoiceList(question: q, value: value, onSelect: (v) => onAnswer(q, v)),
+      QuestionType.singleChoice when q.choices.any((c) => c.icon != null) => PictureChoices(
+        choices: choices,
+        values: values,
+        isChosen: (c) => value == c.value,
+        onTap: (c) => onAnswer(q, c.value),
+      ),
+      QuestionType.singleChoice => _ChoiceList(choices: choices, values: values, value: value, onSelect: (v) => onAnswer(q, v)),
+      QuestionType.text when q.confirmTwice => _TwiceField(
+        question: q,
+        initial: value,
+        logic: logic,
+        onChanged: (v, bad) => onAnswer(q, v, invalid: bad),
+      ),
       QuestionType.number || QuestionType.year || QuestionType.text => EntryField(
         question: q,
         initial: value,
@@ -91,7 +125,7 @@ class QuestionTile extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text.rich(
                     TextSpan(
-                      text: q.label.of(lang),
+                      text: q.labelAt(site).of(lang),
                       children: [
                         if (optional)
                           TextSpan(
@@ -149,8 +183,28 @@ class StatusLine extends StatelessWidget {
   }
 }
 
-String choiceLabel(AppLocalizations l10n, Choice choice, String lang) =>
-    choice.label?.of(lang) ??
+/// The choices to show for [q]: those offered now, plus any already chosen (e.g. a code no
+/// longer offered on an old entry), in form order. "Not done" choices get their own button
+/// on the lab screens and are left out here.
+List<Choice> offeredChoices(
+  FormLogic logic,
+  Question q,
+  String? value,
+  Map<String, String?> values, {
+  Set<String>? allowed,
+}) {
+  final shown = {
+    ...logic.offeredChoices(q, values, allowed: allowed),
+    for (final code in splitCodes(value)) ?q.choice(code),
+  };
+  return [
+    for (final c in q.choices)
+      if (shown.contains(c) && !c.notDone) c,
+  ];
+}
+
+String choiceLabel(AppLocalizations l10n, Choice choice, String lang, [Map<String, String?> values = const {}]) =>
+    choice.labelFor(values)?.of(lang) ??
     switch (choice.value) {
       AnswerCodes.yes => l10n.answerYes,
       AnswerCodes.no => l10n.answerNo,
@@ -215,13 +269,23 @@ class _AnswerButtons extends StatelessWidget {
   }
 }
 
-/// Choices with icons: picture cards, two per row, with a tick badge on the chosen one.
-class _PictureChoices extends StatelessWidget {
-  const _PictureChoices({required this.question, required this.value, required this.onSelect});
+/// Choices with icons: picture cards, two per row, with a tick badge on the chosen ones.
+/// [multi]: several can be ticked ("tick all that apply").
+class PictureChoices extends StatelessWidget {
+  const PictureChoices({
+    super.key,
+    required this.choices,
+    required this.isChosen,
+    required this.onTap,
+    this.values = const {},
+    this.multi = false,
+  });
 
-  final Question question;
-  final String? value;
-  final ValueChanged<String> onSelect;
+  final List<Choice> choices;
+  final Map<String, String?> values;
+  final bool Function(Choice choice) isChosen;
+  final ValueChanged<Choice> onTap;
+  final bool multi;
 
   @override
   Widget build(BuildContext context) {
@@ -234,15 +298,16 @@ class _PictureChoices extends StatelessWidget {
           spacing: 10,
           runSpacing: 10,
           children: [
-            for (final c in question.choices)
+            for (final c in choices)
               SizedBox(
                 width: width,
                 child: Pop(
-                  trigger: value == c.value,
+                  trigger: isChosen(c),
                   child: _Choosable(
-                    selected: value == c.value,
+                    selected: isChosen(c),
                     soft: true,
-                    onTap: () => onSelect(c.value),
+                    multi: multi,
+                    onTap: () => onTap(c),
                     minHeight: 96,
                     child: Stack(
                       alignment: Alignment.center,
@@ -254,13 +319,13 @@ class _PictureChoices extends StatelessWidget {
                             Icon(AppIcons.named(c.icon ?? 'place_other'), color: AppColors.primary, size: 34),
                             const SizedBox(height: 6),
                             Text(
-                              choiceLabel(l10n, c, lang),
+                              choiceLabel(l10n, c, lang, values),
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.ink),
                             ),
                           ],
                         ),
-                        if (value == c.value)
+                        if (isChosen(c))
                           const Positioned(
                             right: -6,
                             top: -6,
@@ -283,9 +348,10 @@ class _PictureChoices extends StatelessWidget {
 }
 
 class _ChoiceList extends StatelessWidget {
-  const _ChoiceList({required this.question, required this.value, required this.onSelect});
+  const _ChoiceList({required this.choices, required this.values, required this.value, required this.onSelect});
 
-  final Question question;
+  final List<Choice> choices;
+  final Map<String, String?> values;
   final String? value;
   final ValueChanged<String> onSelect;
 
@@ -295,7 +361,7 @@ class _ChoiceList extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     return Column(
       children: [
-        for (final choice in question.choices)
+        for (final choice in choices)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Pop(
@@ -317,7 +383,7 @@ class _ChoiceList extends StatelessWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            choiceLabel(l10n, choice, lang),
+                            choiceLabel(l10n, choice, lang, values),
                             style: TextStyle(fontSize: 18, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: fg),
                           ),
                         ),
@@ -342,6 +408,7 @@ class _Choosable extends StatelessWidget {
     required this.child,
     this.minHeight = AppSizes.touchTarget,
     this.soft = false,
+    this.multi = false,
   });
 
   final bool selected;
@@ -349,14 +416,16 @@ class _Choosable extends StatelessWidget {
   final Widget child;
   final double minHeight;
   final bool soft;
+  final bool multi;
 
   @override
   Widget build(BuildContext context) {
     final fill = !selected ? AppColors.surface : (soft ? AppColors.primaryWash : AppColors.primary);
     return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
+      button: !multi,
+      checked: multi ? selected : null,
+      selected: multi ? null : selected,
+      inMutuallyExclusiveGroup: !multi,
       child: Material(
         color: fill,
         shape: RoundedRectangleBorder(
@@ -575,6 +644,236 @@ class _ComputedValue extends StatelessWidget {
           Text(l10n.computedHint, style: theme.textTheme.bodySmall),
         ],
       ),
+    );
+  }
+}
+
+/// Single choice with grouped choices: one button per group opens a second row
+/// (e.g. culture "Positive" → TB (MTB) / NTM / Not written). Only the second pick is stored.
+class _GroupedChoices extends StatefulWidget {
+  const _GroupedChoices({
+    required this.question,
+    required this.choices,
+    required this.values,
+    required this.value,
+    required this.onSelect,
+  });
+
+  final Question question;
+  final List<Choice> choices;
+  final Map<String, String?> values;
+  final String? value;
+  final ValueChanged<String> onSelect;
+
+  @override
+  State<_GroupedChoices> createState() => _GroupedChoicesState();
+}
+
+class _GroupedChoicesState extends State<_GroupedChoices> {
+  String? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    final theme = Theme.of(context);
+    final chosenGroup = widget.question.choice(widget.value)?.group;
+    final open = chosenGroup ?? _open;
+
+    Widget button({required bool selected, required String label, required VoidCallback onTap, String? icon}) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Pop(
+        trigger: selected,
+        child: _Choosable(
+          selected: selected,
+          onTap: onTap,
+          minHeight: 60,
+          child: Row(
+            children: [
+              Icon(
+                selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                color: selected ? Colors.white : AppColors.inkSoft,
+                size: 26,
+              ),
+              const SizedBox(width: 12),
+              if (icon != null) ...[
+                Icon(AppIcons.named(icon), color: selected ? Colors.white : AppColors.primary, size: 26),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected ? Colors.white : AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final rows = <Widget>[];
+    final seen = <String>{};
+    for (final c in widget.choices) {
+      final groupKey = c.group;
+      if (groupKey == null) {
+        rows.add(
+          button(
+            selected: widget.value == c.value,
+            label: choiceLabel(l10n, c, lang, widget.values),
+            icon: c.icon,
+            onTap: () {
+              setState(() => _open = null);
+              widget.onSelect(c.value);
+            },
+          ),
+        );
+        continue;
+      }
+      if (!seen.add(groupKey)) continue;
+      final group = widget.question.groups[groupKey]!;
+      final members = [for (final m in widget.choices) if (m.group == groupKey) m];
+      rows.add(
+        button(
+          selected: open == groupKey,
+          label: group.label.of(lang),
+          icon: group.icon,
+          onTap: () => setState(() => _open = groupKey),
+        ),
+      );
+      rows.add(
+        Reveal(
+          visible: open == groupKey,
+          child: Container(
+            margin: const EdgeInsets.only(left: 24, bottom: 8),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            decoration: BoxDecoration(
+              color: AppColors.primaryWash,
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(group.prompt.of(lang), style: theme.textTheme.titleSmall),
+                ),
+                for (final m in members)
+                  button(
+                    selected: widget.value == m.value,
+                    label: choiceLabel(l10n, m, lang, widget.values),
+                    icon: m.icon,
+                    onTap: () => widget.onSelect(m.value),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+  }
+}
+
+/// A text box typed twice (the hospital patient ID). The value counts only when both boxes
+/// are allowed and the same; the second box is never stored.
+class _TwiceField extends StatefulWidget {
+  const _TwiceField({required this.question, required this.initial, required this.logic, required this.onChanged});
+
+  final Question question;
+  final String? initial;
+  final FormLogic logic;
+  final void Function(String? value, bool invalid) onChanged;
+
+  @override
+  State<_TwiceField> createState() => _TwiceFieldState();
+}
+
+class _TwiceFieldState extends State<_TwiceField> {
+  late final TextEditingController _first;
+  late final TextEditingController _second;
+  InputProblem? _problem;
+  bool _mismatch = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    final text = initial == null || initial == AnswerCodes.notAnswered ? '' : initial;
+    _first = TextEditingController(text: text);
+    _second = TextEditingController(text: text);
+  }
+
+  @override
+  void dispose() {
+    _first.dispose();
+    _second.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    final first = widget.logic.checkInput(widget.question, _first.text);
+    final second = widget.logic.checkInput(widget.question, _second.text);
+    final mismatch = first.problem == null && _second.text.trim().isNotEmpty && first.value != second.value;
+    setState(() {
+      _problem = first.problem;
+      _mismatch = mismatch;
+    });
+    final same = first.problem == null && second.problem == null && first.value == second.value;
+    widget.onChanged(same ? first.value : null, first.problem != null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final q = widget.question;
+
+    Widget box(TextEditingController controller, {required bool bad, String? label}) => TextField(
+      controller: controller,
+      textInputAction: TextInputAction.next,
+      textCapitalization: q.upperCase ? TextCapitalization.characters : TextCapitalization.none,
+      autocorrect: false,
+      enableSuggestions: false,
+      inputFormatters: [if (q.maxLength != null) LengthLimitingTextInputFormatter(q.maxLength)],
+      onChanged: (_) => _changed(),
+      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink, letterSpacing: 1),
+      decoration: InputDecoration(
+        labelText: label,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.field),
+          borderSide: BorderSide(color: bad ? AppColors.bad : AppColors.lineStrong, width: bad ? 2.5 : 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        box(_first, bad: _problem != null),
+        Reveal(
+          visible: _problem != null,
+          child: StatusLine(
+            color: AppColors.bad,
+            icon: Icons.error_rounded,
+            text: switch (_problem) {
+              InputProblem.tooLong => l10n.problemTooLong(q.maxLength ?? 0),
+              _ => l10n.problemIdCharacters,
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        box(_second, bad: _mismatch, label: l10n.typeItAgain),
+        Reveal(
+          visible: _mismatch,
+          child: StatusLine(color: AppColors.bad, icon: Icons.error_rounded, text: l10n.entriesDontMatch),
+        ),
+      ],
     );
   }
 }

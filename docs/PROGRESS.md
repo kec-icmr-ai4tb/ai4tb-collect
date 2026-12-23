@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-11-21 (Stage 6a Dataset view and 6b Google Drive upload built and checked on the PC; neither installed on the phone yet, at Thiyagu's request. Google setup done; Audience stays "Testing" with the project account as a test user until a home page and privacy policy exist)
+Last updated: 2026-12-23 (Stage 7 field-ready changes built, checked on the PC (`flutter analyze` no issues, `flutter test` 231 passing) and installed on the phone; phone check pending. Next: remove people and roles, keeping one app PIN, decided by Thiyagu 2026-12-23)
 
 ## Status
 
@@ -14,6 +14,7 @@ Last updated: 2026-11-21 (Stage 6a Dataset view and 6b Google Drive upload built
 | 4 | Records list, lab results, final classification, export ZIP | **Done**: 4a records, amend, exclude, audit log, add recording; 4b lab results + final classification; 4c export ZIP + PC check tool. Installed 2026-11-18 (database upgraded v2 → v4), phone check by Thiyagu: all working |
 | 5 | Workers + PIN (Worker/Admin roles), setup wizard, settings, device registration, test mode, auto-lock, encryption, screenshot block, **design upgrade** (audit log moved to 4a) | **Done** (plan: [STAGE5_PLAN.md](STAGE5_PLAN.md), parts 5a–5e). Installed 2026-11-20 (database moved to the encrypted file, row counts checked against the PC backup), phone check by Thiyagu: all good, pictures approved |
 | 6 | Dataset view, cloud upload, natural-cough mode | **In progress** (plan: [STAGE6_PLAN.md](STAGE6_PLAN.md)): 6a Dataset view and 6b Google Drive upload built 2026-11-21, both waiting for the phone check; 6c natural cough not started |
+| 7 | Field-ready changes: hospital patient ID, test selection, simple lab-report entry, lighter visit, one phone for all hospitals | **Built** 2026-12-22 ([STAGE7_PLAN.md](STAGE7_PLAN.md), Parts A–E; Part F not touched). Installed 2026-12-23 over the Stage 6 app (database upgraded 6 → 7 on the phone; a copy of the database was saved on the PC first). Waiting for Thiyagu's phone check |
 
 ## Done
 
@@ -109,6 +110,22 @@ Plan agreed with Thiyagu (2026-11-17): Stage 4 in three parts (4a records/amend/
 - 134 tests in total (20 new): lab form rules, lab entry/change/set-aside/classification logging, pending count, test-data delete (labs and exports), 4a → 4b database upgrade, the export (layout, byte-for-byte media, no identifiers, audio only with consent, set-aside X-rays left out, test vs study data, X-rays optional, changed/missing files reported, CSV quoting), the check tool catching a changed file, and 2 end-to-end screen tests (lab test → amend → final classification → history; export → save to Downloads → ZIP passes the check).
 
 ## In progress
+
+### Stage 7 (field-ready changes), built 2026-12-22
+Plan and Thiyagu's decisions: [STAGE7_PLAN.md](STAGE7_PLAN.md) (its "Build notes" list what differs from the plan).
+- **Forms:** visit form `1.3.0-draft` (12 steps), lab form `1.2.0-draft`. New form features:
+  - question markers `retired`, `addedIn`, `confirmTwice`, `normalize: upper`, `default`, `more`, `siteDefaults`, `labelBySite`, `groups`
+  - choice markers `exclusive`, `retired`, `showIf`, `labelIf`, `group`, `tbPositive`, `notDone`, `waiting`, `sameAs`, `notTb`, `confirmedTb`
+  - question type `multi_choice` (codes joined by `;`) and show-if rule `includes`
+  - export code `not_asked` for a question the visit's form version did not ask
+- **Database schema 7:** new table `lab_tests_added`. Nothing else changed; the upgrade from a Stage 6 database is tested with every row and value kept.
+- **Part A, hospital patient ID:** typed twice, trimmed, capitals, letters/digits/`/`/`-` only, protected table only, never in the log or exports. Nikshay ID and phone are no longer asked. The study ID is made on Next from Registration, in one transaction with the duplicate check (same site + same ID, test and real kept apart). A repeat shows "This patient is already in the study as HUB-0007. Open that record?"; opening ends the new visit (kept, reason `already_registered=<id>`). Amending to an ID already used is refused. The lab list finds a patient by the whole hospital ID, with a confirmation card. Finish shows the hospital ID.
+- **One phone for all hospitals:** Home "Working at" with Change (logged); each new visit confirms the hospital; tests per hospital in Settings and in the setup wizard.
+- **Part B, tests step:** "Which tests is this patient having?" (step 10), picture cards, only the hospital's tests, "None of these yet" clears the others. "Add a test that wasn't planned" on the lab screen (logged; one added by mistake can be removed with a reason, kept).
+- **Part C, lab entry:** one card per test (Waiting for report / Entered / Not done), big buttons, Sputum pre-selected, report date today by default, "Test not done" button, full-screen read-back (Correct, save / Go back), warnings that never block saving, "Reports waiting" on Home, the lab list (filters Reports waiting / No final diagnosis / All), Records and the participant's lab screen. The X-ray reading has its own card and is saved separately from the final diagnosis.
+- **Part D, lighter visit:** optional questions folded under "More details (optional)"; typed "Other" boxes, education, socioeconomic status, "other symptoms" and lab notes no longer asked (old answers kept and exported); two new required questions (smoked in the last 7 days; where the earlier TB was).
+- **Export and Dataset view:** columns `tests_added_later` and `tests_waiting`; `not_asked`; retired choices marked "(earlier form versions only)" in the data dictionary; `verify_export` checks every coded answer against both forms.
+- **Tests:** 231 in total. New: form engine and both forms, database upgrade 6 → 7, hospital ID (registration, duplicates, amend), hospitals and tests per site, lab cards and warnings, tests added later, separate X-ray reading and final diagnosis, export (`not_asked`, new columns, a wrong code caught, no hospital ID in any file), setup Tests page, and one end-to-end screen test (hospital ID mismatch then match → tests → finish → repeat blocked → hospital-ID search → CBNAAT, smear, culture NTM, X-ray reading, an added test marked Not done, all through the read-back → "Not TB" warning still saves → export passes the check with both forms).
 Stage 6 ([STAGE6_PLAN.md](STAGE6_PLAN.md)).
 
 ### Stage 6a (Dataset view), built 2026-11-21
@@ -251,6 +268,10 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - **Tests:** widget tests now run with "Remove animations" on (`test/helpers/motion_off.dart`). 145 tests in total (11 new): every picture file is used and exists, is bundled, has no text or outside links, and matches the drawing script; every picture draws with animations off and on; movements end correctly with animations off and on; the gallery opens every tab in English and Tamil at double font size.
 
 ## Known issues
+- **Stage 7:** the hospital ID typed on Registration is saved only when Next is pressed. If the app is closed before that, it must be typed again (on purpose: the duplicate check and the study ID happen at that moment).
+- The duplicate hospital-ID check covers this phone only. That is enough while one phone serves all three hospitals (decision 1); with more phones it would need the A6 idea (STAGE7_PLAN §3.7).
+- The hospital-ID label is the same at all three hospitals ("Hospital patient ID (given by the doctor)") until the real names (OP number, UHID…) are known; `labelBySite` in the form file is ready for them.
+- A test added later on the lab screen does not change the visit's `tests_planned` answer; it is exported in its own column `tests_added_later`.
 - **Recording levels are low** with the raw microphone (cough peaks around −30 to −38 dBFS; quiet room around −65 to −71 dBFS by the frame measure). The quality-check limits in `QualityLimits` are a draft from three test files and must be tuned on real participant coughs. Soft coughs currently fail as "fewer than 3 coughs"; after 3 attempts the worker can use a flagged recording.
 - If audio consent is changed to No after recordings were made, the recordings stay on the phone (never deleted) but the cough step is skipped. The Stage 4 export must leave out audio unless `consent_audio_storage = yes`.
 - If the app is closed during a recording, the WAV file may be left without a database row. It is kept on disk, never deleted.
@@ -288,6 +309,9 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - Each upload rebuilds every text file and asks Drive for its whole file list. Fine for hundreds of participants; check the speed when there are thousands.
 
 ## Decisions
+- **Stage 7 (Thiyagu, 2026-12-22):** decisions 1–9 in [STAGE7_PLAN.md](STAGE7_PLAN.md): one phone for all three hospitals, no A6, a repeat hospital ID always blocked, follow-ups required with "Not written", answers picked not typed, whole-ID search, each test's own Positive counts (NTM is not TB), "Add a test" offers every test, Part D suggestions accepted.
+- Only the newest form file is loaded. Old visits and lab entries keep working through `retired` / `addedIn` / `sameAs` markers and "historical" show-if (a retired choice still counts when deciding what was shown).
+- Brand-new Dart files are formatted with `dart format --page-width=120`. Existing files are not reformatted as a whole (the committed code is not formatter-clean at any single width), to keep diffs small.
 - **Stage 6 (Thiyagu, 2026-11-21):** the dataset goes to the Google Drive of a new project Google account, approved by the hospital for the data-collection phase. Only de-identified export content is uploaded, through a swappable uploader, with the `drive.file` permission only. Details and safeguards: [STAGE6_PLAN.md](STAGE6_PLAN.md) §2. A dataset view (summary + table) was added to the app first (6a).
 - **Upload (Thiyagu, 2026-11-21):**
   - X-rays are uploaded (switch, on by default)
@@ -359,6 +383,10 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
+**Stage 7:** phone check by Thiyagu (installed 2026-12-23).
+
+**Next change (Thiyagu, 2026-12-23):** the app is used by one person, so remove the people list, the Worker/Admin roles and per-person PINs. Keep one simple app PIN (asked on opening and after 5 idle minutes), database encryption, the screenshot block, the change log and test mode. Plan first, then build.
+
 1. Google setup is done. It stays in "Testing" with the project account as a test user (STAGE6_PLAN §2.6). A home page and privacy policy are needed before "In production".
 2. Phone check of 6a (Dataset) and 6b (Upload), installed 2026-11-21: connect the project account, upload test data, look at the folder on Drive, add an X-ray to a finished test visit, upload again.
    Also new, not yet on the phone: a temporary stand-in app icon (plain white lungs on the app blue) replacing the Flutter one. Files: `res/drawable/ic_launcher_foreground.xml`, `res/mipmap-anydpi-v26/ic_launcher.xml`, PNGs in `res/mipmap-*`.

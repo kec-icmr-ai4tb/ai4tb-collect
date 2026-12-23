@@ -99,6 +99,10 @@ abstract final class AppIcons {
     'lab_naat': Symbols.biotech_rounded,
     'lab_smear': Symbols.microbiology_rounded,
     'lab_culture': Symbols.labs_rounded,
+    'tests_none': Symbols.do_not_disturb_on_rounded,
+    'report_waiting': Symbols.hourglass_top_rounded,
+    'not_done': Symbols.block_rounded,
+    'hospital_site': Symbols.local_hospital_rounded,
     // App
     'home': Symbols.home_rounded,
     'records': Symbols.folder_open_rounded,

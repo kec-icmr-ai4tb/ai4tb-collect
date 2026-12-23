@@ -132,6 +132,30 @@ void main() {
       expect(everything, isNot(contains('OPD-77')));
     });
 
+    test('a hospital ID already used by another participant at the site is refused; nothing changes', () async {
+      final first = await finishedVisit();
+      await visits.saveIdentifier(visitId: first.id, studyId: first.studyId!, key: 'hospital_reg_no', value: 'OPD-1');
+      final second = await finishedVisit();
+      Future<void> change(String value) => amend.amendAnswers(
+        visitId: second.id,
+        formVersion: 'v',
+        changes: [
+          AnswerChange(key: 'age_years', oldValue: '45', newValue: '46'),
+          AnswerChange(key: 'hospital_reg_no', oldValue: null, newValue: value, isIdentifier: true, mustBeUnique: true),
+        ],
+        stamp: _stamp,
+      );
+
+      await expectLater(change('opd-1'), throwsA(isA<AlreadyRegistered>().having((e) => e.studyId, 'studyId', first.studyId)));
+      expect((await visits.answers(second.id))['age_years'], '45');
+      expect(await log(), isEmpty);
+
+      await change('OPD-2');
+      expect((await visits.identifiers(second.studyId!))['hospital_reg_no'], 'OPD-2');
+      final everything = (await log()).map((e) => [e.target, e.oldValue, e.newValue, e.note].join('|')).join();
+      expect(everything, isNot(contains('OPD-2')));
+    });
+
     test('changing the study group also updates the participant', () async {
       final v = await finishedVisit();
       await amend.amendAnswers(

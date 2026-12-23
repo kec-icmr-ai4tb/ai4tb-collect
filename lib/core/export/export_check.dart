@@ -17,8 +17,9 @@ class ExportCheckReport {
 }
 
 /// Checks an export ZIP: structure, checksums, WAV format, columns against the data
-/// dictionary, no identifier columns, and test data kept apart. Pure Dart (used by the PC tool).
-ExportCheckReport checkExport(Archive archive, {FormDefinition? visitForm}) {
+/// dictionary, no identifier columns, every coded answer one of its allowed codes, and test
+/// data kept apart. Pure Dart (used by the PC tool).
+ExportCheckReport checkExport(Archive archive, {FormDefinition? visitForm, FormDefinition? labForm}) {
   final report = ExportCheckReport();
   final files = {
     for (final f in archive.files)
@@ -112,6 +113,34 @@ ExportCheckReport checkExport(Archive archive, {FormDefinition? visitForm}) {
   for (final row in dictionary.skip(1)) {
     if (identifierKeys.contains(row[1])) report.errors.add('data dictionary lists an identifier: ${row[1]}');
   }
+
+  final testsQuestion = visitForm?.questionWithRole(QuestionRoles.testsPlanned);
+  final typeQuestion = labForm?.questionWithRole(QuestionRoles.labTestType);
+  bool known(Question q, String column, String code) =>
+      q.choice(code) != null || (column != q.key && typeQuestion?.choice(code) != null);
+  final coded = <String, Question>{
+    for (final form in [?visitForm, ?labForm])
+      for (final q in form.questions.values)
+        if (q.type.isChoice) q.key: q,
+  };
+  var codedCells = 0;
+  for (final (file, table) in [(ExportFiles.manifest, manifest), (ExportFiles.labResults, labs)]) {
+    final header = table.first;
+    for (final row in table.skip(1).where((r) => r.length == header.length)) {
+      for (var i = 0; i < header.length; i++) {
+        final column = header[i];
+        final cell = row[i];
+        final q = coded[column] ?? (column.startsWith('tests_') && column != testsQuestion?.key ? testsQuestion : null);
+        if (q == null || cell.isEmpty || AnswerCodes.reserved.contains(cell)) continue;
+        final multi = q.type == QuestionType.multiChoice || q == testsQuestion;
+        for (final code in multi ? cell.split(AnswerCodes.listSeparator) : [cell]) {
+          codedCells++;
+          if (!known(q, column, code)) report.errors.add('$file $column: "$code" is not an allowed code');
+        }
+      }
+    }
+  }
+  report.notes.add('$codedCells coded answers checked against the forms');
 
   final header = manifest.first;
   final rows = manifest.skip(1).toList();

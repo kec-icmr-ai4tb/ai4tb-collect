@@ -17,9 +17,11 @@ import '../../core/ui/illustrations.dart';
 import '../../core/ui/message_banner.dart';
 import '../../core/ui/motion.dart';
 import '../../core/ui/pin_pad.dart';
+import '../../core/forms/form_providers.dart';
 import '../login/people_widgets.dart';
+import '../settings/site_tests_editor.dart';
 
-enum _Step { welcome, language, site, admin, device, recovery, testMode }
+enum _Step { welcome, language, site, tests, admin, device, recovery, testMode }
 
 /// Runs once on a fresh install: language, site, the admin, this phone's device ID and
 /// study-ID range, the recovery code. Test mode starts on.
@@ -33,6 +35,9 @@ class SetupWizard extends ConsumerStatefulWidget {
 class _SetupWizardState extends ConsumerState<SetupWizard> {
   _Step _step = _Step.welcome;
   String _site = siteCodes.first;
+
+  /// The tests done at [_site]; null until the worker changes the form's defaults.
+  Set<String>? _tests;
   final _name = TextEditingController();
   final _deviceId = TextEditingController();
   final _first = TextEditingController(text: '1');
@@ -112,6 +117,13 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
           adminName: _name.text,
           adminPin: _pin!,
           recoveryCode: _code,
+          siteTests: switch ((_tests, ref.read(visitFormProvider).value)) {
+            (final tests?, final form?) => [
+              for (final c in siteTestChoices(form))
+                if (tests.contains(c.value)) c.value,
+            ],
+            _ => null,
+          },
         ),
         deviceIdBefore: context0.deviceId,
         appVersion: context0.appVersion,
@@ -237,11 +249,24 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
               selected: _site == code,
               onTap: () => setState(() {
                 _site = code;
+                _tests = null;
                 _deviceId.clear();
               }),
               leading: Text(code, style: text.titleMedium?.copyWith(color: AppColors.primary)),
               title: siteName(l10n, code),
             ),
+        ];
+      case _Step.tests:
+        final form = ref.watch(visitFormProvider).value;
+        if (form == null) return const [Center(child: CircularProgressIndicator())];
+        return [
+          title(l10n.setupTestsTitle),
+          body(l10n.setupTestsBody(siteName(l10n, _site))),
+          SiteTestsPicker(
+            form: form,
+            chosen: _tests ?? siteTestCodes(form, _site, null) ?? const {},
+            onChanged: (v) => setState(() => _tests = v),
+          ),
         ];
       case _Step.admin:
         return [

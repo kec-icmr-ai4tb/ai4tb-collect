@@ -9,6 +9,8 @@ import '../../core/context/app_context.dart';
 import '../../core/db/app_database.dart';
 import '../../core/db/db_providers.dart';
 import '../../core/db/phone_settings_repository.dart';
+import '../../core/forms/form_definition.dart';
+import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/i18n/locale_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -20,6 +22,7 @@ import '../login/people_widgets.dart';
 import '../setup/setup_wizard.dart';
 import '../visit/widgets/visit_parts.dart';
 import 'settings_providers.dart';
+import 'site_tests_editor.dart';
 
 /// Taps on the version line that open the developer tools.
 const _devTaps = 7;
@@ -119,6 +122,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!ok) return;
     final stamp = await currentStamp(ref);
     await _run(() => ref.read(phoneSettingsRepositoryProvider).changeSite(site, stamp), () => l10n.settingSaved);
+  }
+
+  Future<void> _changeSiteTests(FormDefinition form, String site, Set<String> current) async {
+    final l10n = AppLocalizations.of(context);
+    final codes = await editSiteTests(context, form, '${siteName(l10n, site)} ($site)', current);
+    if (codes == null || !mounted) return;
+    final stamp = await currentStamp(ref);
+    await _run(() => ref.read(phoneSettingsRepositoryProvider).changeSiteTests(site, codes, stamp), () => l10n.settingSaved);
+    ref.invalidate(siteTestsProvider(site));
   }
 
   Future<void> _changeDeviceId(PhoneSettings s) async {
@@ -232,6 +244,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final phone = ref.watch(phoneSettingsProvider).value;
     final appContext = ref.watch(appContextProvider).value;
     final language = ref.watch(localeProvider).languageCode;
+    final visitForm = ref.watch(visitFormProvider).value;
     if (me == null) return const SizedBox.shrink();
 
     return AppScaffold(
@@ -276,6 +289,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   _Row(label: l10n.deviceIdLabel, value: phone.deviceId, onChange: () => _changeDeviceId(phone)),
                   _Row(label: l10n.studyIdRangeLabel, value: '${phone.range.first}–${phone.range.last}', onChange: () => _changeRange(phone)),
                   _Row(label: l10n.settingNextStudyId, value: phone.nextStudyId ?? l10n.settingRangeFull),
+                ],
+              ),
+            if (visitForm != null && siteTestChoices(visitForm).isNotEmpty)
+              _Section(
+                index: 2,
+                icon: AppIcons.named('labs'),
+                title: l10n.siteTestsSection,
+                children: [
+                  for (final site in siteCodes)
+                    if (ref.watch(siteTestsProvider(site)).value case final tests?)
+                      _Row(
+                        key: ValueKey('site_tests_$site'),
+                        label: '${siteName(l10n, site)} ($site)',
+                        value: siteTestsText(l10n, language, visitForm, tests),
+                        onChange: () => _changeSiteTests(visitForm, site, tests),
+                      ),
                 ],
               ),
             if (phone != null)
@@ -413,7 +442,7 @@ class _Section extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value, this.onChange});
+  const _Row({super.key, required this.label, required this.value, this.onChange});
 
   final String label;
   final String value;

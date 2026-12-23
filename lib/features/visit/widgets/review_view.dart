@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/db/audio_repository.dart';
 import '../../../core/forms/form_definition.dart';
+import '../../../core/forms/form_logic.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_icons.dart';
@@ -16,12 +17,18 @@ import 'question_tile.dart';
 import 'visit_parts.dart';
 
 /// How a stored answer reads on screen, or null if there is no answer.
-String? displayAnswer(AppLocalizations l10n, String lang, Question q, String? value) {
+String? displayAnswer(AppLocalizations l10n, String lang, Question q, String? value, [Map<String, String?> values = const {}]) {
   if (value == null || value.isEmpty) return null;
   if (value == AnswerCodes.notAnswered) return l10n.notAnsweredValue;
+  if (q.type == QuestionType.multiChoice) {
+    return [
+      for (final code in splitCodes(value))
+        if (q.choice(code) case final c?) choiceLabel(l10n, c, lang, values) else code,
+    ].join(', ');
+  }
   if (q.type.isChoice) {
-    final choice = q.choices.where((c) => c.value == value).firstOrNull;
-    return choice == null ? value : choiceLabel(l10n, choice, lang);
+    final choice = q.choice(value);
+    return choice == null ? value : choiceLabel(l10n, choice, lang, values);
   }
   if (q.type == QuestionType.date) return displayDate(value);
   final unit = q.unit?.of(lang);
@@ -111,16 +118,34 @@ class _StepCard extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final step = state.form.steps[index];
     final visible = state.visibility;
-    final missing = {for (final q in state.logic.stepStatus(index, state.values, invalid: state.invalid).missing) q.key};
+    final earlier = state.completed ? state.logic.visibility(state.values, historical: true) : const <String, bool>{};
+    final missing = {
+      for (final q in state.logic.stepStatus(index, state.values, invalid: state.invalid, savedWith: state.savedWith).missing)
+        q.key,
+    };
 
     final rows = <Widget>[];
     if (!shown) {
       rows.add(Text(step.skipMessage?.of(lang) ?? '–', style: theme.textTheme.bodyMedium));
     } else {
       for (final q in step.questions) {
-        if (visible[q.key] != true) continue;
-        final text = displayAnswer(l10n, lang, q, state.values[q.key]);
-        rows.add(_AnswerRow(label: q.label.of(lang), value: text, missing: missing.contains(q.key)));
+        final value = state.values[q.key];
+        // A question no longer asked is shown only on a finished visit that has an answer to it
+        // (never the retired identifiers, e.g. phone number).
+        final retiredShown = q.isRetired &&
+            earlier[q.key] == true &&
+            isAnswered(value) &&
+            q.store == AnswerStore.answers;
+        if (visible[q.key] != true && !retiredShown) continue;
+        final text = displayAnswer(l10n, lang, q, value, state.values);
+        final label = q.labelAt(state.visit.siteCode).of(lang);
+        rows.add(
+          _AnswerRow(
+            label: retiredShown ? '$label · ${l10n.noLongerAsked}' : label,
+            value: state.savedWith != null && !isAnswered(value) && q.notAskedIn(state.savedWith!) ? l10n.notAskedValue : text,
+            missing: missing.contains(q.key),
+          ),
+        );
       }
       if (step.kind == StepKind.cough) rows.addAll(_coughRows(context));
       if (step.kind == StepKind.xray && state.xrayFileNeeded) {
@@ -261,7 +286,11 @@ class FinishView extends StatelessWidget {
         const SizedBox(height: 8),
         Text(l10n.finishedTitle, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
         const SizedBox(height: 16),
-        if (state.visit.studyId case final studyId?) Rise(index: 2, child: StudyIdCard(studyId: studyId, showHint: false)),
+        if (state.visit.studyId case final studyId?)
+          Rise(
+            index: 2,
+            child: StudyIdCard(studyId: studyId, showHint: false, hospitalId: state.hospitalId),
+          ),
         Rise(
           index: 3,
           child: IllustrationCard(child: IllustrationView(Illustrations.writeId, semanticLabel: l10n.picWriteId)),

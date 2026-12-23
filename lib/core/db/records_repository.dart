@@ -46,9 +46,10 @@ class RecordsRepository {
 
   final AppDatabase _db;
 
-  /// Every visit, newest first, updated whenever anything in it changes.
-  Stream<List<RecordSummary>> watchAll() async* {
-    yield await all();
+  /// Every visit, newest first, updated whenever anything in it changes. [finalKey]: the
+  /// final classification question (a participant is classified once it has an answer).
+  Stream<List<RecordSummary>> watchAll({String? finalKey}) async* {
+    yield await all(finalKey: finalKey);
     final tables = <ResultSetImplementation>[
       _db.visits,
       _db.participants,
@@ -59,11 +60,11 @@ class RecordsRepository {
       _db.finalClassifications,
     ];
     await for (final _ in _db.tableUpdates(TableUpdateQuery.onAllTables(tables))) {
-      yield await all();
+      yield await all(finalKey: finalKey);
     }
   }
 
-  Future<List<RecordSummary>> all() async {
+  Future<List<RecordSummary>> all({String? finalKey}) async {
     final rows =
         await (_db.select(_db.visits).join([
               leftOuterJoin(_db.participants, _db.participants.studyId.equalsExp(_db.visits.studyId)),
@@ -112,7 +113,8 @@ class RecordsRepository {
         r.read(_db.labResults.studyId)!: r.read(labCount) ?? 0,
     };
     final classified = {
-      for (final c in await _db.select(_db.finalClassifications).get()) c.studyId,
+      for (final c in await _db.select(_db.finalClassifications).get())
+        if (hasFinalAnswer(c, finalKey)) c.studyId,
     };
 
     return [

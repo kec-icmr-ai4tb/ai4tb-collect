@@ -11,6 +11,7 @@ import '../../core/forms/form_definition.dart';
 import '../../core/forms/form_logic.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
+import '../../core/labs/lab_cards.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_icons.dart';
 import '../../core/ui/app_scaffold.dart';
@@ -18,11 +19,14 @@ import '../../core/ui/message_banner.dart';
 import '../records/history_tile.dart';
 import '../records/record_parts.dart';
 import '../records/records_providers.dart';
+import '../visit/widgets/question_tile.dart';
 import '../visit/widgets/review_view.dart';
 import '../visit/widgets/visit_parts.dart';
+import 'lab_widgets.dart';
 import 'labs_providers.dart';
 
-/// One participant's lab tests and final classification, with their change history.
+/// One participant's tests, one card each (Waiting for report / Entered / Not done), the final
+/// diagnosis with its warnings, and the change history.
 class ParticipantLabsScreen extends ConsumerWidget {
   const ParticipantLabsScreen({super.key, required this.studyId});
 
@@ -32,37 +36,61 @@ class ParticipantLabsScreen extends ConsumerWidget {
     for (final c in codes) (c, changeReasonText(l10n, c)),
   ];
 
-  Future<void> _open(BuildContext context, WidgetRef ref, String path, {bool askReason = false}) async {
+  Future<void> _open(BuildContext context, String path, {bool askReason = false}) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     var target = path;
     if (askReason) {
       final reason = await pickReason(context, title: l10n.labAmendReasonTitle, reasons: _reasons(l10n, AmendReasons.forLabs));
       if (reason == null || !context.mounted) return;
-      target = '$path?reason=$reason';
+      target = '$path${path.contains('?') ? '&' : '?'}reason=$reason';
     }
     messenger.hideCurrentSnackBar();
     final saved = await context.push<bool>(target);
     if (saved == true) messenger.showSnackBar(SnackBar(content: Text(l10n.labSaved)));
   }
 
-  Future<void> _setAside(BuildContext context, WidgetRef ref, LabResultRow row) async {
+  Future<String?> _setAsideReason(BuildContext context, String title) async {
     final l10n = AppLocalizations.of(context);
-    final reason = await pickReason(
-      context,
-      title: l10n.labSetAsideReasonTitle,
-      reasons: _reasons(l10n, LabSetAsideReasons.all),
-    );
-    if (reason == null || !context.mounted) return;
-    final ok = await confirmDanger(
-      context,
-      title: l10n.labSetAsideTitle('${row.testNumber}'),
-      body: l10n.labSetAsideBody,
-      action: l10n.xraySetAside,
-    );
-    if (!ok) return;
+    final reason = await pickReason(context, title: l10n.labSetAsideReasonTitle, reasons: _reasons(l10n, LabSetAsideReasons.all));
+    if (reason == null || !context.mounted) return null;
+    final ok = await confirmDanger(context, title: title, body: l10n.labSetAsideBody, action: l10n.xraySetAside);
+    return ok ? reason : null;
+  }
+
+  Future<void> _setAside(BuildContext context, WidgetRef ref, LabResultRow row) async {
+    final reason = await _setAsideReason(context, AppLocalizations.of(context).labSetAsideTitle('${row.testNumber}'));
+    if (reason == null) return;
     final stamp = AuditStamp.of(await ref.read(appContextProvider.future), reason);
     await ref.read(labRepositoryProvider).setAsideTest(row.id, stamp);
+  }
+
+  Future<void> _setAsideAdded(BuildContext context, WidgetRef ref, AddedTestRow row, String name) async {
+    final reason = await _setAsideReason(context, AppLocalizations.of(context).labRemoveAddedTitle(name));
+    if (reason == null) return;
+    final stamp = AuditStamp.of(await ref.read(appContextProvider.future), reason);
+    await ref.read(labRepositoryProvider).setAsideAddedTest(row.id, stamp);
+  }
+
+  Future<void> _addTest(BuildContext context, WidgetRef ref, LabCards cards, List<Choice> choices) async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await showDialog<Choice>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.labAddTestTitle),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: PictureChoices(choices: choices, isChosen: (_) => false, onTap: (c) => Navigator.pop(context, c)),
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel))],
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    final form = await ref.read(visitFormProvider.future);
+    final stamp = AuditStamp.of(await ref.read(appContextProvider.future), null);
+    await ref.read(labRepositoryProvider).addTestLater(studyId: studyId, testCode: picked.value, formVersion: form.version, stamp: stamp);
   }
 
   @override
@@ -76,8 +104,9 @@ class ParticipantLabsScreen extends ConsumerWidget {
     final classification = ref.watch(classificationProvider(studyId));
     final visitForm = ref.watch(visitFormProvider).value;
     final labForm = ref.watch(labFormProvider).value;
+    final cards = ref.watch(labCardsProvider).value;
 
-    if (followUps == null || tests == null || !classification.hasValue || visitForm == null || labForm == null) {
+    if (followUps == null || tests == null || !classification.hasValue || visitForm == null || labForm == null || cards == null) {
       return AppScaffold(title: Text(studyId), body: const Center(child: CircularProgressIndicator()));
     }
     final item = followUps.where((f) => f.participant.studyId == studyId).firstOrNull;
@@ -95,11 +124,18 @@ class ParticipantLabsScreen extends ConsumerWidget {
     final history = ref.watch(historyProvider((visitId: visit.id, studyId: studyId))).value;
     final labHistory = history?.where((a) => AuditActions.labActions.contains(a.action)).toList();
     final row = classification.value;
-    final testStep = labForm.stepWithRole(StepRoles.labTest);
-    final finalSteps = [
-      for (var i = 0; i < labForm.steps.length; i++)
-        if (labForm.steps[i].role != StepRoles.labTest) i,
-    ];
+    final classified = row == null ? const <String, String?>{} : decodeAnswers(row.answers);
+    final overview = cards.build(planned: item.planned, added: item.added, tests: tests, classification: classified);
+    final finalKey = labForm.questionWithRole(QuestionRoles.finalClassification)?.key;
+    final hasFinal = hasFinalAnswer(row, finalKey);
+    final finalStep = labForm.steps.where((s) => s.questions.any((q) => q.key == finalKey)).firstOrNull;
+    final setAside = <String, List<LabResultRow>>{};
+    for (final t in tests) {
+      if (t.status != LabStatus.rejected) continue;
+      final code = cards.cardCodeOf(decodeAnswers(t.answers));
+      if (code != null) (setAside[code] ??= []).add(t);
+    }
+    final addable = cards.addableTests(overview.cards.map((c) => c.testCode));
     final excluded = participant?.excluded ?? false;
 
     return AppScaffold(
@@ -112,7 +148,8 @@ class ParticipantLabsScreen extends ConsumerWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              if (row == null)
+              if (overview.waiting.isNotEmpty) RecordBadge.reportsWaiting(l10n, overview.waiting.length),
+              if (!hasFinal)
                 RecordBadge.labPending(l10n)
               else
                 RecordBadge.classified(classificationText(l10n, lang, labForm, row) ?? '–'),
@@ -129,9 +166,44 @@ class ParticipantLabsScreen extends ConsumerWidget {
             style: TextButton.styleFrom(alignment: Alignment.centerLeft, padding: EdgeInsets.zero),
           ),
           const SizedBox(height: 12),
+          Text(l10n.labTestsTitle, style: theme.textTheme.titleLarge),
+          const SizedBox(height: 8),
+          if (overview.cards.isEmpty) Text(l10n.labNoTestsChosen, style: theme.textTheme.bodyMedium),
+          for (final card in overview.cards)
+            _TestCard(
+              key: ValueKey('card_${card.testCode}'),
+              card: card,
+              labForm: labForm,
+              cards: cards,
+              setAside: setAside[card.testCode] ?? const [],
+              onEnter: () => _open(
+                context,
+                card.isXray
+                    ? '/labs/$studyId/xray'
+                    : (card.latest == null
+                          ? '/labs/$studyId/test/new?type=${card.testCode}'
+                          : '/labs/$studyId/test/${card.latest!.id}?reason=${AmendReasons.newInformation}'),
+              ),
+              onAnother: () => _open(context, '/labs/$studyId/test/new?type=${card.testCode}'),
+              onChange: (entry) =>
+                  _open(context, entry == null ? '/labs/$studyId/xray' : '/labs/$studyId/test/${entry.id}', askReason: true),
+              onSetAside: (entry) => _setAside(context, ref, entry),
+              onRemoveAdded: card.added == null || card.planned || card.entries.isNotEmpty
+                  ? null
+                  : () => _setAsideAdded(context, ref, card.added!, labCardName(l10n, lang, card)),
+            ),
+          if (addable.isNotEmpty)
+            OutlinedButton.icon(
+              key: const ValueKey('lab_add_unplanned'),
+              onPressed: () => _addTest(context, ref, cards, addable),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.labAddUnplanned),
+            ),
+          const SizedBox(height: 24),
           Text(l10n.labClassificationTitle, style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
-          if (row == null) ...[
+          for (final w in overview.warnings) LabWarningBox(text: labWarningText(l10n, lang, w)),
+          if (!hasFinal) ...[
             InfoBox(
               color: const Color(0xFFFFF4E0),
               border: AppColors.warning,
@@ -139,62 +211,25 @@ class ParticipantLabsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
-              onPressed: () => _open(context, ref, '/labs/$studyId/final'),
+              key: const ValueKey('lab_enter_final'),
+              onPressed: () => _open(context, '/labs/$studyId/final'),
               icon: const Icon(Icons.fact_check_outlined),
               label: Text(l10n.labEnterClassification),
             ),
-          ] else
-            _AnswersCard(
-              title: classificationText(l10n, lang, labForm, row) ?? l10n.labClassificationTitle,
+          ] else if (finalStep != null)
+            _AnswersBox(
               form: labForm,
-              steps: finalSteps,
-              values: decodeAnswers(row.answers),
-              footer: l10n.labEnteredBy(formatTime(row.updatedAt), row.updatedBy),
+              questions: finalStep.questions,
+              values: classified,
+              footer: l10n.labEnteredBy(formatTime(row!.updatedAt), row.updatedBy),
               actions: [
                 TextButton.icon(
-                  onPressed: () => _open(context, ref, '/labs/$studyId/final', askReason: true),
+                  onPressed: () => _open(context, '/labs/$studyId/final', askReason: true),
                   icon: const Icon(Icons.edit),
                   label: Text(l10n.amend),
                 ),
               ],
             ),
-          const SizedBox(height: 24),
-          Text(l10n.labTestsTitle, style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
-          if (tests.isEmpty) Text(l10n.labTestsEmpty, style: theme.textTheme.bodyMedium),
-          if (testStep != null)
-            for (final t in tests)
-              _AnswersCard(
-                key: ValueKey(t.id),
-                title: labTestName(l10n, lang, labForm, t),
-                icon: labTestIcon(labForm, t),
-                form: labForm,
-                steps: [testStep],
-                values: decodeAnswers(t.answers),
-                setAside: t.status == LabStatus.rejected ? changeReasonText(l10n, t.statusReason) : null,
-                footer: l10n.labEnteredBy(formatTime(t.createdAt), t.createdBy),
-                actions: [
-                  if (t.status == LabStatus.kept) ...[
-                    TextButton.icon(
-                      onPressed: () => _setAside(context, ref, t),
-                      icon: const Icon(Icons.block),
-                      label: Text(l10n.xraySetAside),
-                      style: TextButton.styleFrom(foregroundColor: AppColors.bad),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => _open(context, ref, '/labs/$studyId/test/${t.id}', askReason: true),
-                      icon: const Icon(Icons.edit),
-                      label: Text(l10n.amend),
-                    ),
-                  ],
-                ],
-              ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => _open(context, ref, '/labs/$studyId/test/new'),
-            icon: const Icon(Icons.add),
-            label: Text(l10n.labAddTest),
-          ),
           const SizedBox(height: 24),
           Text(l10n.historyTitle, style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
@@ -211,103 +246,139 @@ class ParticipantLabsScreen extends ConsumerWidget {
   }
 }
 
-/// Saved answers of one or more lab form steps, read-only.
-class _AnswersCard extends StatelessWidget {
-  const _AnswersCard({
+class _TestCard extends StatelessWidget {
+  const _TestCard({
     super.key,
-    required this.title,
-    required this.form,
-    required this.steps,
-    required this.values,
-    required this.footer,
-    required this.actions,
-    this.setAside,
-    this.icon,
+    required this.card,
+    required this.labForm,
+    required this.cards,
+    required this.setAside,
+    required this.onEnter,
+    required this.onAnother,
+    required this.onChange,
+    required this.onSetAside,
+    required this.onRemoveAdded,
   });
 
-  final String title;
-  final IconData? icon;
-  final FormDefinition form;
-  final List<int> steps;
-  final Map<String, String?> values;
-  final String footer;
-  final List<Widget> actions;
+  final LabCard card;
+  final FormDefinition labForm;
+  final LabCards cards;
+  final List<LabResultRow> setAside;
+  final VoidCallback onEnter;
+  final VoidCallback onAnother;
 
-  /// The reason, when this entry was set aside.
-  final String? setAside;
+  /// Change a lab entry, or (null) the X-ray reading.
+  final ValueChanged<LabResultRow?> onChange;
+  final ValueChanged<LabResultRow> onSetAside;
+  final VoidCallback? onRemoveAdded;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final visible = FormLogic(form).visibility(values);
-    final aside = setAside != null;
+    final offered = !(card.choice?.isRetired ?? false);
+    final waiting = card.status == LabCardStatus.waiting;
+    final typeKey = labForm.questionWithRole(QuestionRoles.labTestType)?.key;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: aside ? AppColors.lineStrong : AppColors.line),
+        side: BorderSide(color: waiting ? AppColors.warning : AppColors.line, width: waiting ? 2 : 1),
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
-      color: aside ? AppColors.ground : null,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 8, 8),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                if (icon != null) ...[
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(color: AppColors.labsSoft, borderRadius: BorderRadius.circular(10)),
-                    child: Icon(icon, color: AppColors.labs, size: 22),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: Text(title, style: theme.textTheme.titleMedium?.copyWith(decoration: aside ? TextDecoration.lineThrough : null)),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: AppColors.labsSoft, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(labCardIcon(card), color: AppColors.labs, size: 24),
                 ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(labCardName(l10n, lang, card), style: theme.textTheme.titleMedium),
+                      if (card.added != null && !card.planned) Text(l10n.labAddedLater, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                CardStatusChip(status: card.status),
               ],
             ),
-            if (aside)
-              Text(
-                '⊘ ${l10n.xraySetAsideLabel(setAside!)}',
-                style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.bad, fontWeight: FontWeight.w700),
+            if (card.xrayValues case final values? when !waiting)
+              _AnswersBox(
+                form: labForm,
+                questions: cards.xrayStep!.questions,
+                values: values,
+                actions: [
+                  TextButton.icon(onPressed: () => onChange(null), icon: const Icon(Icons.edit), label: Text(l10n.amend)),
+                ],
               ),
-            for (final i in steps) ...[
-              if (steps.length > 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(form.steps[i].title.of(lang), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-                ),
-              for (final q in form.steps[i].questions)
-                if (visible[q.key] == true)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(q.label.of(lang), style: theme.textTheme.bodySmall),
-                        if (resultKeys.contains(q.key) && isAnswered(values[q.key]))
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: ResultChip(value: values[q.key]!, label: displayAnswer(l10n, lang, q, values[q.key]) ?? '–'),
-                          )
-                        else
-                          Text(
-                            displayAnswer(l10n, lang, q, values[q.key]) ?? '–',
-                            style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                      ],
-                    ),
+            for (final entry in card.entries)
+              _AnswersBox(
+                key: ValueKey(entry.id),
+                form: labForm,
+                questions: [
+                  for (final q in labForm.steps[labForm.stepWithRole(StepRoles.labTest)!].questions)
+                    if (q.key != typeKey || (labForm.questions[typeKey]?.choice(decodeAnswers(entry.answers)[typeKey])?.isRetired ?? false)) q,
+                ],
+                values: decodeAnswers(entry.answers),
+                title: card.entries.length > 1 ? l10n.labResultNumber('${entry.testNumber}') : null,
+                footer: l10n.labEnteredBy(formatTime(entry.updatedAt), entry.createdBy),
+                actions: [
+                  TextButton.icon(
+                    onPressed: () => onSetAside(entry),
+                    icon: const Icon(Icons.block),
+                    label: Text(l10n.xraySetAside),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.bad),
                   ),
-            ],
-            const SizedBox(height: 6),
-            Text(footer, style: theme.textTheme.bodySmall),
-            if (actions.isNotEmpty) Wrap(alignment: WrapAlignment.end, children: actions),
+                  TextButton.icon(onPressed: () => onChange(entry), icon: const Icon(Icons.edit), label: Text(l10n.amend)),
+                ],
+              ),
+            for (final t in setAside)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '⊘ ${labTestName(l10n, lang, labForm, t)} · ${l10n.xraySetAsideLabel(changeReasonText(l10n, t.statusReason))}',
+                  style: theme.textTheme.bodySmall?.copyWith(decoration: TextDecoration.lineThrough),
+                ),
+              ),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                if (onRemoveAdded != null)
+                  TextButton(
+                    onPressed: onRemoveAdded,
+                    style: TextButton.styleFrom(foregroundColor: AppColors.bad),
+                    child: Text(l10n.labRemoveAdded),
+                  ),
+                if (waiting && offered)
+                  FilledButton.icon(
+                    key: ValueKey('enter_${card.testCode}'),
+                    onPressed: onEnter,
+                    icon: Icon(AppIcons.named('report_waiting')),
+                    label: Text(l10n.labEnterReport),
+                  ),
+                if (!waiting && offered && !card.isXray)
+                  OutlinedButton.icon(
+                    key: ValueKey('another_${card.testCode}'),
+                    onPressed: onAnother,
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.labAddAnother),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -315,42 +386,65 @@ class _AnswersCard extends StatelessWidget {
   }
 }
 
-/// Lab answers shown as coloured result chips.
-const resultKeys = {'lab_result', 'lab_culture_result', 'lab_rif_resistance', 'lab_smear_grade', 'xray_read'};
+/// Saved answers, read-only: results as coloured chips, old answers still shown.
+class _AnswersBox extends StatelessWidget {
+  const _AnswersBox({
+    super.key,
+    required this.form,
+    required this.questions,
+    required this.values,
+    this.actions = const [],
+    this.footer,
+    this.title,
+  });
 
-/// The icon of the lab test's type (cartridge test, microscope, culture tube), from the lab form.
-IconData? labTestIcon(FormDefinition form, LabResultRow test) {
-  final type = decodeAnswers(test.answers)['lab_test_type'];
-  final choice = form.questions['lab_test_type']?.choices.where((c) => c.value == type).firstOrNull;
-  return choice?.icon == null ? null : AppIcons.named(choice!.icon!);
-}
-
-/// A lab result as a chip: colour, icon and words together (never colour alone).
-class ResultChip extends StatelessWidget {
-  const ResultChip({super.key, required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  static const _found = {'mtb_detected', 'positive_mtb', 'positive_ntm', 'detected', 'scanty', '1plus', '2plus', '3plus', 'abnormal_tb'};
-  static const _notFound = {'mtb_not_detected', 'negative', 'not_detected', 'no_mtb', 'normal'};
+  final FormDefinition form;
+  final List<Question> questions;
+  final Map<String, String?> values;
+  final List<Widget> actions;
+  final String? footer;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
-    final (fg, bg, icon) = _found.contains(value)
-        ? (AppColors.bad, AppColors.badSoft, Icons.add_circle_rounded)
-        : _notFound.contains(value)
-        ? (AppColors.good, AppColors.goodSoft, Icons.remove_circle_rounded)
-        : (AppColors.warning, AppColors.warningSoft, Icons.hourglass_top_rounded);
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    final visible = FormLogic(form).visibility(values, historical: true);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadii.chip), border: Border.all(color: fg)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 4),
+      decoration: BoxDecoration(color: AppColors.ground, borderRadius: BorderRadius.circular(AppRadii.field)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: fg),
-          const SizedBox(width: 6),
-          Flexible(child: Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: fg))),
+          if (title != null) Text(title!, style: theme.textTheme.titleSmall),
+          for (final q in questions)
+            if (visible[q.key] == true && values[q.key] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(q.label.of(lang), style: theme.textTheme.bodySmall),
+                    if (resultKeys.contains(q.key) && isAnswered(values[q.key]))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: ResultChip(
+                          value: values[q.key]!,
+                          label: displayAnswer(l10n, lang, q, values[q.key], values) ?? '–',
+                        ),
+                      )
+                    else
+                      Text(
+                        displayAnswer(l10n, lang, q, values[q.key], values) ?? '–',
+                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                  ],
+                ),
+              ),
+          if (footer != null) ...[const SizedBox(height: 6), Text(footer!, style: theme.textTheme.bodySmall)],
+          if (actions.isNotEmpty) Wrap(alignment: WrapAlignment.end, children: actions),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' hide isNull;
 import 'package:ai4tb_collect/core/context/app_context.dart';
 import 'package:ai4tb_collect/core/db/app_database.dart';
 import 'package:ai4tb_collect/core/db/settings_store.dart';
@@ -131,5 +132,77 @@ void main() {
     await clockRepo.assignStudyId(visit.id);
     expect(await repo.watchParticipantsSince(DateTime.utc(2026, 11, 16)).first, 1);
     expect(await repo.watchParticipantsSince(DateTime.utc(2026, 11, 17)).first, 0);
+  });
+
+  group('hospital patient ID (registration)', () {
+    const key = 'hospital_reg_no';
+    AppContext at(String site, {bool isTest = true}) => AppContext(
+      siteCode: site,
+      deviceId: 'd',
+      deviceModel: 'm',
+      androidVersion: 'a',
+      appVersion: 'v',
+      operatorId: 'o',
+      isTest: isTest,
+    );
+
+    Future<String> register(AppContext context, String hospitalId) async =>
+        repo.register((await newVisit(context)).id, identifiers: {key: hospitalId}, uniqueKey: key);
+
+    test('the study ID is made and the hospital ID saved together; only in the identifiers table', () async {
+      final visit = await newVisit();
+      final studyId = await repo.register(visit.id, identifiers: {key: 'OPD-123'}, uniqueKey: key, cohort: 'A');
+      expect(studyId, 'TEST-HUB-0001');
+      expect((await repo.visit(visit.id))!.studyId, studyId);
+      expect(await repo.identifiers(studyId), {key: 'OPD-123'});
+      expect((await repo.participant(studyId))!.cohort, 'A');
+      expect(await db.select(db.answers).get(), isEmpty);
+    });
+
+    test('the same ID at the same site is refused; nothing is saved and no number is used up', () async {
+      await register(at('HUB'), 'OPD-123');
+      final second = await newVisit(at('HUB'));
+      await expectLater(
+        repo.register(second.id, identifiers: {key: ' opd-123 '}, uniqueKey: key),
+        throwsA(isA<AlreadyRegistered>().having((e) => e.studyId, 'studyId', 'TEST-HUB-0001')),
+      );
+      expect((await repo.visit(second.id))!.studyId, isNull);
+      expect(await db.select(db.participants).get(), hasLength(1));
+      expect(await register(at('HUB'), 'OPD-124'), 'TEST-HUB-0002');
+    });
+
+    test('the same ID at another site, or in real vs test data, is allowed', () async {
+      await register(at('HUB'), 'OPD-123');
+      expect(await register(at('OTY'), 'OPD-123'), 'TEST-OTY-0001');
+      expect(await register(at('HUB', isTest: false), 'OPD-123'), 'HUB-0001');
+      await expectLater(register(at('HUB', isTest: false), 'opd-123'), throwsA(isA<AlreadyRegistered>()));
+    });
+
+    test('old values typed in small letters still count, and excluded or unfinished participants block too', () async {
+      final visit = await newVisit();
+      final studyId = await repo.assignStudyId(visit.id);
+      await repo.saveIdentifier(visitId: visit.id, studyId: studyId, key: key, value: 'opd-9');
+      await (db.update(db.participants)..where((t) => t.studyId.equals(studyId))).write(
+        const ParticipantsCompanion(excluded: Value(true)),
+      );
+      await expectLater(register(at('HUB'), 'OPD-9'), throwsA(isA<AlreadyRegistered>()));
+    });
+
+    test('registering the same visit again (going back to fix the ID) keeps its study ID', () async {
+      final visit = await newVisit();
+      final first = await repo.register(visit.id, identifiers: {key: 'A1'}, uniqueKey: key);
+      expect(await repo.register(visit.id, identifiers: {key: 'A1'}, uniqueKey: key), first);
+      expect(await repo.register(visit.id, identifiers: {key: 'A2'}, uniqueKey: key), first);
+      expect(await repo.identifiers(first), {key: 'A2'});
+    });
+
+    test('whole-ID search: spaces and capitals ignored, parts never match', () async {
+      final a = await register(at('HUB'), 'OPD-123');
+      final b = await register(at('OTY'), 'OPD-123');
+      expect(await repo.findByIdentifier(key, ' opd-123'), [a, b]);
+      expect(await repo.findByIdentifier(key, 'OPD-123', siteCode: 'OTY'), [b]);
+      expect(await repo.findByIdentifier(key, 'OPD-12'), isEmpty);
+      expect(await repo.findByIdentifier(key, '123'), isEmpty);
+    });
   });
 }

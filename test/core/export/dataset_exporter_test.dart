@@ -66,6 +66,7 @@ Map<String, String> _answers({required String audio}) => {
   'fever': 'no',
   'other_symptoms': 'not_answered',
   'xray_available': 'yes',
+  'tests_planned': 'cbnaat;afb_smear',
 };
 
 void main() {
@@ -181,6 +182,14 @@ void main() {
       summaryKey: 'final_classification',
       stamp: _stamp,
     );
+    await labs.addTestLater(studyId: a.studyId!, testCode: 'culture', formVersion: _labForm.version, stamp: _stamp);
+    final mistake = await labs.addTestLater(
+      studyId: a.studyId!,
+      testCode: 'truenat',
+      formVersion: _labForm.version,
+      stamp: _stamp,
+    );
+    await labs.setAsideAddedTest(mistake.id, _stamp.copyWithReason('entered_by_mistake'));
 
     final b = await finished(audio: 'no');
     await recording(b, 'cb1', AttemptType.solicited);
@@ -200,7 +209,7 @@ void main() {
     expect(result.audioWithheld, 1);
 
     final archive = unzip(result);
-    final report = checkExport(archive, visitForm: _visitForm);
+    final report = checkExport(archive, visitForm: _visitForm, labForm: _labForm);
     expect(report.errors, isEmpty);
 
     final names = [for (final f in archive.files) f.name];
@@ -258,6 +267,10 @@ void main() {
     expect(ra['xray_files_included'], '1');
     expect(ra['xray_may_contain_identifiers'], 'yes');
     expect(ra['lab_tests_count'], '1');
+    expect(ra['tests_planned'], 'cbnaat;afb_smear');
+    expect(ra['tests_added_later'], 'culture', reason: 'a test added by mistake is left out');
+    expect(ra['tests_waiting'], 'afb_smear;culture', reason: 'CBNAAT has its report');
+    expect(ra['contact_phone'], isNull, reason: 'identifier questions are never columns');
     expect(ra['lab_status'], 'classified');
     expect(ra['final_classification'], 'confirmed_ptb');
     expect(ra['xray_read'], 'not_read');
@@ -276,7 +289,10 @@ void main() {
     final lab = row(labRows, ida);
     expect(lab['lab_result'], 'mtb_detected');
     expect(lab['lab_culture_result'], 'not_applicable');
-    expect(lab['lab_notes'], 'not_answered');
+    expect(lab['lab_notes'], 'not_asked', reason: 'lab notes were removed in lab form 1.2.0');
+
+    final labsJson = jsonDecode(text(archive, 'participants/$ida/labs.json')) as Map<String, Object?>;
+    expect(labsJson['tests_waiting'], ['afb_smear', 'culture']);
 
     final visitJson = jsonDecode(text(archive, 'participants/$ida/visit.json')) as Map<String, Object?>;
     expect((visitJson['recordings'] as List), hasLength(2));
@@ -318,7 +334,7 @@ void main() {
     final result = await exporter().export(test: false, includeXray: false, context: _realContext);
     expect(result.folderName, 'export_HUB_2026-11-17');
     final archive = unzip(result);
-    expect(checkExport(archive, visitForm: _visitForm).errors, isEmpty);
+    expect(checkExport(archive, visitForm: _visitForm, labForm: _labForm).errors, isEmpty);
     final manifest = parseCsv(text(archive, 'manifest.csv'));
     expect(manifest.skip(1).map((r) => r[0]), [real.studyId]);
     expect(row(manifest, real.studyId!)['xray_files_included'], '0');
@@ -369,6 +385,22 @@ void main() {
     expect(errors, contains('checksum does not match: manifest.csv'));
     expect(errors, contains('listed in checksums but missing'));
     expect(errors, contains('manifest has 2 participants, export_info says 1'));
+  });
+
+  test('the check finds a code that is not in the form', () async {
+    await finished();
+    final good = unzip(await exporter().export(test: true, includeXray: true, context: testAppContext));
+    final changed = Archive();
+    for (final f in good.files) {
+      var bytes = f.readBytes()!;
+      if (f.name.endsWith('manifest.csv')) {
+        bytes = utf8.encode(utf8.decode(bytes).replaceFirst('cbnaat;afb_smear', 'cbnaat;sputum_smear'));
+      }
+      changed.add(ArchiveFile.bytes(f.name, bytes));
+    }
+    expect(checkExport(good, visitForm: _visitForm, labForm: _labForm).errors, isEmpty);
+    final errors = checkExport(changed, visitForm: _visitForm, labForm: _labForm).errors.join('\n');
+    expect(errors, contains('manifest.csv tests_planned: "sputum_smear" is not an allowed code'));
   });
 
   test('deleting test data removes test export files; study-data exports are kept', () async {

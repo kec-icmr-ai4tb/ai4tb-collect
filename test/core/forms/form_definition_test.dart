@@ -33,9 +33,12 @@ void main() {
 
     setUpAll(() => form = FormDefinition.parse(File(visitFormAsset).readAsStringSync()));
 
-    test('parses, with 11 steps and a version', () {
-      expect(form.steps, hasLength(11));
-      expect(form.steps.map((s) => s.kind).skip(7), [StepKind.cough, StepKind.xray, StepKind.review, StepKind.finish]);
+    test('parses, with 12 steps and a version', () {
+      expect(form.steps, hasLength(12));
+      expect(
+        form.steps.map((s) => s.kind).skip(7),
+        [StepKind.cough, StepKind.xray, StepKind.questions, StepKind.review, StepKind.finish],
+      );
       expect(form.steps[7].cough!.maxAttempts, 3);
       expect(form.version, isNotEmpty);
       expect(form.registrationStep, 2);
@@ -154,6 +157,56 @@ void main() {
 
     test('rejects an unknown step kind', () {
       expect(() => _parse(steps([step('x', 'video', {'questions': [_q('a', 'yes_no')]})])), throwsFormatException);
+    });
+
+    test('multi-choice: one exclusive choice, "includes" only on multi-choice, site defaults must be real codes', () {
+      Map<String, Object?> choice(String v, [Map<String, Object?> extra = const {}]) => {
+        'value': v,
+        'label': {'en': v, 'ta': v},
+        ...extra,
+      };
+      final multi = _q('tests', 'multi_choice', {
+        'choices': [choice('a'), choice('b'), choice('none', {'exclusive': true})],
+        'siteDefaults': {'HUB': ['a'], 'OTY': 'all'},
+      });
+      final form = _parse(_form([multi, _q('x', 'yes_no', {'showIf': {'field': 'tests', 'includes': 'a'}})]));
+      expect(form.questions['tests']!.siteDefaults, {'HUB': ['a'], 'OTY': ['a', 'b']});
+
+      final twoExclusive = _q('tests', 'multi_choice', {
+        'choices': [choice('a', {'exclusive': true}), choice('none', {'exclusive': true})],
+      });
+      expect(() => _parse(_form([twoExclusive])), throwsFormatException);
+      final badDefault = {...multi, 'siteDefaults': {'HUB': ['zzz']}};
+      expect(() => _parse(_form([badDefault])), throwsFormatException);
+      final single = _q('one', 'single_choice', {'choices': [choice('a')]});
+      final includesSingle = _q('x', 'yes_no', {'showIf': {'field': 'one', 'includes': 'a'}});
+      expect(() => _parse(_form([single, includesSingle])), throwsFormatException);
+    });
+
+    test('a "more" question must be optional; versions and defaults are checked', () {
+      expect(() => _parse(_form([_q('a', 'yes_no', {'more': true, 'required': true})])), throwsFormatException);
+      expect(_parse(_form([_q('a', 'yes_no', {'more': true})])).questions['a']!.more, isTrue);
+      expect(() => _parse(_form([_q('a', 'yes_no', {'addedIn': 'soon'})])), throwsFormatException);
+      expect(() => _parse(_form([_q('d', 'date', {'minDate': '2020-01-01', 'default': 'yesterday'})])), throwsFormatException);
+      expect(() => _parse(_form([_q('a', 'yes_no', {'confirmTwice': true})])), throwsFormatException);
+    });
+
+    test('grouped choices need a defined group', () {
+      final grouped = _q('r', 'single_choice', {
+        'groups': {
+          'positive': {'label': {'en': 'Positive', 'ta': 'P'}, 'prompt': {'en': 'Type', 'ta': 'T'}},
+        },
+        'choices': [
+          {'value': 'pos_a', 'group': 'positive', 'label': {'en': 'A', 'ta': 'A'}},
+          {'value': 'neg', 'label': {'en': 'N', 'ta': 'N'}},
+        ],
+      });
+      expect(_parse(_form([grouped])).questions['r']!.groups.keys, ['positive']);
+      final unknown = {
+        ...grouped,
+        'groups': <String, Object?>{},
+      };
+      expect(() => _parse(_form([unknown])), throwsFormatException);
     });
 
     test('rejects an identifier before the registration step', () {

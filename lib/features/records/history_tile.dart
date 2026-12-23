@@ -19,6 +19,11 @@ String historyText(AppLocalizations l10n, String lang, FormDefinition visitForm,
   String value(String? v) => (q == null ? v : displayAnswer(l10n, lang, q, v)) ?? l10n.historyEmptyValue;
   final file = a.target ?? '';
   final number = a.note ?? '';
+  String testName() {
+    final choice = visitForm.questionWithRole(QuestionRoles.testsPlanned)?.choice(a.target);
+    return choice?.label?.of(lang) ?? file;
+  }
+
   return switch (a.action) {
     AuditActions.answerAmended => l10n.historyAnswer(label, value(a.oldValue), value(a.newValue)),
     AuditActions.identifierAmended => l10n.historyIdentifier(label),
@@ -35,7 +40,11 @@ String historyText(AppLocalizations l10n, String lang, FormDefinition visitForm,
     AuditActions.labAdded => l10n.historyLabAdded(number, value(a.newValue)),
     AuditActions.labAmended => l10n.historyLabAnswer(number, label, value(a.oldValue), value(a.newValue)),
     AuditActions.labSetAside => l10n.historyLabSetAside(number),
-    AuditActions.classificationAdded => l10n.historyClassificationAdded(value(a.newValue)),
+    AuditActions.classificationAdded when q?.role == QuestionRoles.finalClassification || q == null =>
+      l10n.historyClassificationAdded(value(a.newValue)),
+    AuditActions.classificationAdded => l10n.historyEntered(label, value(a.newValue)),
+    AuditActions.labTestAddedLater => l10n.historyTestAddedLater(testName()),
+    AuditActions.labTestAddedSetAside => l10n.historyTestAddedSetAside(testName()),
     AuditActions.classificationAmended => l10n.historyAnswer(label, value(a.oldValue), value(a.newValue)),
     _ => peopleAndSettingsText(l10n, a),
   };

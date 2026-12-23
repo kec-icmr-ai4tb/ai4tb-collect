@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../auth/pin_hasher.dart';
 import '../auth/recovery_code.dart';
 import '../auth/roles.dart';
+import '../forms/form_definition.dart';
 import 'app_database.dart';
 import 'audit_repository.dart';
 import 'settings_store.dart';
@@ -54,6 +55,7 @@ class SetupAnswers {
     required this.adminName,
     required this.adminPin,
     required this.recoveryCode,
+    this.siteTests,
   });
 
   final String language;
@@ -64,6 +66,9 @@ class SetupAnswers {
   final String adminName;
   final String adminPin;
   final String recoveryCode;
+
+  /// The tests done at [siteCode], when chosen in the wizard (null keeps the form's defaults).
+  final List<String>? siteTests;
 }
 
 /// Staff, PINs, the recovery code and the first-time setup. Every change is logged.
@@ -120,6 +125,9 @@ class WorkerRepository {
       await settings.set(SettingKeys.studyIdLast, '${a.lastSerial}');
       await settings.set(SettingKeys.testMode, 'true');
       await settings.set(SettingKeys.deviceRegistered, 'true');
+      if (a.siteTests case final tests?) {
+        await settings.set(SettingKeys.siteTests(a.siteCode), tests.join(AnswerCodes.listSeparator));
+      }
       await _storeRecovery(recovery);
       const id = 'W-01';
       final admin = await _db.into(_db.workers).insertReturning(

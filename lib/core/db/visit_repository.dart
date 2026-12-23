@@ -2,8 +2,11 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../context/app_context.dart';
+import '../identity/hospital_id.dart';
 import 'app_database.dart';
 import 'settings_store.dart';
+
+export '../identity/hospital_id.dart' show AlreadyRegistered;
 
 abstract final class VisitStatus {
   static const inProgress = 'in_progress';
@@ -11,6 +14,11 @@ abstract final class VisitStatus {
 
   /// Finished and locked.
   static const completed = 'completed';
+}
+
+/// Why a visit was ended early, before `=`: the rest says more (e.g. `already_registered=HUB-0007`).
+abstract final class VisitEndReasons {
+  static const alreadyRegistered = 'already_registered';
 }
 
 const testIdPrefix = 'TEST-';
@@ -68,6 +76,13 @@ class VisitRepository {
 
   Future<VisitRow?> visit(String id) =>
       (_db.select(_db.visits)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  /// The visits of a participant, newest first.
+  Future<List<VisitRow>> visitsOf(String studyId) =>
+      (_db.select(_db.visits)
+            ..where((t) => t.studyId.equals(studyId))
+            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+          .get();
 
   Future<Map<String, String?>> answers(String visitId) async {
     final rows = await (_db.select(_db.answers)..where((t) => t.visitId.equals(visitId))).get();
@@ -175,6 +190,51 @@ class VisitRepository {
     return studyId;
   });
 
+
+  /// Registration, in one transaction: checks that [uniqueKey]'s value is not already used by another
+  /// participant of the same site (test and real data apart), gives the visit its study ID if it has
+  /// none, and saves [identifiers] (null removes one). Throws [AlreadyRegistered]; nothing is saved then.
+  Future<String> register(
+    String visitId, {
+    required Map<String, String?> identifiers,
+    String? uniqueKey,
+    String? cohort,
+  }) => _db.transaction(() async {
+    final visit = await (_db.select(_db.visits)..where((t) => t.id.equals(visitId))).getSingle();
+    final unique = uniqueKey == null ? null : identifiers[uniqueKey];
+    if (uniqueKey != null && unique != null) {
+      final site = visit.studyId == null ? visit.siteCode : (await participant(visit.studyId!))?.siteCode ?? visit.siteCode;
+      final used = await findByIdentifier(uniqueKey, unique, siteCode: site, isTest: visit.isTest);
+      final other = used.where((id) => id != visit.studyId).firstOrNull;
+      if (other != null) throw AlreadyRegistered(other);
+    }
+    final studyId = await assignStudyId(visitId, cohort: cohort);
+    for (final e in identifiers.entries) {
+      await saveIdentifier(visitId: visitId, studyId: studyId, key: e.key, value: e.value);
+    }
+    return studyId;
+  });
+
+  /// Study IDs whose identifier [key] is [value]. Only the whole value matches; spaces at the ends
+  /// and capitals are ignored on both sides.
+  Future<List<String>> findByIdentifier(String key, String value, {String? siteCode, bool? isTest}) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT i.study_id FROM identifiers i JOIN participants p ON p.study_id = i.study_id '
+          'WHERE i.key = ? AND upper(trim(i.value)) = ?'
+          '${siteCode == null ? '' : ' AND p.site_code = ?'}${isTest == null ? '' : ' AND p.is_test = ?'} '
+          'ORDER BY p.created_at, i.study_id',
+          variables: [
+            Variable.withString(key),
+            Variable.withString(normalizeHospitalId(value)),
+            if (siteCode != null) Variable.withString(siteCode),
+            if (isTest != null) Variable.withBool(isTest),
+          ],
+          readsFrom: {_db.identifiers, _db.participants},
+        )
+        .get();
+    return [for (final r in rows) r.read<String>('study_id')];
+  }
   Future<void> updateCohort(String studyId, String? cohort) =>
       (_db.update(_db.participants)..where((t) => t.studyId.equals(studyId))).write(
         ParticipantsCompanion(cohort: Value(cohort)),

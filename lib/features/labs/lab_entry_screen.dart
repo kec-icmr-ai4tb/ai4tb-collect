@@ -12,26 +12,35 @@ import '../../core/forms/form_definition.dart';
 import '../../core/forms/form_logic.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
+import '../../core/labs/lab_cards.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/app_icons.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/message_banner.dart';
 import '../records/record_parts.dart';
 import '../visit/widgets/question_tile.dart';
 import '../visit/widgets/review_view.dart';
 import '../visit/widgets/visit_parts.dart';
+import 'lab_readback_screen.dart';
+import 'lab_widgets.dart';
 import 'labs_providers.dart';
 
-enum LabEntryKind { test, classification }
+/// A lab test from its card, the radiologist's X-ray reading, or the final classification.
+enum LabEntryKind { test, xray, classification }
 
-/// Enters a new lab test or the final classification, or changes a saved one (with a reason).
+/// Enters a result copied from the written report, or changes a saved one (with a reason).
+/// Every save goes through the full-screen read-back first.
 class LabEntryScreen extends ConsumerWidget {
-  const LabEntryScreen({super.key, required this.studyId, required this.kind, this.testId, this.reason});
+  const LabEntryScreen({super.key, required this.studyId, required this.kind, this.testId, this.testType, this.reason});
 
   final String studyId;
   final LabEntryKind kind;
 
-  /// The lab test being changed; null for a new one.
+  /// The lab entry being changed; null for a new one.
   final String? testId;
+
+  /// A new lab entry: the test's code, from its card.
+  final String? testType;
 
   /// Why a saved entry is being changed. Needed for changes, not for a first entry.
   final String? reason;
@@ -40,8 +49,10 @@ class LabEntryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final form = ref.watch(labFormProvider).value;
+    final cards = ref.watch(labCardsProvider).value;
     final tests = ref.watch(labTestsProvider(studyId));
     final classification = ref.watch(classificationProvider(studyId));
+    final followUps = ref.watch(followUpsProvider).value;
 
     Widget message(String text) => AppScaffold(
       title: Text(studyId),
@@ -51,44 +62,68 @@ class LabEntryScreen extends ConsumerWidget {
       ),
     );
 
-    if (form == null || !tests.hasValue || !classification.hasValue) {
+    if (form == null || cards == null || !tests.hasValue || !classification.hasValue || followUps == null) {
       return AppScaffold(title: Text(studyId), body: const Center(child: CircularProgressIndicator()));
     }
+    final classified = classification.value == null ? const <String, String?>{} : decodeAnswers(classification.value!.answers);
 
-    final List<int> steps;
-    final Map<String, String?>? saved;
+    final int step;
+    Map<String, String?>? saved;
+    var initial = <String, String?>{};
     switch (kind) {
       case LabEntryKind.test:
-        final step = form.stepWithRole(StepRoles.labTest);
-        if (step == null) return message(l10n.labNotFound);
-        steps = [step];
-        if (testId == null) {
-          saved = null;
-        } else {
-          final row = tests.value!.where((t) => t.id == testId).firstOrNull;
+        final index = form.stepWithRole(StepRoles.labTest);
+        final typeKey = form.questionWithRole(QuestionRoles.labTestType)?.key;
+        if (index == null || typeKey == null) return message(l10n.labNotFound);
+        step = index;
+        if (testId case final id?) {
+          final row = tests.value!.where((t) => t.id == id).firstOrNull;
           if (row == null || row.status != LabStatus.kept) return message(l10n.labNotFound);
           saved = decodeAnswers(row.answers);
+        } else {
+          final type = form.questions[typeKey]!.choice(testType);
+          if (type == null || type.isRetired) return message(l10n.labNotFound);
+          initial = {typeKey: type.value};
         }
+      case LabEntryKind.xray:
+        final index = cards.xrayStep == null ? -1 : form.steps.indexOf(cards.xrayStep!);
+        if (index < 0) return message(l10n.labNotFound);
+        step = index;
+        saved = _savedOf(form.steps[step], classified);
       case LabEntryKind.classification:
-        steps = [
-          for (var i = 0; i < form.steps.length; i++)
-            if (form.steps[i].role != StepRoles.labTest) i,
-        ];
-        final row = classification.value;
-        saved = row == null ? null : decodeAnswers(row.answers);
+        final index = form.steps.indexWhere(
+          (s) => s.questions.any((q) => q.role == QuestionRoles.finalClassification),
+        );
+        if (index < 0) return message(l10n.labNotFound);
+        step = index;
+        saved = _savedOf(form.steps[step], classified);
     }
     if (saved != null && reason == null) return message(l10n.amendNoReason);
 
+    final item = followUps.where((f) => f.participant.studyId == studyId).firstOrNull;
     return _LabEntryView(
-      key: ValueKey('$kind$testId'),
+      key: ValueKey('$kind$testId$testType'),
       studyId: studyId,
       kind: kind,
       form: form,
-      steps: steps,
+      cards: cards,
+      step: step,
       saved: saved,
+      initial: initial,
       testId: testId,
       reason: reason,
+      followUp: item,
+      classified: classified,
     );
+  }
+
+  /// This step's saved answers, or null when the step has not been entered yet.
+  static Map<String, String?>? _savedOf(FormStep step, Map<String, String?> values) {
+    final mine = {
+      for (final q in step.questions)
+        if (values[q.key] != null) q.key: values[q.key],
+    };
+    return mine.isEmpty ? null : mine;
   }
 }
 
@@ -98,58 +133,92 @@ class _LabEntryView extends ConsumerStatefulWidget {
     required this.studyId,
     required this.kind,
     required this.form,
-    required this.steps,
+    required this.cards,
+    required this.step,
     required this.saved,
+    required this.initial,
     required this.testId,
     required this.reason,
+    required this.followUp,
+    required this.classified,
   });
 
   final String studyId;
   final LabEntryKind kind;
   final FormDefinition form;
-  final List<int> steps;
+  final LabCards cards;
+  final int step;
 
   /// The answers as saved; null for a first entry.
   final Map<String, String?>? saved;
+  final Map<String, String?> initial;
   final String? testId;
   final String? reason;
+  final FollowUpSummary? followUp;
+
+  /// The X-ray reading and final classification as saved.
+  final Map<String, String?> classified;
 
   @override
   ConsumerState<_LabEntryView> createState() => _LabEntryViewState();
 }
 
 class _LabEntryViewState extends ConsumerState<_LabEntryView> {
-  late final Map<String, String?> _draft = {...?widget.saved};
   late final FormLogic _logic = FormLogic(widget.form);
+  late final Map<String, String?> _draft = {
+    ...widget.initial,
+    if (widget.saved == null)
+      for (final q in _questions) q.key: ?_logic.initialValue(q),
+    ...?widget.saved,
+  };
+
+  /// The draft as the screen opened (with the defaults), to know whether anything was changed.
+  late final Map<String, String?> _start;
   final Set<String> _invalid = {};
   bool _saving = false;
   String? _error;
 
   bool get _isNew => widget.saved == null;
+  FormStep get _step => widget.form.steps[widget.step];
+  List<Question> get _questions => _step.questions;
+  String? get _typeKey => widget.form.questionWithRole(QuestionRoles.labTestType)?.key;
 
-  Iterable<Question> get _questions => [for (final i in widget.steps) ...widget.form.steps[i].questions];
+  StepStatus get _status => _logic.stepStatus(widget.step, _draft, invalid: _invalid);
 
-  List<StepStatus> get _statuses => [for (final i in widget.steps) _logic.stepStatus(i, _draft, invalid: _invalid)];
+  /// The result question shown now (e.g. the culture result for a culture).
+  Question? get _resultQuestion {
+    final visible = _logic.visibility(_draft);
+    return _questions.where((q) => q.role == QuestionRoles.result && visible[q.key] == true).firstOrNull;
+  }
 
-  /// What will be saved: shown questions only, empty optional ones as "not answered".
+  Choice? get _notDoneChoice => _resultQuestion?.choices.where((c) => c.notDone && !c.isRetired).firstOrNull;
+
+  /// What will be saved: the shown answers, plus any saved answer to a question no longer asked
+  /// (kept as it was). Empty optional answers are stored as "not answered".
   Map<String, String?> get _finalValues {
     final visible = _logic.visibility(_draft);
+    final saved = widget.saved ?? const <String, String?>{};
     return {
       for (final q in _questions)
         if (visible[q.key] == true)
-          q.key: _draft[q.key] ?? (q.required || q.type == QuestionType.computed ? null : AnswerCodes.notAnswered),
+          q.key: _draft[q.key] ?? (q.required || q.type == QuestionType.computed ? null : AnswerCodes.notAnswered)
+        else if (q.isRetired && saved[q.key] != null)
+          q.key: saved[q.key],
     };
   }
 
-  List<({String key, String? before, String? after})> _changes() {
+  List<AnswerChangeLine> _changes() {
     final before = widget.saved ?? const <String, String?>{};
-    final after = _finalValues;
-    return [
-      for (final c in diffAnswers(before, after)) (key: c.key, before: c.oldValue, after: c.newValue),
-    ];
+    return [for (final c in diffAnswers(before, _finalValues)) (key: c.key, before: c.oldValue, after: c.newValue)];
   }
 
-  bool get _dirty => _isNew ? _draft.values.any((v) => v != null) : _changes().isNotEmpty;
+  bool get _dirty => _isNew ? _draft.entries.any((e) => _start[e.key] != e.value) : _changes().isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    _start = {..._draft};
+  }
 
   void _answer(Question q, String? value, {bool invalid = false}) {
     setState(() {
@@ -168,11 +237,65 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
     if (mounted) context.pop(false);
   }
 
+  LabOverview _overviewAfter(Map<String, String?> values) {
+    final f = widget.followUp;
+    final classification = widget.kind == LabEntryKind.test ? widget.classified : {...widget.classified, ...values};
+    return widget.cards.build(
+      planned: f?.planned,
+      added: f?.added ?? const [],
+      tests: f?.tests ?? const [],
+      classification: classification,
+    );
+  }
+
   Future<void> _save() async {
-    final canSave = _statuses.every((s) => s.canProceed);
-    if (!canSave || (!_isNew && _changes().isEmpty)) return;
+    if (!_status.canProceed || (!_isNew && _changes().isEmpty)) return;
     FocusScope.of(context).unfocus();
-    if (await _confirm() != true || !mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
+    final form = widget.form;
+    final values = _finalValues;
+    final hospitalId = await ref.read(hospitalIdProvider(widget.studyId).future);
+    if (!mounted) return;
+
+    final visible = _logic.visibility(values);
+    String words(Question q, String? v) => displayAnswer(l10n, lang, q, v, values) ?? l10n.historyEmptyValue;
+    final lines = <ReadbackLine>[
+      for (final q in _questions)
+        if (visible[q.key] == true && q.key != _typeKey && values[q.key] != null)
+          (
+            label: q.label.of(lang),
+            value: words(q, values[q.key]),
+            code: resultKeys.contains(q.key) ? values[q.key] : null,
+          ),
+    ];
+    final warnings = widget.kind == LabEntryKind.classification
+        ? [for (final w in _overviewAfter(values).warnings) labWarningText(l10n, lang, w)]
+        : const <String>[];
+    final ok = await LabReadbackScreen.show(
+      context,
+      LabReadbackScreen(
+        title: _title(l10n, lang),
+        icon: _icon,
+        studyId: widget.studyId,
+        hospitalId: hospitalId,
+        lines: lines,
+        changes: _isNew
+            ? const []
+            : [
+                for (final c in _changes())
+                  l10n.historyAnswer(
+                    form.questions[c.key]!.label.of(lang),
+                    words(form.questions[c.key]!, c.before),
+                    words(form.questions[c.key]!, c.after),
+                  ),
+              ],
+        reasonLine: widget.reason == null ? null : l10n.amendReasonLine(changeReasonText(l10n, widget.reason!)),
+        warnings: warnings,
+      ),
+    );
+    if (!ok || !mounted) return;
+
     setState(() {
       _saving = true;
       _error = null;
@@ -180,8 +303,6 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
     try {
       final stamp = AuditStamp.of(await ref.read(appContextProvider.future), widget.reason ?? EntryReasons.firstEntry);
       final repo = ref.read(labRepositoryProvider);
-      final form = widget.form;
-      final values = _finalValues;
       switch (widget.kind) {
         case LabEntryKind.test:
           if (widget.testId case final id?) {
@@ -192,17 +313,19 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
               formId: form.formId,
               formVersion: form.version,
               values: values,
-              summaryKey: form.questionWithRole(QuestionRoles.labTestType)?.key ?? '',
+              summaryKey: _typeKey ?? '',
               stamp: stamp,
             );
           }
-        case LabEntryKind.classification:
+        case LabEntryKind.xray || LabEntryKind.classification:
           await repo.saveClassification(
             studyId: widget.studyId,
             formId: form.formId,
             formVersion: form.version,
-            values: values,
-            summaryKey: form.questionWithRole(QuestionRoles.finalClassification)?.key ?? '',
+            values: {
+              for (final q in _questions) q.key: values[q.key],
+            },
+            summaryKey: (_resultQuestion ?? _questions.first).key,
             stamp: stamp,
           );
       }
@@ -214,48 +337,19 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
     }
   }
 
-  Future<bool?> _confirm() {
-    final l10n = AppLocalizations.of(context);
-    final lang = Localizations.localeOf(context).languageCode;
-    final form = widget.form;
-    final unusual = [for (final s in _statuses) ...s.unusual];
-    String value(String key, String? v) => displayAnswer(l10n, lang, form.questions[key]!, v) ?? l10n.historyEmptyValue;
+  String _title(AppLocalizations l10n, String lang) {
+    if (widget.kind == LabEntryKind.classification) return l10n.labClassificationTitle;
+    if (widget.kind == LabEntryKind.xray) return _step.title.of(lang);
+    final code = widget.cards.cardCodeOf(_draft);
+    final choice = code == null ? null : widget.cards.testChoice(code);
+    return choice == null ? l10n.labNewTest : choiceLabel(l10n, choice, lang);
+  }
 
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(_isNew ? l10n.labSaveNewTitle : l10n.amendConfirmTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!_isNew)
-                for (final c in _changes())
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      l10n.historyAnswer(form.questions[c.key]!.label.of(lang), value(c.key, c.before), value(c.key, c.after)),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-              for (final q in unusual)
-                Text(
-                  '${q.label.of(lang)}: ${l10n.unusualValue}',
-                  style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w600),
-                ),
-              const SizedBox(height: 8),
-              Text(_isNew ? l10n.labSaveNewBody : l10n.amendConfirmBody),
-              if (widget.reason case final reason?) Text(l10n.amendReasonLine(changeReasonText(l10n, reason))),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.labSave)),
-        ],
-      ),
-    );
+  IconData get _icon {
+    if (widget.kind == LabEntryKind.classification) return AppIcons.named(_step.icon ?? 'verified');
+    if (widget.kind == LabEntryKind.xray) return AppIcons.named(_step.icon ?? 'step_xray');
+    final code = widget.cards.cardCodeOf(_draft);
+    return AppIcons.named((code == null ? null : widget.cards.testChoice(code))?.icon ?? 'labs');
   }
 
   @override
@@ -263,24 +357,16 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final form = widget.form;
     final visible = _logic.visibility(_draft);
-    final statuses = _statuses;
-    final missing = [for (final s in statuses) ...s.missing];
-    final invalid = [for (final s in statuses) ...s.invalid];
-    final canSave = statuses.every((s) => s.canProceed);
+    final status = _status;
     final changed = _isNew || _changes().isNotEmpty;
+    final notDone = _notDoneChoice;
+    final result = _resultQuestion;
 
     String names(List<Question> qs) => qs.map((q) => q.label.of(lang)).join(', ');
-    final message = invalid.isNotEmpty
-        ? l10n.pleaseCorrect(names(invalid))
-        : (missing.isNotEmpty ? l10n.stillToAnswer(names(missing)) : null);
-
-    final heading = switch (widget.kind) {
-      LabEntryKind.test when _isNew => l10n.labNewTest,
-      LabEntryKind.test => l10n.labChangeTest,
-      LabEntryKind.classification => l10n.labClassificationTitle,
-    };
+    final message = status.invalid.isNotEmpty
+        ? l10n.pleaseCorrect(names(status.invalid))
+        : (status.missing.isNotEmpty ? l10n.stillToAnswer(names(status.missing)) : null);
 
     return PopScope(
       canPop: false,
@@ -293,17 +379,27 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
           children: [
             Container(
               width: double.infinity,
-              color: widget.reason == null ? const Color(0xFFF1F4F8) : const Color(0xFFFFF4E0),
+              color: widget.reason == null ? AppColors.labsSoft : const Color(0xFFFFF4E0),
               padding: const EdgeInsets.fromLTRB(AppSizes.gutter, 10, AppSizes.gutter, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(heading, style: theme.textTheme.titleLarge),
-                  if (widget.reason case final reason?)
-                    Text(
-                      l10n.amendReasonLine(changeReasonText(l10n, reason)),
-                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.warning),
+                  Icon(_icon, color: AppColors.labs, size: 32),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_title(l10n, lang), style: theme.textTheme.titleLarge),
+                        if (widget.kind != LabEntryKind.classification)
+                          Text(l10n.labCopyFromReport, style: theme.textTheme.bodySmall),
+                        if (widget.reason case final reason?)
+                          Text(
+                            l10n.amendReasonLine(changeReasonText(l10n, reason)),
+                            style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.warning),
+                          ),
+                      ],
                     ),
+                  ),
                 ],
               ),
             ),
@@ -318,25 +414,35 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
                       actionLabel: l10n.dismiss,
                       onTap: () => setState(() => _error = null),
                     ),
-                  for (final i in widget.steps) ...[
-                    if (widget.steps.length > 1) ...[
-                      Text(form.steps[i].title.of(lang), style: theme.textTheme.titleLarge),
-                      const SizedBox(height: 12),
-                    ],
-                    for (final q in form.steps[i].questions)
-                      if (visible[q.key] == true)
-                        Padding(
-                          key: ValueKey(q.key),
-                          padding: const EdgeInsets.only(bottom: 28),
-                          child: QuestionTile(
-                            question: q,
-                            value: _draft[q.key],
-                            logic: _logic,
-                            invalid: _invalid.contains(q.key),
-                            onAnswer: _answer,
-                          ),
+                  for (final q in _questions)
+                    if (visible[q.key] == true && q.key != _typeKey)
+                      Padding(
+                        key: ValueKey(q.key),
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: QuestionTile(
+                          question: q,
+                          value: _draft[q.key],
+                          values: _draft,
+                          logic: _logic,
+                          invalid: _invalid.contains(q.key),
+                          onAnswer: _answer,
                         ),
-                  ],
+                      ),
+                  if (notDone != null && result != null)
+                    OutlinedButton.icon(
+                      key: const ValueKey('lab_not_done'),
+                      onPressed: () => _answer(result, notDone.value),
+                      icon: Icon(
+                        _draft[result.key] == notDone.value ? Icons.check_circle_rounded : AppIcons.named('not_done'),
+                      ),
+                      label: Text(choiceLabel(l10n, notDone, lang, _draft)),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(64),
+                        foregroundColor: _draft[result.key] == notDone.value ? Colors.white : AppColors.inkSoft,
+                        backgroundColor: _draft[result.key] == notDone.value ? AppColors.inkSoft : null,
+                        side: const BorderSide(color: AppColors.inkSoft, width: 2),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -372,9 +478,10 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
                       Expanded(
                         child: changed
                             ? FilledButton.icon(
-                                onPressed: _saving || !canSave ? null : _save,
-                                icon: const Icon(Icons.save),
-                                label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.labSave)),
+                                key: const ValueKey('lab_check_save'),
+                                onPressed: _saving || !status.canProceed ? null : _save,
+                                icon: const Icon(Icons.fact_check_rounded),
+                                label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.labCheckAndSave)),
                               )
                             : FilledButton.icon(
                                 onPressed: () => context.pop(false),
@@ -393,3 +500,5 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
     );
   }
 }
+
+typedef AnswerChangeLine = ({String key, String? before, String? after});

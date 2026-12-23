@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/db/db_providers.dart';
+import '../../core/db/visit_repository.dart';
 import '../../core/forms/form_definition.dart';
+import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
@@ -76,7 +79,40 @@ class _VisitViewState extends ConsumerState<_VisitView> {
     }
     if (!mounted) return;
     FocusScope.of(context).unfocus();
-    if (await _controller.next()) _scrollToTop();
+    switch (await _controller.next()) {
+      case NextMoved():
+        _scrollToTop();
+      case NextAlreadyRegistered(:final studyId):
+        await _alreadyRegistered(studyId);
+      case NextBlocked():
+    }
+  }
+
+  /// The hospital ID is already used at this site: open that record (this visit is ended
+  /// and kept, without a study ID) or go back and check the number.
+  Future<void> _alreadyRegistered(String studyId) async {
+    final l10n = AppLocalizations.of(context);
+    final open = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.person_search_rounded, size: 40, color: AppColors.warning),
+        title: Text(l10n.alreadyRegisteredTitle),
+        content: Text(l10n.alreadyRegisteredBody(studyId), style: Theme.of(context).textTheme.titleMedium),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.alreadyRegisteredCheck)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.alreadyRegisteredOpen(studyId))),
+        ],
+      ),
+    );
+    if (open != true) return;
+    await _controller.endAsAlreadyRegistered(studyId);
+    final visits = await ref.read(visitRepositoryProvider).visitsOf(studyId);
+    if (!mounted) return;
+    final visit = visits.where((v) => v.status == VisitStatus.completed).firstOrNull ?? visits.firstOrNull;
+    context.go('/');
+    if (visit == null) return;
+    unawaited(context.push(visit.status == VisitStatus.completed ? '/records/${visit.id}' : '/visit/${visit.id}'));
   }
 
   Future<void> _back() async {
@@ -195,11 +231,11 @@ class _VisitViewState extends ConsumerState<_VisitView> {
     final step = s.currentStep;
     final visible = s.visibility;
     final busy = step.kind == StepKind.cough && ref.watch(coughStepProvider(widget.visitId).select((c) => c.busy));
+    final siteTests = ref.watch(siteTestsProvider(s.visit.siteCode)).value;
 
     // Every question is built; follow-up questions open and close under their parent.
-    final questions = [
-      for (final (i, q) in step.questions.indexed)
-        Reveal(
+    // Questions marked "more" go into the folded "More details" box at the bottom.
+    Widget tile(int i, Question q) => Reveal(
           key: ValueKey('reveal_${q.key}'),
           visible: visible[q.key] == true,
           child: Rise(
@@ -212,6 +248,9 @@ class _VisitViewState extends ConsumerState<_VisitView> {
                 child: QuestionTile(
                   question: q,
                   value: s.values[q.key],
+                  values: s.values,
+                  site: s.visit.siteCode,
+                  allowed: q.role == QuestionRoles.testsPlanned ? siteTests : null,
                   logic: s.logic,
                   invalid: s.invalid.contains(q.key),
                   onAnswer: _controller.answer,
@@ -220,7 +259,16 @@ class _VisitViewState extends ConsumerState<_VisitView> {
               ),
             ),
           ),
-        ),
+        );
+    final more = [
+      for (final (i, q) in step.questions.indexed)
+        if (q.more) tile(i, q),
+    ];
+    final questions = [
+      for (final (i, q) in step.questions.indexed)
+        if (!q.more) tile(i, q),
+      if (step.questions.any((q) => q.more && visible[q.key] == true))
+        MoreDetails(key: ValueKey('more-${s.step}'), children: more),
     ];
 
     final List<Widget> content = s.completed

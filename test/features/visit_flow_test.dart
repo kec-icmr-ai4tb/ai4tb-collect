@@ -97,18 +97,6 @@ Future<void> _waitQuiet(WidgetTester t, Finder finder) async {
   await t.pumpAndSettle();
 }
 
-Future<void> _pickToday(WidgetTester t, String key) async {
-  await t.tap(_in(key, find.text('Choose date')));
-  await t.pumpAndSettle();
-  await _tap(t, 'OK');
-}
-
-Future<void> _saveEntry(WidgetTester t) async {
-  await _tap(t, 'Save');
-  await t.tap(_inDialog('Save'));
-  await t.pumpAndSettle();
-}
-
 Finder _in(String questionKey, Finder matching) =>
     find.descendant(of: find.byKey(ValueKey(questionKey)), matching: matching);
 
@@ -159,12 +147,27 @@ Future<void> _start(WidgetTester t, AppDatabase db, {List<int> Function(double)?
   addTearDown(() => _close(t));
   await t.pumpWidget(_app(db, samples: samples));
   await t.pumpAndSettle();
-  await _tap(t, 'Start new participant');
+  await _newVisit(t);
 }
+
+/// Home: start a visit and confirm the hospital.
+Future<void> _newVisit(WidgetTester t) async {
+  await _tap(t, 'Start new participant');
+  expect(find.byKey(const ValueKey('visit_site_yes')), findsOneWidget, reason: 'every visit confirms the hospital');
+  await t.tap(find.byKey(const ValueKey('visit_site_yes')));
+  await t.pumpAndSettle();
+}
+
+Future<void> _typeTwice(WidgetTester t, String key, String text, {String? again}) async {
+  final boxes = _in(key, find.byType(TextField));
+  await t.enterText(boxes.at(0), text);
+  await t.enterText(boxes.at(1), again ?? text);
+  await t.pumpAndSettle();
+}
+
 
 Future<void> _eligibility(WidgetTester t) async {
   await _choose(t, 'cohort', 'A · Confirmed TB');
-  await _choose(t, 'recruitment_source', 'Outpatient department (OPD)');
   await _tap(t, 'Next');
 }
 
@@ -177,19 +180,14 @@ Future<void> _consent(WidgetTester t, {String audio = 'Yes'}) async {
   await _tap(t, 'Next');
 }
 
-Future<void> _registration(WidgetTester t) async {
-  await _type(t, 'hospital_reg_no', 'OPD-123');
-  await _type(t, 'contact_phone', '9876543210');
+Future<void> _registration(WidgetTester t, {String id = 'OPD-123'}) async {
+  await _typeTwice(t, 'hospital_reg_no', id);
   await _tap(t, 'Next');
 }
 
 Future<void> _demographics(WidgetTester t) async {
   await _type(t, 'age_years', '45');
   await _choose(t, 'sex', 'Male');
-  await _choose(t, 'occupation', 'Farming / agricultural work');
-  await _choose(t, 'residence', 'Rural (village)');
-  await _choose(t, 'education', 'Primary (up to 5th)');
-  await _choose(t, 'ses_category', 'Middle');
   await _tap(t, 'Next');
 }
 
@@ -198,7 +196,6 @@ Future<void> _vitals(WidgetTester t) async {
   await _type(t, 'weight_kg', '58');
   await _type(t, 'temperature_f', '98.6');
   await _type(t, 'heart_rate', '80');
-  await _type(t, 'respiratory_rate', '18');
   await _tap(t, 'Next');
 }
 
@@ -206,22 +203,18 @@ Future<void> _symptoms(WidgetTester t) async {
   await _choose(t, 'cough', 'Yes');
   await _type(t, 'cough_days', '21');
   await _choose(t, 'cough_productive', 'Yes');
-  for (final key in ['haemoptysis', 'night_sweats', 'chest_pain', 'breathlessness', 'appetite_loss']) {
-    await _choose(t, key, 'No');
-  }
+  await _choose(t, 'haemoptysis', 'No');
+  await _choose(t, 'night_sweats', 'No');
   await _choose(t, 'fever', "Don't know");
   await _choose(t, 'weight_loss', 'Yes');
-  await _choose(t, 'fatigue', 'Yes');
   await _tap(t, 'Next');
 }
 
 Future<void> _riskFactors(WidgetTester t) async {
-  await _choose(t, 'smoking', 'Never smoked');
-  await _choose(t, 'alcohol', 'Never');
+  await _choose(t, 'smoked_7d', 'No');
   await _choose(t, 'diabetes', 'No');
   await _choose(t, 'hiv_status', 'Negative');
   await _choose(t, 'prev_tb_treatment', 'No');
-  await _choose(t, 'tb_contact', 'No');
   await _choose(t, 'known_copd', 'No');
   await _choose(t, 'known_asthma', 'No');
   await _choose(t, 'on_tb_treatment', 'No');
@@ -266,6 +259,7 @@ Future<void> _finishVisit(WidgetTester t, AppDatabase db) async {
   await _tap(t, 'Next');
   await _choose(t, 'xray_available', 'No');
   await _tap(t, 'Next');
+  await _tests(t, ['Sputum CBNAAT (GeneXpert)']);
   await _tap(t, 'Finish visit');
   await t.tap(_inDialog('Finish visit'));
   await t.pumpAndSettle();
@@ -280,6 +274,14 @@ Future<void> _amendStep(WidgetTester t, String stepTitle, String reason) async {
   await t.tap(find.descendant(of: card, matching: find.text('Amend')));
   await t.pumpAndSettle();
   await _tap(t, reason);
+}
+
+/// The tests step: ticks [labels] (the hospital's tests are offered) and goes on to Review.
+Future<void> _tests(WidgetTester t, List<String> labels) async {
+  for (final label in labels) {
+    await _choose(t, 'tests_planned', label);
+  }
+  await _tap(t, 'Next');
 }
 
 Future<void> _scrollTo(WidgetTester t, String text) =>
@@ -305,18 +307,26 @@ void main() {
 
   testWidgets('steps 1 to 7 save every answer in the right place', (t) async {
     await _start(t, db);
-    expect(find.text('Step 1 of 11'), findsOneWidget);
+    expect(find.text('Step 1 of 12'), findsOneWidget);
     expect(find.text('TEST DATA · this phone is not registered yet'), findsOneWidget);
     expect(_nextEnabled(t), isFalse);
     expect(find.textContaining('Still to answer: Study group'), findsOneWidget);
 
     await _eligibility(t);
-    expect(find.text('Step 2 of 11'), findsOneWidget);
+    expect(find.text('Step 2 of 12'), findsOneWidget);
     await _consent(t);
 
-    expect(find.text('Step 3 of 11'), findsOneWidget);
-    expect(find.text('TEST-HUB-0001'), findsNWidgets(2));
-    await _registration(t);
+    expect(find.text('Step 3 of 12'), findsOneWidget);
+    expect(find.text('TEST-HUB-0001'), findsNothing, reason: 'the study ID is made once the hospital ID is in');
+    expect(find.byKey(const ValueKey('nikshay_id')), findsNothing);
+    expect(find.byKey(const ValueKey('contact_phone')), findsNothing);
+    await _typeTwice(t, 'hospital_reg_no', 'opd-123', again: 'opd-132');
+    expect(find.textContaining('The two entries are not the same'), findsOneWidget);
+    expect(_nextEnabled(t), isFalse);
+    await _registration(t, id: ' opd-123 ');
+
+    expect(find.text('Step 4 of 12'), findsOneWidget);
+    expect(find.text('TEST-HUB-0001'), findsWidgets);
     await _demographics(t);
 
     await _type(t, 'height_cm', '165');
@@ -324,16 +334,16 @@ void main() {
     expect(_in('bmi', find.text('21.3 kg/m²')), findsOneWidget);
     await _type(t, 'temperature_f', '98.6');
     await _type(t, 'heart_rate', '80');
+    await _tap(t, 'More details (optional)');
     await _type(t, 'respiratory_rate', '18');
     await _tap(t, 'Next');
 
-    expect(find.text('Step 6 of 11'), findsOneWidget);
+    expect(find.text('Step 6 of 12'), findsOneWidget);
     expect(find.byKey(const ValueKey('cough_days')), findsNothing);
     await _symptoms(t);
-    expect(find.byKey(const ValueKey('smoking_type')), findsNothing);
     await _riskFactors(t);
 
-    expect(find.text('Step 8 of 11'), findsOneWidget);
+    expect(find.text('Step 8 of 12'), findsOneWidget);
     expect(find.text('Cough recording'), findsOneWidget);
 
     final visit = await _onlyVisit(db);
@@ -344,15 +354,17 @@ void main() {
     expect(answers['cohort'], 'A');
     expect(answers['fever'], 'dont_know');
     expect(answers['haemoptysis'], 'no');
+    expect(answers['respiratory_rate'], '18');
     expect(answers['spo2'], 'not_answered');
-    expect(answers['other_symptoms'], 'not_answered');
+    expect(answers['smoked_7d'], 'no');
+    expect(answers.containsKey('other_symptoms'), isFalse, reason: 'no longer asked');
     expect(answers['bmi'], '21.3');
     expect(answers['temperature_f'], '98.6');
     expect(answers.containsKey('fever_days'), isFalse);
     for (final key in ['hospital_reg_no', 'nikshay_id', 'contact_phone']) {
       expect(answers.containsKey(key), isFalse, reason: '$key must never be in answers');
     }
-    expect(await repo.identifiers('TEST-HUB-0001'), {'hospital_reg_no': 'OPD-123', 'contact_phone': '9876543210'});
+    expect(await repo.identifiers('TEST-HUB-0001'), {'hospital_reg_no': 'OPD-123'}, reason: 'trimmed and in capitals');
     expect(await repo.consent(visit.id), isNotNull);
     expect((await repo.participant('TEST-HUB-0001'))!.cohort, 'A');
     expect((await db.select(db.answers).get()).every((a) => a.formVersion == _form.version), isTrue);
@@ -377,26 +389,35 @@ void main() {
     expect(_nextEnabled(t), isTrue);
     await _tap(t, 'Next');
 
-    expect(find.text('Step 9 of 11'), findsOneWidget);
+    expect(find.text('Step 9 of 12'), findsOneWidget);
     await _choose(t, 'xray_available', 'No');
     await _tap(t, 'Next');
 
-    expect(find.text('Step 10 of 11'), findsOneWidget);
+    expect(find.text('Step 10 of 12'), findsOneWidget);
+    expect(_nextEnabled(t), isFalse);
+    expect(_in('tests_planned', find.text('TrueNat')), findsNothing, reason: 'not done at this hospital');
+    await _choose(t, 'tests_planned', 'None of these yet');
+    await _choose(t, 'tests_planned', 'Sputum CBNAAT (GeneXpert)');
+    await _tests(t, ['Sputum AFB smear']);
+    expect((await VisitRepository(db).answers((await _onlyVisit(db)).id))['tests_planned'], 'cbnaat;afb_smear');
+
+    expect(find.text('Step 11 of 12'), findsOneWidget);
     expect(find.textContaining('TEST-HUB-0001_solicited_a1.wav · 5 coughs'), findsOneWidget);
     expect(_enabled(t, 'Finish visit'), isTrue);
 
     await t.tap(find.text('Edit').at(4));
     await t.pumpAndSettle();
-    expect(find.text('Step 5 of 11'), findsOneWidget);
+    expect(find.text('Step 5 of 12'), findsOneWidget);
     await _tap(t, 'Back to review');
-    expect(find.text('Step 10 of 11'), findsOneWidget);
+    expect(find.text('Step 11 of 12'), findsOneWidget);
 
     await _tap(t, 'Finish visit');
     expect(find.text('Finish and lock this visit?'), findsOneWidget);
     await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Finish visit')));
     await t.pumpAndSettle();
     expect(find.text('Visit finished'), findsOneWidget);
-    expect(find.text('Step 11 of 11'), findsOneWidget);
+    expect(find.text('Step 12 of 12'), findsOneWidget);
+    expect(find.text('Hospital ID: OPD-123'), findsOneWidget);
 
     final visit = await _onlyVisit(db);
     expect(visit.status, VisitStatus.completed);
@@ -491,27 +512,24 @@ void main() {
     await _symptoms(t);
     await _riskFactors(t);
 
-    expect(find.text('Step 9 of 11'), findsOneWidget);
+    expect(find.text('Step 9 of 12'), findsOneWidget);
     await _tap(t, 'Back');
-    expect(find.text('Step 7 of 11'), findsOneWidget);
+    expect(find.text('Step 7 of 12'), findsOneWidget);
     await _tap(t, 'Next');
 
     await _choose(t, 'xray_available', 'Yes');
     expect(find.text('First choose what you will attach.'), findsOneWidget);
     await _choose(t, 'xray_source', 'Original digital file (DICOM, PNG or JPEG)');
-    await t.tap(_in('xray_date', find.text('Choose date')));
-    await t.pumpAndSettle();
-    await _tap(t, 'OK');
     await _choose(t, 'xray_view', 'PA (back to front)');
-    await _choose(t, 'xray_place', 'This hospital');
     expect(find.text('Attach the X-ray file.'), findsOneWidget);
 
     await _tapAndWaitForFiles(t, find.text('Choose file'));
     expect(find.text('✓ Copied exactly (checksum matches)'), findsOneWidget);
     expect(find.text('TEST-HUB-0001_xray_1.dcm'), findsOneWidget);
     await _tap(t, 'Next');
+    await _tests(t, ['Chest X-ray']);
 
-    expect(find.text('Step 10 of 11'), findsOneWidget);
+    expect(find.text('Step 11 of 12'), findsOneWidget);
     expect(find.text('Skipped: the participant did not agree to storing the cough recording.'), findsOneWidget);
     expect(_enabled(t, 'Finish visit'), isTrue);
 
@@ -529,7 +547,8 @@ void main() {
     await _start(t, db);
     await _eligibility(t);
     await _consent(t);
-    await _type(t, 'hospital_reg_no', 'OPD-9');
+    await _registration(t, id: 'OPD-9');
+    await _type(t, 'age_years', '45');
 
     // Close the app without pressing anything, then open it again.
     await _close(t);
@@ -539,14 +558,17 @@ void main() {
     expect(find.text('1'), findsWidgets);
     await _tap(t, 'Continue unfinished visit');
     expect(find.text('TEST-HUB-0001'), findsOneWidget);
-    expect(find.text('Step 3 of 11: Registration'), findsOneWidget);
+    expect(find.text('Step 4 of 12: About the participant'), findsOneWidget);
     await _tap(t, 'TEST-HUB-0001');
 
-    expect(find.text('Step 3 of 11'), findsOneWidget);
-    expect(_in('hospital_reg_no', find.text('OPD-9')), findsOneWidget);
+    expect(find.text('Step 4 of 12'), findsOneWidget);
+    expect(_in('age_years', find.text('45')), findsOneWidget);
 
     await _tap(t, 'Back');
-    expect(find.text('Step 2 of 11'), findsOneWidget);
+    expect(find.text('Step 3 of 12'), findsOneWidget);
+    expect(_in('hospital_reg_no', find.text('OPD-9')), findsNWidgets(2));
+    await _tap(t, 'Back');
+    expect(find.text('Step 2 of 12'), findsOneWidget);
     expect(_in('consent_serial', find.text('CF-001')), findsOneWidget);
     expect(_nextEnabled(t), isTrue);
     await _close(t);
@@ -575,7 +597,7 @@ void main() {
   testWidgets('the language switch works on every screen and is remembered', (t) async {
     await _start(t, db);
     await _tap(t, 'தமிழ்');
-    expect(find.text('படி 1 / 11'), findsOneWidget);
+    expect(find.text('படி 1 / 12'), findsOneWidget);
     expect(find.text('ஆய்வுக் குழு'), findsOneWidget);
     expect(find.text('சேமித்து வெளியேறு'), findsOneWidget);
     expect(find.text('அடுத்து'), findsOneWidget);
@@ -602,7 +624,6 @@ void main() {
     await _type(t, 'height_cm', '170');
     await _type(t, 'temperature_f', '98.6');
     await _type(t, 'heart_rate', '80');
-    await _type(t, 'respiratory_rate', '18');
 
     await _type(t, 'weight_kg', '400');
     expect(find.text('Allowed: 2 to 300 kg'), findsOneWidget);
@@ -617,11 +638,11 @@ void main() {
     await _tap(t, 'Next');
     expect(find.text('⚠ Are you sure?'), findsOneWidget);
     await _tap(t, 'Go back and change');
-    expect(find.text('Step 5 of 11'), findsOneWidget);
+    expect(find.text('Step 5 of 12'), findsOneWidget);
 
     await _tap(t, 'Next');
     await _tap(t, 'Yes, they are correct');
-    expect(find.text('Step 6 of 11'), findsOneWidget);
+    expect(find.text('Step 6 of 12'), findsOneWidget);
     await _close(t);
   });
 
@@ -677,16 +698,16 @@ void main() {
     expect(visit.status, VisitStatus.completed);
 
     await _amendStep(t, '3. Registration', 'Corrected from hospital records or by the doctor');
-    await _type(t, 'contact_phone', '9123456780');
+    await _typeTwice(t, 'hospital_reg_no', 'opd-124');
     await _tap(t, 'Save changes');
     await t.tap(_inDialog('Save changes'));
     await t.pumpAndSettle();
     await _scrollTo(t, 'Change history');
-    expect(find.text('Contact phone number: changed (protected, not shown)'), findsOneWidget);
-    expect(await VisitRepository(db).identifiers('TEST-HUB-0001'), containsPair('contact_phone', '9123456780'));
+    expect(find.text('Hospital patient ID (given by the doctor): changed (protected, not shown)'), findsOneWidget);
+    expect(await VisitRepository(db).identifiers('TEST-HUB-0001'), {'hospital_reg_no': 'OPD-124'});
     final log = await db.select(db.auditLog).get();
     expect(log, hasLength(2));
-    expect(log.map((e) => '${e.oldValue}${e.newValue}${e.note}').join(), isNot(contains('98765')));
+    expect(log.map((e) => '${e.oldValue}${e.newValue}${e.note}').join().toUpperCase(), isNot(contains('OPD-12')));
 
     await _scrollTo(t, 'Exclude from the dataset');
     await _tap(t, 'Exclude from the dataset');
@@ -757,66 +778,173 @@ void main() {
     await _close(t);
   });
 
-  testWidgets('lab results: a test and the final classification are entered, changed with a reason, and logged', (t) async {
-    await _finishVisit(t, db);
-    await _tap(t, 'Add lab results');
-    expect(find.text('1 participant'), findsOneWidget);
-    await _tap(t, 'TEST-HUB-0001');
-    expect(find.textContaining('No final classification yet'), findsOneWidget);
-
-    await _tap(t, 'Add a lab test');
-    expect(find.text('New lab test'), findsOneWidget);
-    await _choose(t, 'lab_test_type', 'CBNAAT / GeneXpert');
-    await _choose(t, 'lab_sample_type', 'Sputum – spot');
-    await _pickToday(t, 'lab_sample_date');
-    await _choose(t, 'lab_result', 'Result not ready yet');
-    expect(find.byKey(const ValueKey('lab_rif_resistance')), findsNothing);
-    expect(find.byKey(const ValueKey('lab_result_date')), findsNothing);
-    await _saveEntry(t);
-    expect(find.text('Saved.'), findsOneWidget);
-    expect(find.text('Lab test 1: CBNAAT / GeneXpert'), findsOneWidget);
-
-    await _tap(t, 'Amend');
-    await _tap(t, 'The participant or family gave new information');
-    expect(find.text('Reason: The participant or family gave new information'), findsOneWidget);
-    await _choose(t, 'lab_result', 'MTB detected');
-    await _choose(t, 'lab_rif_resistance', 'Not detected');
-    await _pickToday(t, 'lab_result_date');
-    await _tap(t, 'Save');
-    expect(_inDialog('Result: Result not ready yet → MTB detected'), findsOneWidget);
-    await t.tap(_inDialog('Save'));
+  testWidgets('end to end: hospital ID twice, tests, a blocked repeat, lab reports through the read-back, export', (t) async {
+    // 1. Register with the hospital ID typed twice, choose the tests, finish.
+    await _start(t, db);
+    await _eligibility(t);
+    await _consent(t, audio: 'No');
+    await _typeTwice(t, 'hospital_reg_no', 'opd/77-a', again: 'opd/77-b');
+    expect(find.textContaining('The two entries are not the same'), findsOneWidget);
+    expect(_nextEnabled(t), isFalse);
+    await _registration(t, id: 'opd/77-a');
+    await _demographics(t);
+    await _vitals(t);
+    await _symptoms(t);
+    await _riskFactors(t);
+    await _choose(t, 'xray_available', 'Taken, but not received yet');
+    await _tap(t, 'Next');
+    await _tests(t, ['Sputum CBNAAT (GeneXpert)', 'Sputum AFB smear', 'Sputum culture', 'Chest X-ray']);
+    await _tap(t, 'Finish visit');
+    await t.tap(_inDialog('Finish visit'));
     await t.pumpAndSettle();
+    expect(find.text('Hospital ID: OPD/77-A'), findsOneWidget);
+    await _tap(t, 'Back to home');
+    expect(_in('reports_waiting_tile', find.text('1')), findsOneWidget);
 
-    await _tap(t, 'Enter X-ray reading and final classification');
-    await _choose(t, 'xray_read', 'Not read (or no X-ray)');
-    await _choose(t, 'final_classification', 'Confirmed pulmonary TB');
-    await _pickToday(t, 'final_date');
-    await _saveEntry(t);
-    expect(find.text('Confirmed pulmonary TB'), findsWidgets);
-    expect(find.text('Lab results pending'), findsNothing);
-
-    await _scrollTo(t, 'Change history');
-    expect(find.text('Lab test 1 added: CBNAAT / GeneXpert'), findsOneWidget);
-    expect(find.text('Lab test 1 · Result: Result not ready yet → MTB detected'), findsOneWidget);
-    expect(find.text('Final classification entered: Confirmed pulmonary TB'), findsOneWidget);
-    expect(find.textContaining('DEV · First entry'), findsNWidgets(2));
-
-    final test = await db.select(db.labResults).getSingle();
-    final answers = jsonDecode(test.answers) as Map<String, Object?>;
-    expect(answers['lab_result'], 'mtb_detected');
-    expect(answers['lab_notes'], 'not_answered');
-    expect(answers.containsKey('lab_culture_result'), isFalse);
-    final log = await db.select(db.auditLog).get();
-    expect(log.where((e) => e.action == 'lab_amended').map((e) => e.target).toSet(), {
-      'lab_result',
-      'lab_rif_resistance',
-      'lab_result_date',
-    });
-    expect((await db.select(db.finalClassifications).getSingle()).studyId, 'TEST-HUB-0001');
-
+    // 2. The same hospital ID again is blocked; the second visit is ended and kept.
+    await _newVisit(t);
+    await _eligibility(t);
+    await _consent(t, audio: 'No');
+    await _typeTwice(t, 'hospital_reg_no', 'OPD/77-A');
+    await _tap(t, 'Next');
+    expect(find.text('This patient is already in the study as TEST-HUB-0001. Open that record?'), findsOneWidget);
+    await _tap(t, 'Check the number');
+    expect(find.text('Step 3 of 12'), findsOneWidget);
+    await _tap(t, 'Next');
+    await _tap(t, 'Open TEST-HUB-0001');
+    await _waitFor(t, find.text('TEST-HUB-0001'));
+    final second = (await db.select(db.visits).get()).singleWhere((v) => v.studyId == null);
+    expect(second.status, VisitStatus.ended);
+    expect(second.endReason, 'already_registered=TEST-HUB-0001');
+    expect(await db.select(db.participants).get(), hasLength(1));
     await t.pageBack();
     await t.pumpAndSettle();
-    expect(find.text('No one is waiting for lab results. Tap All to see everyone.'), findsOneWidget);
+
+    // 3. Find the patient on the lab list by the whole hospital ID, and confirm.
+    await _tap(t, 'Add lab results');
+    await t.enterText(find.byKey(const ValueKey('labs_search')), 'opd/77');
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('hospital_match_TEST-HUB-0001')), findsNothing, reason: 'only the whole ID matches');
+    await t.enterText(find.byKey(const ValueKey('labs_search')), ' opd/77-a');
+    await _waitFor(t, find.byKey(const ValueKey('hospital_match_TEST-HUB-0001')));
+    await t.tap(find.byKey(const ValueKey('hospital_match_TEST-HUB-0001')));
+    await t.pumpAndSettle();
+    expect(find.text('Hospital ID OPD/77-A = Study ID TEST-HUB-0001. Is this the right patient?'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('hospital_match_yes')));
+    await t.pumpAndSettle();
+    for (final code in ['cbnaat', 'afb_smear', 'culture', 'chest_xray']) {
+      expect(_in('card_$code', find.text('Waiting for report')), findsOneWidget, reason: code);
+    }
+
+    Future<void> enter(String code) async {
+      await t.ensureVisible(find.byKey(ValueKey('enter_$code')));
+      await t.tap(find.byKey(ValueKey('enter_$code')));
+      await t.pumpAndSettle();
+    }
+
+    Future<void> checkAndSave() async {
+      await t.tap(find.byKey(const ValueKey('lab_check_save')));
+      await t.pumpAndSettle();
+      expect(find.text('Is this the same as the written report?'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('readback_save')));
+      await t.pumpAndSettle();
+      expect(find.text('Saved.'), findsOneWidget);
+    }
+
+    // 4. CBNAAT Positive with rifampicin: "Go back" first saves nothing.
+    await enter('cbnaat');
+    expect(_in('lab_sample_type', find.text('Sputum')), findsOneWidget);
+    await _choose(t, 'lab_result', 'Positive (MTB detected)');
+    await _choose(t, 'lab_rif_resistance', 'Not detected');
+    await t.tap(find.byKey(const ValueKey('lab_check_save')));
+    await t.pumpAndSettle();
+    expect(find.text('Hospital ID: OPD/77-A'), findsOneWidget, reason: 'the read-back shows who this is');
+    await t.tap(find.byKey(const ValueKey('readback_back')));
+    await t.pumpAndSettle();
+    expect(await db.select(db.labResults).get(), isEmpty);
+    expect(find.byKey(const ValueKey('lab_check_save')), findsOneWidget);
+    await checkAndSave();
+    expect(await db.select(db.labResults).get(), hasLength(1));
+
+    // 5. Smear Positive with a grade; culture Positive – NTM; the X-ray reading.
+    await enter('afb_smear');
+    await _choose(t, 'lab_result', 'Positive');
+    await _choose(t, 'lab_smear_grade', '2+');
+    await checkAndSave();
+    await enter('culture');
+    await _choose(t, 'lab_culture_result', 'Positive');
+    expect(_in('lab_culture_result', find.text('Type written on the report')), findsOneWidget);
+    await _choose(t, 'lab_culture_result', 'Positive – NTM');
+    await checkAndSave();
+    await enter('chest_xray');
+    await _choose(t, 'xray_read', 'Abnormal – suggests TB');
+    await checkAndSave();
+    for (final code in ['cbnaat', 'afb_smear', 'culture', 'chest_xray']) {
+      expect(_in('card_$code', find.text('Entered')), findsOneWidget, reason: code);
+    }
+
+    // 6. A test that wasn't planned is added, and marked Not done.
+    await t.ensureVisible(find.byKey(const ValueKey('lab_add_unplanned')));
+    await t.tap(find.byKey(const ValueKey('lab_add_unplanned')));
+    await t.pumpAndSettle();
+    await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('TrueNat')));
+    await t.pumpAndSettle();
+    expect(_in('card_truenat', find.text('Waiting for report')), findsOneWidget);
+    await enter('truenat');
+    await t.tap(find.byKey(const ValueKey('lab_not_done')));
+    await t.pumpAndSettle();
+    await checkAndSave();
+    expect(_in('card_truenat', find.text('Not done')), findsWidgets);
+
+    // 7. Final diagnosis "Not TB" with a Positive test: a warning, and it still saves.
+    await t.ensureVisible(find.byKey(const ValueKey('lab_enter_final')));
+    await t.tap(find.byKey(const ValueKey('lab_enter_final')));
+    await t.pumpAndSettle();
+    await _choose(t, 'final_classification', 'Not TB');
+    await _choose(t, 'final_not_tb_condition', 'NTM infection');
+    await t.tap(find.byKey(const ValueKey('lab_check_save')));
+    await t.pumpAndSettle();
+    expect(find.text('A test is Positive, but the final diagnosis is Not TB.'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('readback_save')));
+    await t.pumpAndSettle();
+    expect(find.text('A test is Positive, but the final diagnosis is Not TB.'), findsOneWidget);
+
+    final results = {
+      for (final r in await db.select(db.labResults).get())
+        (jsonDecode(r.answers) as Map)['lab_test_type']: jsonDecode(r.answers) as Map<String, Object?>,
+    };
+    expect(results.keys, unorderedEquals(['cbnaat', 'afb_smear', 'culture', 'truenat']));
+    expect(results['cbnaat'], containsPair('lab_rif_resistance', 'not_detected'));
+    expect(results['cbnaat'], containsPair('lab_sample_type', 'sputum'));
+    expect(results['afb_smear'], containsPair('lab_smear_grade', '2plus'));
+    expect(results['culture'], containsPair('lab_culture_result', 'positive_ntm'));
+    expect(results['truenat'], containsPair('lab_result', 'not_done'));
+    final classification = jsonDecode((await db.select(db.finalClassifications).getSingle()).answers) as Map;
+    expect(classification, containsPair('xray_read', 'abnormal_tb'));
+    expect(classification, containsPair('final_classification', 'not_tb'));
+    final log = await db.select(db.auditLog).get();
+    expect(log.where((e) => e.action == 'lab_test_added_later').map((e) => e.target), ['truenat']);
+    final logged = log.map((e) => '${e.target}${e.oldValue}${e.newValue}${e.note}').join().toUpperCase();
+    expect(logged, isNot(contains('OPD/77')), reason: 'the hospital ID is never written to the log');
+
+    // 8. The export passes every check, with both forms, and has no hospital ID.
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await _tap(t, 'Export dataset');
+    await t.tap(find.text('Create export file'));
+    await _waitFor(t, find.text('Export file ready'));
+    final export = await db.select(db.exports).getSingle();
+    final zip = File(p.join(_media.path, 'exports', export.fileName));
+    final archive = (await t.runAsync(() async => ZipDecoder().decodeBytes(await zip.readAsBytes())))!;
+    expect(checkExport(archive, visitForm: _form, labForm: _labForm).errors, isEmpty);
+    for (final f in archive.files.where((f) => f.isFile)) {
+      final content = latin1.decode(f.readBytes()!, allowInvalid: true).toUpperCase();
+      expect(content.contains('OPD/77'), isFalse, reason: '${f.name} contains the hospital ID');
+    }
+    final manifest = utf8.decode(archive.files.firstWhere((f) => f.name.endsWith('/manifest.csv')).readBytes()!);
+    expect(manifest, contains('cbnaat;afb_smear;culture;chest_xray'));
     await _close(t);
   });
 
@@ -867,7 +995,7 @@ void main() {
     expect(export.isTest, isTrue);
     final zip = File(p.join(_media.path, 'exports', export.fileName));
     final archive = await t.runAsync(() async => ZipDecoder().decodeBytes(await zip.readAsBytes()));
-    expect(checkExport(archive!, visitForm: _form).errors, isEmpty);
+    expect(checkExport(archive!, visitForm: _form, labForm: _labForm).errors, isEmpty);
     expect(archive.files.where((f) => f.name.endsWith('_solicited_a1.wav')), hasLength(1));
     expect((await VisitRepository(db).participant('TEST-HUB-0001'))!.exportedAt, isNotNull);
     await _close(t);

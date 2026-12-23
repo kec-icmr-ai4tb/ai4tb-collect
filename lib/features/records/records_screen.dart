@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/audio_repository.dart';
 import '../../core/db/records_repository.dart';
+import '../../core/db/visit_repository.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
@@ -12,6 +13,7 @@ import '../../core/ui/illustrations.dart';
 import '../../core/ui/motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
+import '../labs/labs_providers.dart';
 import '../visit/widgets/question_tile.dart';
 import 'record_parts.dart';
 import 'records_providers.dart';
@@ -69,6 +71,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final records = ref.watch(recordsProvider).value;
+    final waiting = ref.watch(reportsWaitingProvider).value ?? const <String, int>{};
     final form = ref.watch(visitFormProvider).value;
 
     final Widget list;
@@ -101,7 +104,15 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             );
           }
           final r = shown[i - 1];
-          return Rise(index: i, child: _RecordCard(key: ValueKey(r.visit.id), record: r, form: form));
+          return Rise(
+            index: i,
+            child: _RecordCard(
+              key: ValueKey(r.visit.id),
+              record: r,
+              form: form,
+              reportsWaiting: r.visit.status == VisitStatus.completed ? waiting[r.visit.studyId] ?? 0 : 0,
+            ),
+          );
         },
       );
     }
@@ -156,10 +167,11 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 }
 
 class _RecordCard extends StatelessWidget {
-  const _RecordCard({super.key, required this.record, required this.form});
+  const _RecordCard({super.key, required this.record, required this.form, this.reportsWaiting = 0});
 
   final RecordSummary record;
   final FormDefinition form;
+  final int reportsWaiting;
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +223,7 @@ class _RecordCard extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         RecordBadge.state(l10n, state),
+                        if (reportsWaiting > 0) RecordBadge.reportsWaiting(l10n, reportsWaiting),
                         if (r.labPending) RecordBadge.labPending(l10n),
                         if (r.excluded) RecordBadge.excluded(l10n),
                         if (r.visit.isTest) RecordBadge.test(l10n),

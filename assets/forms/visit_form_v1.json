@@ -1,8 +1,8 @@
 {
   "formId": "visit",
-  "version": "1.2.0-draft",
+  "version": "1.3.0-draft",
   "draft": true,
-  "notes": "Draft built from APP_BRIEF sections 5-7. Needs clinician review of questions and choices, and native-speaker review of the Tamil, before it is frozen as v1. Temperature unit (°F) and the single socioeconomic question are placeholders to confirm.",
+  "notes": "Draft built from APP_BRIEF sections 5-7. Needs clinician review of questions and choices, and native-speaker review of the Tamil, before it is frozen as v1. Temperature unit is °F. 1.3.0 (Stage 7): hospital patient ID typed twice (one per site), Nikshay ID and phone no longer asked, typed 'other' boxes no longer asked, optional details under 'more', two new questions, new tests step. Retired questions and choices stay in this file so old answers can be shown and exported.",
   "steps": [
     {
       "key": "eligibility",
@@ -43,6 +43,7 @@
           "key": "c_condition_other",
           "icon": "notes",
           "type": "text",
+          "retired": "1.3.0-draft",
           "required": true,
           "maxLength": 100,
           "showIf": {"field": "c_condition", "equals": "other"},
@@ -52,7 +53,7 @@
           "key": "recruitment_source",
           "icon": "referral",
           "type": "single_choice",
-          "required": true,
+          "more": true,
           "label": {"en": "Where was the participant recruited?", "ta": "பங்கேற்பாளர் எங்கிருந்து சேர்க்கப்பட்டார்?"},
           "choices": [
             {"value": "opd", "icon": "place_opd", "label": {"en": "Outpatient department (OPD)", "ta": "புறநோயாளிகள் பிரிவு (OPD)"}},
@@ -67,6 +68,7 @@
           "key": "recruitment_source_other",
           "icon": "notes",
           "type": "text",
+          "retired": "1.3.0-draft",
           "required": true,
           "maxLength": 100,
           "showIf": {"field": "recruitment_source", "equals": "other"},
@@ -143,16 +145,27 @@
           "key": "hospital_reg_no",
           "icon": "id_card",
           "type": "text",
+          "role": "hospital_id",
           "store": "identifiers",
           "required": true,
+          "confirmTwice": true,
+          "normalize": "upper",
+          "pattern": "^[A-Z0-9/-]+$",
           "maxLength": 40,
-          "label": {"en": "Hospital / OPD registration number", "ta": "மருத்துவமனை / OPD பதிவு எண்"}
+          "hint": {"en": "Letters, numbers, / and - only. Type it twice.", "ta": "எழுத்துகள், எண்கள், / மற்றும் - மட்டும். இருமுறை தட்டச்சு செய்யவும்."},
+          "label": {"en": "Hospital patient ID (given by the doctor)", "ta": "மருத்துவமனை நோயாளி அடையாள எண் (மருத்துவர் வழங்கியது)"},
+          "labelBySite": {
+            "HUB": {"en": "Hospital patient ID (given by the doctor)", "ta": "மருத்துவமனை நோயாளி அடையாள எண் (மருத்துவர் வழங்கியது)"},
+            "OTY": {"en": "Hospital patient ID (given by the doctor)", "ta": "மருத்துவமனை நோயாளி அடையாள எண் (மருத்துவர் வழங்கியது)"},
+            "CHN": {"en": "Hospital patient ID (given by the doctor)", "ta": "மருத்துவமனை நோயாளி அடையாள எண் (மருத்துவர் வழங்கியது)"}
+          }
         },
         {
           "key": "nikshay_id",
           "icon": "id_card",
           "type": "text",
           "store": "identifiers",
+          "retired": "1.3.0-draft",
           "maxLength": 40,
           "label": {"en": "Nikshay ID", "ta": "நிக்ஷய் ID"}
         },
@@ -161,6 +174,7 @@
           "icon": "phone",
           "type": "text",
           "store": "identifiers",
+          "retired": "1.3.0-draft",
           "keyboard": "phone",
           "pattern": "^[0-9]{10}$",
           "maxLength": 10,
@@ -205,7 +219,7 @@
           "key": "occupation",
           "icon": "work",
           "type": "single_choice",
-          "required": true,
+          "more": true,
           "label": {"en": "Main occupation", "ta": "முக்கியத் தொழில்"},
           "choices": [
             {"value": "unemployed", "label": {"en": "Not working", "ta": "வேலை இல்லை"}},
@@ -227,6 +241,7 @@
           "key": "occupation_other",
           "icon": "notes",
           "type": "text",
+          "retired": "1.3.0-draft",
           "required": true,
           "maxLength": 100,
           "showIf": {"field": "occupation", "equals": "other"},
@@ -236,7 +251,7 @@
           "key": "residence",
           "icon": "home",
           "type": "single_choice",
-          "required": true,
+          "more": true,
           "label": {"en": "Where does the participant live?", "ta": "பங்கேற்பாளர் வசிக்கும் பகுதி"},
           "choices": [
             {"value": "urban", "icon": "urban", "label": {"en": "Urban (town or city)", "ta": "நகர்ப்புறம்"}},
@@ -248,6 +263,7 @@
           "key": "education",
           "icon": "education",
           "type": "single_choice",
+          "retired": "1.3.0-draft",
           "required": true,
           "label": {"en": "Highest education", "ta": "அதிகபட்ச கல்வித் தகுதி"},
           "choices": [
@@ -265,6 +281,7 @@
           "key": "ses_category",
           "icon": "money",
           "type": "single_choice",
+          "retired": "1.3.0-draft",
           "required": true,
           "label": {"en": "Family's economic status", "ta": "குடும்பத்தின் பொருளாதார நிலை"},
           "choices": [
@@ -349,7 +366,7 @@
           "key": "respiratory_rate",
           "icon": "breathing",
           "type": "number",
-          "required": true,
+          "more": true,
           "decimals": 0,
           "min": 4,
           "max": 80,
@@ -362,6 +379,7 @@
           "key": "spo2",
           "icon": "oxygen",
           "type": "number",
+          "more": true,
           "decimals": 0,
           "min": 50,
           "max": 100,
@@ -404,7 +422,7 @@
           "key": "fever_days",
           "icon": "calendar",
           "type": "number",
-          "required": true,
+          "more": true,
           "decimals": 0,
           "min": 0,
           "max": 3650,
@@ -415,14 +433,15 @@
         },
         {"key": "night_sweats", "icon": "sweat", "type": "yes_no_dk", "required": true, "label": {"en": "Night sweats", "ta": "இரவில் வியர்த்தல்"}},
         {"key": "weight_loss", "icon": "weight_loss", "type": "yes_no_dk", "required": true, "label": {"en": "Weight loss without trying", "ta": "காரணமின்றி எடை குறைதல்"}},
-        {"key": "chest_pain", "icon": "chest_pain", "type": "yes_no_dk", "required": true, "label": {"en": "Chest pain", "ta": "நெஞ்சு வலி"}},
-        {"key": "breathlessness", "icon": "breathless", "type": "yes_no_dk", "required": true, "label": {"en": "Breathlessness", "ta": "மூச்சுத் திணறல்"}},
-        {"key": "fatigue", "icon": "tired", "type": "yes_no_dk", "required": true, "label": {"en": "Tiredness or weakness", "ta": "சோர்வு அல்லது பலவீனம்"}},
-        {"key": "appetite_loss", "icon": "appetite", "type": "yes_no_dk", "required": true, "label": {"en": "Loss of appetite", "ta": "பசியின்மை"}},
+        {"key": "chest_pain", "icon": "chest_pain", "type": "yes_no_dk", "more": true, "label": {"en": "Chest pain", "ta": "நெஞ்சு வலி"}},
+        {"key": "breathlessness", "icon": "breathless", "type": "yes_no_dk", "more": true, "label": {"en": "Breathlessness", "ta": "மூச்சுத் திணறல்"}},
+        {"key": "fatigue", "icon": "tired", "type": "yes_no_dk", "more": true, "label": {"en": "Tiredness or weakness", "ta": "சோர்வு அல்லது பலவீனம்"}},
+        {"key": "appetite_loss", "icon": "appetite", "type": "yes_no_dk", "more": true, "label": {"en": "Loss of appetite", "ta": "பசியின்மை"}},
         {
           "key": "other_symptoms",
           "icon": "notes",
           "type": "text",
+          "retired": "1.3.0-draft",
           "maxLength": 200,
           "label": {"en": "Other symptoms", "ta": "பிற அறிகுறிகள்"}
         }
@@ -434,10 +453,18 @@
       "title": {"en": "Risk factors & history", "ta": "ஆபத்துக் காரணிகள் மற்றும் மருத்துவ வரலாறு"},
       "questions": [
         {
+          "key": "smoked_7d",
+          "icon": "smoking_current",
+          "type": "yes_no_dk",
+          "required": true,
+          "addedIn": "1.3.0-draft",
+          "label": {"en": "Smoked in the last 7 days?", "ta": "கடந்த 7 நாட்களில் புகைபிடித்தாரா?"}
+        },
+        {
           "key": "smoking",
           "icon": "smoking_current",
           "type": "single_choice",
-          "required": true,
+          "more": true,
           "label": {"en": "Smoking", "ta": "புகைபிடித்தல்"},
           "choices": [
             {"value": "never", "icon": "smoking_never", "label": {"en": "Never smoked", "ta": "ஒருபோதும் இல்லை"}},
@@ -449,7 +476,7 @@
           "key": "smoking_type",
           "icon": "smoking_current",
           "type": "single_choice",
-          "required": true,
+          "more": true,
           "showIf": {"field": "smoking", "in": ["former", "current"]},
           "label": {"en": "What do or did they smoke?", "ta": "எதைப் புகைக்கிறார் அல்லது புகைத்தார்?"},
           "choices": [
@@ -462,7 +489,7 @@
           "key": "alcohol",
           "icon": "alcohol",
           "type": "single_choice",
-          "required": true,
+          "more": true,
           "label": {"en": "Alcohol", "ta": "மது அருந்துதல்"},
           "choices": [
             {"value": "never", "icon": "alcohol_never", "label": {"en": "Never", "ta": "ஒருபோதும் இல்லை"}},
@@ -492,9 +519,25 @@
           "label": {"en": "Ever treated for TB before?", "ta": "இதற்கு முன் காசநோய்க்குச் சிகிச்சை பெற்றதுண்டா?"}
         },
         {
+          "key": "prev_tb_site",
+          "icon": "tb_history",
+          "type": "single_choice",
+          "required": true,
+          "addedIn": "1.3.0-draft",
+          "showIf": {"field": "prev_tb_treatment", "equals": "yes"},
+          "label": {"en": "Where was the earlier TB?", "ta": "முன்பு வந்த காசநோய் எங்கே இருந்தது?"},
+          "choices": [
+            {"value": "lungs", "label": {"en": "Lungs", "ta": "நுரையீரல்"}},
+            {"value": "outside_lungs", "label": {"en": "Outside the lungs", "ta": "நுரையீரலுக்கு வெளியே"}},
+            {"value": "both", "label": {"en": "Both", "ta": "இரண்டிலும்"}},
+            {"value": "dont_know", "label": {"en": "Don't know", "ta": "தெரியாது"}}
+          ]
+        },
+        {
           "key": "prev_tb_year",
           "icon": "calendar",
           "type": "year",
+          "more": true,
           "min": 1950,
           "showIf": {"field": "prev_tb_treatment", "equals": "yes"},
           "label": {"en": "Year of that treatment", "ta": "அந்தச் சிகிச்சை பெற்ற ஆண்டு"}
@@ -503,7 +546,7 @@
           "key": "prev_tb_completed",
           "icon": "tb_history",
           "type": "yes_no_dk",
-          "required": true,
+          "more": true,
           "showIf": {"field": "prev_tb_treatment", "equals": "yes"},
           "label": {"en": "Was that treatment completed?", "ta": "அந்தச் சிகிச்சை முழுமையாக முடிக்கப்பட்டதா?"}
         },
@@ -511,7 +554,7 @@
           "key": "tb_contact",
           "icon": "contact",
           "type": "single_choice",
-          "required": true,
+          "more": true,
           "label": {"en": "Close contact with a TB patient?", "ta": "காசநோயாளியுடன் நெருங்கிய தொடர்பு உண்டா?"},
           "choices": [
             {"value": "household", "label": {"en": "Yes, in the household", "ta": "ஆம், வீட்டில்"}},
@@ -585,6 +628,7 @@
           "key": "env_location_other",
           "icon": "notes",
           "type": "text",
+          "retired": "1.3.0-draft",
           "required": true,
           "maxLength": 100,
           "showIf": {"field": "env_location", "equals": "other"},
@@ -630,7 +674,7 @@
           "key": "xray_date",
           "icon": "calendar",
           "type": "date",
-          "required": true,
+          "more": true,
           "minDate": "2020-01-01",
           "softMaxDaysAgo": 30,
           "showIf": {"field": "xray_available", "in": ["yes", "pending"]},
@@ -653,7 +697,7 @@
           "key": "xray_place",
           "icon": "hospital",
           "type": "single_choice",
-          "required": true,
+          "more": true,
           "showIf": {"field": "xray_available", "in": ["yes", "pending"]},
           "label": {"en": "Where was the X-ray taken?", "ta": "எக்ஸ்-ரே எங்கே எடுக்கப்பட்டது?"},
           "choices": [
@@ -661,6 +705,32 @@
             {"value": "other_government", "label": {"en": "Another government hospital", "ta": "மற்றொரு அரசு மருத்துவமனை"}},
             {"value": "private", "label": {"en": "Private hospital or scan centre", "ta": "தனியார் மருத்துவமனை அல்லது ஸ்கேன் மையம்"}},
             {"value": "other", "label": {"en": "Other", "ta": "மற்றவை"}}
+          ]
+        }
+      ]
+    },
+    {
+      "key": "tests",
+      "icon": "labs",
+      "title": {"en": "Tests", "ta": "பரிசோதனைகள்"},
+      "questions": [
+        {
+          "key": "tests_planned",
+          "icon": "labs",
+          "type": "multi_choice",
+          "role": "tests_planned",
+          "required": true,
+          "addedIn": "1.3.0-draft",
+          "label": {"en": "Which tests is this patient having?", "ta": "இந்தப் பங்கேற்பாளருக்கு எந்தப் பரிசோதனைகள் செய்யப்படுகின்றன?"},
+          "hint": {"en": "Tick every test that applies.", "ta": "பொருந்தும் அனைத்துப் பரிசோதனைகளையும் தேர்வு செய்யவும்."},
+          "siteDefaults": {"HUB": ["cbnaat", "afb_smear", "culture", "chest_xray"], "OTY": "all", "CHN": "all"},
+          "choices": [
+            {"value": "cbnaat", "icon": "lab_naat", "label": {"en": "Sputum CBNAAT (GeneXpert)", "ta": "சளி CBNAAT (GeneXpert)"}},
+            {"value": "truenat", "icon": "lab_naat", "label": {"en": "TrueNat", "ta": "TrueNat"}},
+            {"value": "afb_smear", "icon": "lab_smear", "label": {"en": "Sputum AFB smear", "ta": "சளி AFB ஸ்மியர்"}},
+            {"value": "culture", "icon": "lab_culture", "label": {"en": "Sputum culture", "ta": "சளி கல்ச்சர்"}},
+            {"value": "chest_xray", "icon": "step_xray", "label": {"en": "Chest X-ray", "ta": "நெஞ்சு எக்ஸ்-ரே"}},
+            {"value": "none", "icon": "tests_none", "exclusive": true, "label": {"en": "None of these yet", "ta": "இவற்றில் எதுவும் இன்னும் இல்லை"}}
           ]
         }
       ]

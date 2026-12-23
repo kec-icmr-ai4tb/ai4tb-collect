@@ -21,6 +21,7 @@ import '../export/export_providers.dart';
 import '../labs/labs_providers.dart';
 import '../login/people_widgets.dart';
 import '../visit/visit_lists.dart';
+import 'site_picker.dart';
 
 /// Home: who is signed in, today's numbers, Start new participant, the other tasks,
 /// and (for the admin) Export, Settings and the Activity log.
@@ -41,6 +42,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _error = null;
     });
     try {
+      final current = await ref.read(appContextProvider.future);
+      if (!mounted) return;
+      if (await confirmVisitSite(context, ref, current.siteCode) == null) return;
       final appContext = await ref.read(appContextProvider.future);
       final form = await ref.read(visitFormProvider.future);
       final visit = await ref
@@ -61,7 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final unfinished = ref.watch(unfinishedVisitsProvider).value?.length;
     final today = ref.watch(participantsTodayProvider).value;
     final appContext = ref.watch(appContextProvider).value;
-    final labPending = ref.watch(labPendingCountProvider).value;
+    final labPending = ref.watch(reportsWaitingProvider).value?.length;
     final notExported = appContext == null ? null : ref.watch(notExportedProvider(appContext.isTest)).value;
     final admin = appContext?.isAdmin ?? false;
     final signedIn = ref.watch(signedInWorkerProvider) != null;
@@ -107,9 +111,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         Expanded(
                           child: _CountTile(
-                            label: l10n.labPendingBadge,
+                            key: const ValueKey('reports_waiting_tile'),
+                            label: l10n.reportsWaiting,
                             count: labPending,
-                            icon: AppIcons.named('labs'),
+                            icon: AppIcons.named('report_waiting'),
                             fg: AppColors.labs,
                             bg: AppColors.labsSoft,
                           ),
@@ -129,6 +134,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   const SizedBox(height: 16),
                   if (_error != null) MessageBanner(icon: Icons.error_outline_rounded, text: l10n.openFailed(_error!)),
+                  if (appContext != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _WorkingAt(site: appContext.siteCode),
+                    ),
                   Rise(index: 2, child: _StartCard(onTap: _starting ? null : _start)),
                   const SizedBox(height: 16),
                   Rise(
@@ -328,6 +338,7 @@ class _Header extends ConsumerWidget {
 
 class _CountTile extends StatelessWidget {
   const _CountTile({
+    super.key,
     required this.label,
     required this.count,
     required this.icon,
@@ -370,6 +381,47 @@ class _CountTile extends StatelessWidget {
             ],
           ),
           Text(label, style: theme.textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Working at: (hospital)" with Change. The site starts every new study ID.
+class _WorkingAt extends ConsumerWidget {
+  const _WorkingAt({required this.site});
+
+  final String site;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.button),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: [
+          Icon(AppIcons.named('hospital_site'), color: AppColors.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.workingAt, style: text.bodySmall),
+                Text('${siteName(l10n, site)} ($site)', style: text.titleMedium),
+              ],
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('working_at_change'),
+            onPressed: () => changeWorkingSite(context, ref, site),
+            child: Text(l10n.change),
+          ),
         ],
       ),
     );

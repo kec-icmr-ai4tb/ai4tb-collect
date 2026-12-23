@@ -71,6 +71,9 @@ class RecordBadge extends StatelessWidget {
   factory RecordBadge.labPending(AppLocalizations l10n) =>
       RecordBadge(icon: Icons.hourglass_top, text: l10n.labPendingBadge, color: AppColors.warning);
 
+  factory RecordBadge.reportsWaiting(AppLocalizations l10n, int count) =>
+      RecordBadge(icon: Icons.hourglass_top_rounded, text: l10n.reportsWaitingCount('$count'), color: AppColors.labs);
+
   factory RecordBadge.classified(String text) =>
       RecordBadge(icon: Icons.verified_outlined, text: text, color: AppColors.good);
 

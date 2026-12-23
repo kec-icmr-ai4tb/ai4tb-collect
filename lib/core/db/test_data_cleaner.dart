@@ -113,6 +113,7 @@ class TestDataCleaner {
     if (others.isNotEmpty) return;
     await (_db.delete(_db.auditLog)..where((t) => t.studyId.equals(studyId) & t.isTest.equals(true))).go();
     await (_db.delete(_db.labResults)..where((t) => t.studyId.equals(studyId) & t.isTest.equals(true))).go();
+    await (_db.delete(_db.labTestsAdded)..where((t) => t.studyId.equals(studyId) & t.isTest.equals(true))).go();
     await (_db.delete(_db.finalClassifications)..where((t) => t.studyId.equals(studyId) & t.isTest.equals(true))).go();
     await (_db.delete(_db.identifiers)..where((t) => t.studyId.equals(studyId))).go();
     await (_db.delete(_db.participants)..where((t) => t.studyId.equals(studyId))).go();

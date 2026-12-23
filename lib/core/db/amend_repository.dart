@@ -12,6 +12,7 @@ class AnswerChange {
     required this.newValue,
     this.isIdentifier = false,
     this.isCohort = false,
+    this.mustBeUnique = false,
   });
 
   final String key;
@@ -21,6 +22,9 @@ class AnswerChange {
   /// Saved in the protected identifiers table; the values are not logged.
   final bool isIdentifier;
   final bool isCohort;
+
+  /// The same value may not be used by another participant of the same site (the hospital ID).
+  final bool mustBeUnique;
 }
 
 class NotAmendable implements Exception {
@@ -58,6 +62,12 @@ class AmendRepository {
 
     for (final c in changes) {
       if (c.oldValue == c.newValue) continue;
+      if (c.mustBeUnique && c.newValue != null) {
+        final participant = await _visits.participant(studyId);
+        final used = await _visits.findByIdentifier(c.key, c.newValue!, siteCode: participant?.siteCode, isTest: visit.isTest);
+        final other = used.where((id) => id != studyId).firstOrNull;
+        if (other != null) throw AlreadyRegistered(other);
+      }
       if (c.isIdentifier) {
         await _visits.saveIdentifier(visitId: visitId, studyId: studyId, key: c.key, value: c.newValue);
       } else {

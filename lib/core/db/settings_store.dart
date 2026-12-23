@@ -26,6 +26,9 @@ abstract final class SettingKeys {
   /// 'false' to leave X-ray files out of the upload. Missing counts as on.
   static const uploadXray = 'upload_xray';
 
+  /// The tests done at a hospital: codes separated by `;`.
+  static String siteTests(String site) => 'site_tests_$site';
+
   static String nextSerial(String idPrefix) => 'next_serial_$idPrefix';
 }
 

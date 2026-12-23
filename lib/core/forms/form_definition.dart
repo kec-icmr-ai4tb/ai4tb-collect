@@ -10,8 +10,33 @@ abstract final class AnswerCodes {
   static const notAnswered = 'not_answered';
   static const notApplicable = 'not_applicable';
 
-  static const reserved = {notAnswered, notApplicable};
+  /// Export only: the question was not in the form version the entry was saved with.
+  static const notAsked = 'not_asked';
+
+  static const reserved = {notAnswered, notApplicable, notAsked};
+
+  /// Separates the codes of a multi-choice answer, e.g. `cbnaat;afb_smear`.
+  static const listSeparator = ';';
 }
+
+/// Orders form versions such as `1.3.0-draft` by their numbers (the text after `-` is ignored).
+int compareFormVersions(String a, String b) {
+  List<int> parts(String v) => [for (final p in v.split('-').first.split('.')) int.tryParse(p) ?? 0];
+  final x = parts(a);
+  final y = parts(b);
+  for (var i = 0; i < x.length || i < y.length; i++) {
+    final d = (i < x.length ? x[i] : 0) - (i < y.length ? y[i] : 0);
+    if (d != 0) return d.sign;
+  }
+  return 0;
+}
+
+bool isFormVersion(String v) => RegExp(r'^\d+(\.\d+)*(-[A-Za-z0-9.]+)?$').hasMatch(v);
+
+/// The codes of a multi-choice answer (empty for no answer).
+List<String> splitCodes(String? value) => value == null || value.isEmpty || AnswerCodes.reserved.contains(value)
+    ? const []
+    : value.split(AnswerCodes.listSeparator);
 
 class LocalizedText {
   const LocalizedText({required this.en, required this.ta});
@@ -33,6 +58,7 @@ class LocalizedText {
 
 enum QuestionType {
   singleChoice('single_choice'),
+  multiChoice('multi_choice'),
   yesNo('yes_no'),
   yesNoDontKnow('yes_no_dk'),
   number('number'),
@@ -45,7 +71,8 @@ enum QuestionType {
 
   final String jsonName;
 
-  bool get isChoice => this == singleChoice || this == yesNo || this == yesNoDontKnow;
+  /// The answer is one or more codes from the question's choices.
+  bool get isChoice => this == singleChoice || this == multiChoice || this == yesNo || this == yesNoDontKnow;
   bool get isNumeric => this == number || this == year || this == computed;
 }
 
@@ -54,8 +81,31 @@ enum AnswerStore { answers, identifiers }
 
 enum TextKeyboard { text, phone }
 
+/// A label used instead of the choice's own when an earlier answer matches.
+class ConditionalLabel {
+  const ConditionalLabel(this.when, this.label);
+
+  final ShowIf when;
+  final LocalizedText label;
+}
+
 class Choice {
-  const Choice(this.value, this.label, {this.icon});
+  const Choice(
+    this.value,
+    this.label, {
+    this.icon,
+    this.exclusive = false,
+    this.retired,
+    this.showIf,
+    this.labelIf = const [],
+    this.group,
+    this.tbPositive = false,
+    this.notDone = false,
+    this.waiting = false,
+    this.sameAs,
+    this.notTb = false,
+    this.confirmedTb = false,
+  });
 
   final String value;
 
@@ -64,6 +114,62 @@ class Choice {
 
   /// Null for the built-in Yes / No / Don't know choices, whose text comes from the translation files.
   final LocalizedText? label;
+
+  /// Multi-choice: picking this clears the others (e.g. "None of these yet").
+  final bool exclusive;
+
+  /// The form version from which this choice is no longer offered. Kept to show and export old answers.
+  final String? retired;
+
+  /// Offered only when this rule matches the earlier answers.
+  final ShowIf? showIf;
+
+  /// Other wording for the same code, depending on an earlier answer (first match wins).
+  final List<ConditionalLabel> labelIf;
+
+  /// Shown under one button with the other choices of the same group (see [ChoiceGroup]).
+  final String? group;
+
+  /// Lab form: this result counts as positive for TB in the consistency warnings.
+  final bool tbPositive;
+
+  /// Lab form: "test not done / sample rejected". Shown as its own button; it closes the test's card.
+  final bool notDone;
+
+  /// Lab form: an old "result not ready yet" answer. The test's card still says "Waiting for report".
+  final bool waiting;
+
+  /// A retired code that now belongs with this offered code (e.g. an old ZN smear on the AFB smear card).
+  final String? sameAs;
+
+  /// Final classification "Not TB": a positive test then shows a warning.
+  final bool notTb;
+
+  /// Final classification "Confirmed TB": no positive test then shows a warning.
+  final bool confirmedTb;
+
+  bool get isRetired => retired != null;
+
+  /// The wording for this code, given the other answers of the entry.
+  LocalizedText? labelFor(Map<String, String?> values) {
+    for (final l in labelIf) {
+      if (l.when.matches(values)) return l.label;
+    }
+    return label;
+  }
+}
+
+/// Several choices behind one button: tapping it opens a second row to pick from,
+/// e.g. culture "Positive" → TB (MTB) / NTM / Not written. Only the second pick is stored.
+class ChoiceGroup {
+  const ChoiceGroup({required this.key, required this.label, required this.prompt, this.icon});
+
+  final String key;
+  final LocalizedText label;
+
+  /// The question shown above the second row.
+  final LocalizedText prompt;
+  final String? icon;
 }
 
 class Question {
@@ -94,6 +200,15 @@ class Question {
     this.minDate,
     this.softMaxDaysAgo,
     this.icon,
+    this.addedIn,
+    this.retired,
+    this.confirmTwice = false,
+    this.upperCase = false,
+    this.defaultValue,
+    this.more = false,
+    this.siteDefaults = const {},
+    this.labelBySite = const {},
+    this.groups = const {},
   });
 
   final String key;
@@ -132,6 +247,50 @@ class Question {
 
   /// Dates: older than this many days asks "Are you sure?".
   final int? softMaxDaysAgo;
+
+  /// The form version this question first appeared in. Older entries export `not_asked`.
+  final String? addedIn;
+
+  /// The form version from which this question is no longer asked. Old answers are kept.
+  final String? retired;
+
+  /// Text: typed twice, and used only when both entries match.
+  final bool confirmTwice;
+
+  /// Text: trimmed and stored in capitals.
+  final bool upperCase;
+
+  /// Filled in when a new entry starts: a choice code, or `today` for a date.
+  final String? defaultValue;
+
+  /// Optional detail, shown folded under "More details (optional)".
+  final bool more;
+
+  /// Multi-choice: the choices each site offers until the admin chooses (site code → codes).
+  final Map<String, List<String>> siteDefaults;
+
+  /// The label to use at a site instead of [label].
+  final Map<String, LocalizedText> labelBySite;
+
+  /// Single choice: groups of choices behind one button, by group key.
+  final Map<String, ChoiceGroup> groups;
+
+  bool get isRetired => retired != null;
+
+  /// Choices still offered for new answers.
+  List<Choice> get activeChoices => [
+    for (final c in choices)
+      if (!c.isRetired) c,
+  ];
+
+  Choice? choice(String? code) => choices.where((c) => c.value == code).firstOrNull;
+
+  LocalizedText labelAt(String? site) => labelBySite[site] ?? label;
+
+  /// True when an entry saved with form [version] was never asked this question.
+  bool notAskedIn(String version) =>
+      (addedIn != null && compareFormVersions(version, addedIn!) < 0) ||
+      (retired != null && compareFormVersions(version, retired!) >= 0);
 }
 
 /// Tells the app a step has a special job, e.g. `registration` (study ID is made here).
@@ -164,7 +323,19 @@ abstract final class QuestionRoles {
 
   /// X-ray step: where the file comes from (`digital_file`, `film_photo`, `screen_photo`).
   static const xraySource = 'xray_source';
+
+  /// Registration: the hospital's own patient ID (an identifier; unique per site).
+  static const hospitalId = 'hospital_id';
+
+  /// Visit: the tests the participant is having (multi-choice; the lab screen makes a card for each).
+  static const testsPlanned = 'tests_planned';
+
+  /// Lab form: the result of a lab test (decides the card's status).
+  static const result = 'result';
 }
+
+/// Visit form: the tests choice meaning "no tests yet" (no card is made for it).
+const noTestsCode = 'none';
 
 /// What a step shows besides its questions.
 enum StepKind {
@@ -201,6 +372,7 @@ class FormStep {
     this.skipMessage,
     this.cough,
     this.icon,
+    this.testCode,
   });
 
   final String key;
@@ -218,6 +390,10 @@ class FormStep {
   /// Shown on the review screen when the step was skipped.
   final LocalizedText? skipMessage;
   final CoughSettings? cough;
+
+  /// Lab form: the test (a code of the visit's tests question) this step records,
+  /// e.g. the X-ray reading for `chest_xray`. Filled once per participant.
+  final String? testCode;
 }
 
 class FormDefinition {
@@ -252,6 +428,11 @@ class FormDefinition {
     return null;
   }
 
+  int? stepWithTestCode(String code) {
+    final i = steps.indexWhere((s) => s.testCode == code);
+    return i < 0 ? null : i;
+  }
+
   static FormDefinition parse(String source) => _Parser().form(jsonDecode(source));
 }
 
@@ -260,7 +441,30 @@ const _keyPattern = r'^[a-z][a-z0-9_]*$';
 
 class _Parser {
   final _seen = <String>{};
+  final _types = <String, QuestionType>{};
   int? _registrationStep;
+
+  void _checkIncludes(ShowIf? rule, String where) {
+    for (final field in rule?.includesFields ?? const <String>{}) {
+      if (_types[field] != QuestionType.multiChoice) {
+        throw FormatException('$where: "includes" needs a multi_choice question, not "$field"');
+      }
+    }
+  }
+
+  void _checkRefs(ShowIf? rule, String key, String where) {
+    for (final ref in rule?.fields ?? const <String>{}) {
+      if (!_seen.contains(ref) || ref == key) throw FormatException('$where: showIf must refer to an earlier question, not "$ref"');
+    }
+    _checkIncludes(rule, where);
+  }
+
+  static String? _version(Map<String, Object?> map, String field, String where) {
+    final v = map[field];
+    if (v == null) return null;
+    if (v is String && isFormVersion(v)) return v;
+    throw FormatException('$where: "$field" must be a form version like 1.3.0-draft');
+  }
 
   FormDefinition form(Object? json) {
     final map = _map(json, 'form');
@@ -291,6 +495,7 @@ class _Parser {
     for (final ref in showIf?.fields ?? const <String>{}) {
       if (!_seen.contains(ref)) throw FormatException('$where: showIf must refer to a question in an earlier step, not "$ref"');
     }
+    _checkIncludes(showIf, where);
 
     final questionsJson = map['questions'] ?? const <Object?>[];
     if (questionsJson is! List) throw FormatException('$where: "questions" must be a list');
@@ -317,6 +522,7 @@ class _Parser {
       cough: kind == StepKind.cough ? _coughSettings(map['settings'], where) : null,
       questions: questions,
       icon: _icon(map, where),
+      testCode: map['testCode'] as String?,
     );
   }
 
@@ -365,10 +571,9 @@ class _Parser {
     }
 
     final showIf = map['showIf'] == null ? null : ShowIf.fromJson(map['showIf'], where);
-    for (final ref in showIf?.fields ?? const <String>{}) {
-      if (!_seen.contains(ref) || ref == key) throw FormatException('$where: showIf must refer to an earlier question, not "$ref"');
-    }
+    _checkRefs(showIf, key, where);
 
+    final groups = _groups(map['groups'], type, where);
     final choices = switch (type) {
       QuestionType.yesNo => const [Choice(AnswerCodes.yes, null), Choice(AnswerCodes.no, null)],
       QuestionType.yesNoDontKnow => const [
@@ -376,9 +581,10 @@ class _Parser {
         Choice(AnswerCodes.no, null),
         Choice(AnswerCodes.dontKnow, null),
       ],
-      QuestionType.singleChoice => _choices(map['choices'], where),
+      QuestionType.singleChoice || QuestionType.multiChoice => _choices(map['choices'], key, type, groups, where),
       _ => const <Choice>[],
     };
+    _types[key] = type;
 
     final min = map['min'] as num?;
     final max = map['max'] as num?;
@@ -414,6 +620,49 @@ class _Parser {
     }
     final softMaxDaysAgo = map['softMaxDaysAgo'] as int?;
 
+    final confirmTwice = map['confirmTwice'] == true;
+    final upperCase = switch (map['normalize']) {
+      null => false,
+      'upper' => true,
+      final other => throw FormatException('$where has unknown normalize "$other"'),
+    };
+    if ((confirmTwice || upperCase) && type != QuestionType.text) {
+      throw FormatException('$where: confirmTwice and normalize are for text questions');
+    }
+
+    if (map['more'] == true && map['required'] == true) throw FormatException('$where: a "more" question must be optional');
+
+    final defaultValue = map['default'] as String?;
+    if (defaultValue != null) {
+      final ok = switch (type) {
+        QuestionType.date => defaultValue == 'today',
+        QuestionType.singleChoice => choices.any((c) => c.value == defaultValue && !c.isRetired),
+        _ => false,
+      };
+      if (!ok) throw FormatException('$where: default "$defaultValue" is not allowed');
+    }
+
+    final siteDefaults = <String, List<String>>{};
+    if (map['siteDefaults'] case final Map<String, Object?> sites) {
+      if (type != QuestionType.multiChoice) throw FormatException('$where: siteDefaults are for multi_choice questions');
+      final codes = [for (final c in choices) if (!c.isRetired && !c.exclusive) c.value];
+      for (final MapEntry(key: site, value: list) in sites.entries) {
+        if (!RegExp(r'^[A-Z]{2,5}$').hasMatch(site)) throw FormatException('$where: "$site" is not a site code');
+        if (list == 'all') {
+          siteDefaults[site] = codes;
+        } else if (list is List && list.every((c) => codes.contains(c))) {
+          siteDefaults[site] = list.cast<String>();
+        } else {
+          throw FormatException('$where: siteDefaults for $site must be "all" or a list of its choices');
+        }
+      }
+    }
+
+    final labelBySite = <String, LocalizedText>{
+      if (map['labelBySite'] case final Map<String, Object?> labels)
+        for (final e in labels.entries) e.key: LocalizedText.fromJson(e.value, '$where labelBySite ${e.key}'),
+    };
+
     final pattern = map['pattern'] as String?;
     return Question(
       key: key,
@@ -442,22 +691,95 @@ class _Parser {
       minDate: minDate,
       softMaxDaysAgo: softMaxDaysAgo,
       icon: _icon(map, where),
+      addedIn: _version(map, 'addedIn', where),
+      retired: _version(map, 'retired', where),
+      confirmTwice: confirmTwice,
+      upperCase: upperCase,
+      defaultValue: defaultValue,
+      more: map['more'] == true,
+      siteDefaults: siteDefaults,
+      labelBySite: labelBySite,
+      groups: groups,
     );
   }
 
-  List<Choice> _choices(Object? json, String where) {
+  Map<String, ChoiceGroup> _groups(Object? json, QuestionType type, String where) {
+    if (json == null) return const {};
+    if (type != QuestionType.singleChoice || json is! Map<String, Object?>) {
+      throw FormatException('$where: "groups" must be an object on a single_choice question');
+    }
+    return {
+      for (final e in json.entries)
+        e.key: () {
+          final map = _map(e.value, '$where group "${e.key}"');
+          return ChoiceGroup(
+            key: e.key,
+            label: LocalizedText.fromJson(map['label'], '$where group "${e.key}" label'),
+            prompt: LocalizedText.fromJson(map['prompt'], '$where group "${e.key}" prompt'),
+            icon: _icon(map, '$where group "${e.key}"'),
+          );
+        }(),
+    };
+  }
+
+  List<Choice> _choices(Object? json, String key, QuestionType type, Map<String, ChoiceGroup> groups, String where) {
     if (json is! List || json.isEmpty) throw FormatException('$where needs a non-empty "choices" list');
     final values = <String>{};
-    return [
+    final choices = [
       for (final c in json)
         () {
           final map = _map(c, '$where choice');
           final value = _string(map, 'value', '$where choice');
+          final at = '$where choice "$value"';
           if (AnswerCodes.reserved.contains(value)) throw FormatException('$where: "$value" is a reserved code');
+          if (value.contains(AnswerCodes.listSeparator)) throw FormatException('$at must not contain "${AnswerCodes.listSeparator}"');
           if (!values.add(value)) throw FormatException('$where: choice "$value" appears twice');
-          return Choice(value, LocalizedText.fromJson(map['label'], '$where choice "$value"'), icon: _icon(map, '$where choice "$value"'));
+          final exclusive = map['exclusive'] == true;
+          if (exclusive && type != QuestionType.multiChoice) throw FormatException('$at: exclusive is for multi_choice questions');
+          final group = map['group'] as String?;
+          if (group != null && !groups.containsKey(group)) throw FormatException('$at: unknown group "$group"');
+          final showIf = map['showIf'] == null ? null : ShowIf.fromJson(map['showIf'], at);
+          _checkRefs(showIf, key, at);
+          final labelIf = [
+            for (final l in (map['labelIf'] as List?) ?? const [])
+              () {
+                final m = _map(l, '$at labelIf');
+                final when = ShowIf.fromJson(m['if'], '$at labelIf');
+                _checkRefs(when, key, at);
+                return ConditionalLabel(when, LocalizedText.fromJson(m['label'], '$at labelIf label'));
+              }(),
+          ];
+          return Choice(
+            value,
+            LocalizedText.fromJson(map['label'], at),
+            icon: _icon(map, at),
+            exclusive: exclusive,
+            retired: _version(map, 'retired', at),
+            showIf: showIf,
+            labelIf: labelIf,
+            group: group,
+            tbPositive: map['tbPositive'] == true,
+            notDone: map['notDone'] == true,
+            waiting: map['waiting'] == true,
+            sameAs: map['sameAs'] as String?,
+            notTb: map['notTb'] == true,
+            confirmedTb: map['confirmedTb'] == true,
+          );
         }(),
     ];
+    if (choices.where((c) => c.exclusive).length > 1) throw FormatException('$where: only one choice can be exclusive');
+    for (final c in choices) {
+      final same = c.sameAs;
+      if (same == null) continue;
+      final target = choices.where((t) => t.value == same).firstOrNull;
+      if (!c.isRetired || target == null || target.isRetired) {
+        throw FormatException('$where choice "${c.value}": sameAs is for a retired choice and must name an offered one');
+      }
+    }
+    for (final g in groups.keys) {
+      if (!choices.any((c) => c.group == g)) throw FormatException('$where: group "$g" has no choices');
+    }
+    return choices;
   }
 
   static Map<String, Object?> _map(Object? json, String where) {

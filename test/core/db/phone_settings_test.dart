@@ -112,4 +112,30 @@ void main() {
     final row = await db.select(db.answers).getSingle();
     expect((row.value, row.savedBy), ('41', 'W-01'));
   });
+
+  group('hospitals (one phone at every hub)', () {
+    final form = FormDefinition.parse(File(visitFormAsset).readAsStringSync());
+
+    test('tests done at each hospital: form defaults until the admin chooses; the change is logged', () async {
+      expect(await phone.siteTests('HUB'), isNull);
+      expect(siteTestCodes(form, 'HUB', null), {'cbnaat', 'afb_smear', 'culture', 'chest_xray'});
+      expect(siteTestCodes(form, 'OTY', null), {'cbnaat', 'truenat', 'afb_smear', 'culture', 'chest_xray'});
+
+      await expectLater(phone.changeSiteTests('HUB', ['cbnaat'], workerStamp), throwsA(isA<NotAllowed>()));
+      await phone.changeSiteTests('HUB', ['cbnaat', 'chest_xray'], adminStamp);
+      expect(await phone.siteTests('HUB'), {'cbnaat', 'chest_xray'});
+      expect(siteTestCodes(form, 'HUB', await phone.siteTests('HUB')), {'cbnaat', 'chest_xray'});
+      expect(await phone.siteTests('OTY'), isNull);
+      final entry = await db.select(db.auditLog).getSingle();
+      expect((entry.target, entry.oldValue, entry.newValue), ('site_tests_HUB', null, 'cbnaat;chest_xray'));
+    });
+
+    test('"Working at" can be changed by any staff member, and each change is logged', () async {
+      await phone.changeWorkingSite('OTY', workerStamp);
+      expect((await phone.load()).siteCode, 'OTY');
+      await expectLater(phone.changeWorkingSite('XYZ', workerStamp), throwsA(isA<InvalidSetting>()));
+      final entry = await db.select(db.auditLog).getSingle();
+      expect((entry.operatorId, entry.target, entry.newValue), ('W-02', SettingKeys.siteCode, 'OTY'));
+    });
+  });
 }

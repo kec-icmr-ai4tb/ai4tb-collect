@@ -83,9 +83,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                         studyId: state.pathParameters['studyId']!,
                         kind: LabEntryKind.test,
                         testId: testId == 'new' ? null : testId,
+                        testType: state.uri.queryParameters['type'],
                         reason: state.uri.queryParameters['reason'],
                       );
                     },
+                  ),
+                  GoRoute(
+                    path: 'xray',
+                    builder: (context, state) => LabEntryScreen(
+                      studyId: state.pathParameters['studyId']!,
+                      kind: LabEntryKind.xray,
+                      reason: state.uri.queryParameters['reason'],
+                    ),
                   ),
                   GoRoute(
                     path: 'final',

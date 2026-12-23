@@ -308,6 +308,35 @@ class LabResults extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// A test added from the participant's lab screen after the visit (it was not chosen in
+/// the visit). Never deleted; one added by mistake is set aside (`rejected`) with a reason.
+@DataClassName('AddedTestRow')
+class LabTestsAdded extends Table {
+  @override
+  String get tableName => 'lab_tests_added';
+
+  TextColumn get id => text()();
+  TextColumn get studyId => text().references(Participants, #studyId)();
+
+  /// A code of the visit's tests question, e.g. `truenat`.
+  TextColumn get testCode => text()();
+
+  /// `kept` or `rejected`.
+  TextColumn get status => text()();
+  TextColumn get statusReason => text().nullable()();
+  DateTimeColumn get statusChangedAt => dateTime().nullable()();
+
+  DateTimeColumn get addedAt => dateTime()();
+  TextColumn get addedBy => text()();
+  TextColumn get deviceId => text()();
+  TextColumn get appVersion => text()();
+  TextColumn get formVersion => text()();
+  BoolColumn get isTest => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// The radiologist's X-ray reading and the study doctor's final classification:
 /// one row per participant, answers from the lab form as JSON.
 @DataClassName('ClassificationRow')

@@ -18,6 +18,7 @@ import '../db/visit_repository.dart';
 import '../db/xray_repository.dart';
 import '../forms/form_definition.dart';
 import '../forms/form_logic.dart';
+import '../labs/lab_cards.dart';
 import '../storage/media_dirs.dart';
 import 'csv.dart';
 import 'export_files.dart';
@@ -161,7 +162,8 @@ typedef _AppColumn = (String name, String label, String type, String allowed);
 
 const _yesNo = 'yes | no';
 const _specialCodes =
-    'not_answered = optional question left empty; not_applicable = question not shown because of an earlier answer';
+    'not_answered = optional question left empty; not_applicable = question not shown because of an earlier answer; '
+    'not_asked = question not in the form version used for this entry';
 
 const _participantColumns = <_AppColumn>[
   ('study_id', 'Study ID', 'text', ''),
@@ -209,6 +211,18 @@ const _mediaColumns = <_AppColumn>[
     _yesNo,
   ),
   ('lab_tests_count', 'Lab tests entered (not counting ones set aside); details in lab_results.csv', 'integer', ''),
+  (
+    'tests_added_later',
+    'Tests added on the lab screen after the visit (codes of tests_planned, separated by ";")',
+    'codes',
+    '',
+  ),
+  (
+    'tests_waiting',
+    'Tests chosen or added that are still waiting for their report (codes separated by ";")',
+    'codes',
+    '',
+  ),
   ('lab_status', 'pending until the final classification is entered', 'code', 'pending | classified'),
   ('lab_form_version', 'Version of the lab form used for the final classification', 'text', ''),
 ];
@@ -478,6 +492,10 @@ class DatasetExporter {
     final visitQuestions = _visitQuestions;
     final followUp = _followUpQuestions;
     final consentAudio = _visitForm.questionWithRole(QuestionRoles.consentAudio);
+    final labCards = LabCards(labForm: _labForm, visitForm: _visitForm);
+    final plannedKey = _visitForm.questionWithRole(QuestionRoles.testsPlanned)?.key;
+    final finalKey = _labForm.questionWithRole(QuestionRoles.finalClassification)?.key;
+    final xrayStep = labCards.xrayStep;
 
     final manifestHeader = [
       for (final c in _participantColumns) c.$1,
@@ -504,12 +522,13 @@ class DatasetExporter {
       final answerRows = await (_db.select(_db.answers)..where((t) => t.visitId.equals(visit.id))).get();
       final values = {for (final a in answerRows) a.key: a.value};
       final computed = visitLogic.computed(values);
-      final visible = visitLogic.visibility(values);
-      String exported(Question q) {
-        if (visible[q.key] != true) return AnswerCodes.notApplicable;
-        final v = values[q.key] ?? computed[q.key];
-        return v == null || v.isEmpty ? AnswerCodes.notAnswered : v;
-      }
+      final visible = visitLogic.visibility(values, historical: true);
+      String exported(Question q) => FormLogic.visitExportValue(
+        q,
+        values[q.key] ?? computed[q.key],
+        shown: visible[q.key] == true,
+        savedWith: visit.formVersion,
+      );
 
       final audioOk =
           consentAudio != null && visible[consentAudio.key] == true && values[consentAudio.key] == AnswerCodes.yes;
@@ -555,8 +574,37 @@ class DatasetExporter {
         _db.finalClassifications,
       )..where((t) => t.studyId.equals(id))).getSingleOrNull();
       final classValues = classification == null ? null : decodeAnswers(classification.answers);
-      final classVisible = classValues == null ? null : labLogic.visibility(classValues);
-      if (classification == null) labPending++;
+      final classVisible = classValues == null ? null : labLogic.visibility(classValues, historical: true);
+      final classified = hasFinalAnswer(classification, finalKey);
+      if (!classified) labPending++;
+      final added =
+          await (_db.select(_db.labTestsAdded)
+                ..where((t) => t.studyId.equals(id))
+                ..orderBy([(t) => OrderingTerm.asc(t.addedAt)]))
+              .get();
+      final planned = plannedKey == null ? null : values[plannedKey];
+      final overview = labCards.build(planned: planned, added: added, tests: labs, classification: classValues ?? const {});
+      final xrayKeys = {for (final q in xrayStep?.questions ?? const <Question>[]) q.key};
+      final xrayExpected = overview.cards.any((c) => c.isXray);
+
+      /// The X-ray reading and the final classification are entered separately: a step with no
+      /// answers yet is empty (waiting), or not_applicable for an X-ray that was not one of the tests.
+      String? followUpValue(Question q) {
+        final stepKeys = xrayKeys.contains(q.key)
+            ? xrayKeys
+            : {for (final s in _labForm.steps) if (s.questions.contains(q)) for (final x in s.questions) x.key};
+        final entered = classValues != null && stepKeys.any((k) => classValues[k] != null);
+        if (!entered) {
+          final notPlanned = xrayKeys.contains(q.key) && !xrayExpected && isAnswered(planned);
+          return notPlanned ? AnswerCodes.notApplicable : null;
+        }
+        return FormLogic.labExportValue(
+          q,
+          classValues[q.key],
+          shown: classVisible![q.key] == true,
+          savedWith: classification!.formVersion,
+        );
+      }
 
       final history =
           await (_db.select(_db.auditLog)
@@ -601,20 +649,20 @@ class DatasetExporter {
         shippedXrays.map((x) => x.fileName).join('; '),
         _yn(shippedXrays.isNotEmpty),
         '${labs.where((l) => l.status == LabStatus.kept).length}',
-        classification == null ? 'pending' : 'classified',
+        [
+          for (final a in added)
+            if (a.status == LabStatus.kept) a.testCode,
+        ].join(AnswerCodes.listSeparator),
+        overview.waiting.map((c) => c.testCode).join(AnswerCodes.listSeparator),
+        classified ? 'classified' : 'pending',
         classification?.formVersion,
-        for (final q in followUp)
-          classValues == null
-              ? null
-              : (classVisible![q.key] == true
-                    ? (classValues[q.key] ?? AnswerCodes.notAnswered)
-                    : AnswerCodes.notApplicable),
+        for (final q in followUp) followUpValue(q),
         '$amendments',
       ]);
 
       for (final l in labs) {
         final v = decodeAnswers(l.answers);
-        final shown = labLogic.visibility(v);
+        final shown = labLogic.visibility(v, historical: true);
         labRows.add([
           id,
           '${l.testNumber}',
@@ -626,7 +674,7 @@ class DatasetExporter {
           _t(l.updatedAt),
           l.formVersion,
           for (final q in _labTestQuestions)
-            shown[q.key] == true ? (v[q.key] ?? AnswerCodes.notAnswered) : AnswerCodes.notApplicable,
+            FormLogic.labExportValue(q, v[q.key], shown: shown[q.key] == true, savedWith: l.formVersion),
         ]);
       }
       if (manifestOnly) continue;
@@ -710,7 +758,22 @@ class DatasetExporter {
       texts['$dir/${ExportFiles.labsJson}'] = _json({
         'study_id': id,
         'lab_form_id': _labForm.formId,
-        'lab_status': classification == null ? 'pending' : 'classified',
+        'lab_status': classified ? 'classified' : 'pending',
+        'tests_waiting': [for (final c in overview.waiting) c.testCode],
+        'tests_added_later': [
+          for (final a in added)
+            {
+              'test_code': a.testCode,
+              'status': a.status,
+              'status_reason': a.statusReason,
+              'status_changed_at': _t(a.statusChangedAt),
+              'added_at': _t(a.addedAt),
+              'added_by': a.addedBy,
+              'device_id': a.deviceId,
+              'app_version': a.appVersion,
+              'form_version': a.formVersion,
+            },
+        ],
         'tests': [
           for (final l in labs)
             {
@@ -765,9 +828,12 @@ class DatasetExporter {
     DictionaryEntry app(String file, _AppColumn c) =>
         DictionaryEntry(file: file, column: c.$1, labelEn: c.$2, type: c.$3, allowed: c.$4);
     DictionaryEntry question(String file, FormDefinition form, Question q, {String extra = ''}) {
+      String choice(Choice c) => [
+        c.label == null ? c.value : '${c.value} = ${c.label!.en}',
+        if (c.isRetired) ' (earlier form versions only)',
+      ].join();
       final allowed = switch (q.type) {
-        _ when q.type.isChoice =>
-          q.choices.map((c) => c.label == null ? c.value : '${c.value} = ${c.label!.en}').join(' | '),
+        _ when q.type.isChoice => q.choices.map(choice).join(' | '),
         QuestionType.number || QuestionType.computed || QuestionType.year => [
           if (q.min != null) 'min ${formatNumber(q.min!)}',
           if (q.max != null) 'max ${formatNumber(q.max!)}',
@@ -787,7 +853,10 @@ class DatasetExporter {
         source: '${form.formId} ${form.version}',
         notes: [
           _specialCodes,
+          if (q.type == QuestionType.multiChoice) 'several codes, separated by ";", in the order listed',
           if (q.type == QuestionType.text) 'free text typed by the worker',
+          if (q.retired case final v?) 'not asked from form version $v on (earlier entries only)',
+          if (q.addedIn case final v?) 'asked from form version $v on; earlier entries are not_asked',
           if (extra.isNotEmpty) extra,
         ].join('. '),
       );
@@ -798,7 +867,7 @@ class DatasetExporter {
       for (final q in _visitQuestions) question(ExportFiles.manifest, _visitForm, q),
       for (final c in _mediaColumns) app(ExportFiles.manifest, c),
       for (final q in _followUpQuestions)
-        question(ExportFiles.manifest, _labForm, q, extra: 'empty while lab_status = pending'),
+        question(ExportFiles.manifest, _labForm, q, extra: 'empty until this part is entered on the lab screen'),
       for (final c in _endColumns) app(ExportFiles.manifest, c),
       for (final c in _labColumns) app(ExportFiles.labResults, c),
       for (final q in _labTestQuestions) question(ExportFiles.labResults, _labForm, q),
@@ -882,7 +951,8 @@ checksums.sha256     SHA-256 of every file; check with: sha256sum -c checksums.s
 export_info.json     who made the export, when, on which phone, counts and any problems found
 
 Names, phone numbers and hospital numbers are never included.
-"No", "dont_know", "not_answered" and "not_applicable" are different values; do not merge them.
+"No", "dont_know", "not_answered", "not_applicable" and "not_asked" are different values; do not merge them.
+Several codes in one cell (e.g. tests_planned) are separated by ";".
 CSV files are UTF-8 with a byte-order mark (Python: encoding="utf-8-sig").
 ''';
 }

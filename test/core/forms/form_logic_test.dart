@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:ai4tb_collect/core/forms/form_definition.dart';
 import 'package:ai4tb_collect/core/forms/form_logic.dart';
 import 'package:ai4tb_collect/core/forms/form_providers.dart';
+import 'package:ai4tb_collect/core/forms/show_if.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -32,9 +33,125 @@ void main() {
     });
 
     test('a follow-up of a hidden question is also hidden', () {
+      final values = {'smoking': 'current'};
+      expect(logic.visibility(values)['smoking_type'], isTrue);
+      expect(logic.visibility({...values, 'smoking': 'never'})['smoking_type'], isFalse);
+      final earlier = {'prev_tb_treatment': 'yes'};
+      expect(logic.visibility(earlier)['prev_tb_site'], isTrue);
+      expect(logic.visibility({'prev_tb_treatment': 'no'})['prev_tb_site'], isFalse);
+    });
+
+    test('retired questions are never asked, but still count when reading old entries', () {
       final values = {'cohort': 'C', 'c_condition': 'other'};
-      expect(logic.visibility(values)['c_condition_other'], isTrue);
-      expect(logic.visibility({...values, 'cohort': 'A'})['c_condition_other'], isFalse);
+      expect(logic.visibility(values)['c_condition_other'], isFalse);
+      expect(logic.visibility(values, historical: true)['c_condition_other'], isTrue);
+      expect(logic.visibility(values, historical: true)['education'], isTrue);
+      expect(logic.visibility({})['nikshay_id'], isFalse);
+      expect(logic.visibility({})['contact_phone'], isFalse);
+      expect(logic.visibility({})['hospital_reg_no'], isTrue);
+    });
+  });
+
+  group('Stage 7 form changes', () {
+    test('Nikshay ID and phone are no longer asked; the hospital ID is typed twice, in capitals', () {
+      final registration = form.steps[form.registrationStep!];
+      final asked = [for (final q in registration.questions) if (!q.isRetired) q.key];
+      expect(asked, ['hospital_reg_no']);
+      final id = q('hospital_reg_no');
+      expect(id.role, QuestionRoles.hospitalId);
+      expect(id.confirmTwice, isTrue);
+      expect(id.required, isTrue);
+      expect(logic.checkInput(id, '  op-123/a ').value, 'OP-123/A');
+      expect(logic.checkInput(id, 'OP 123').problem, InputProblem.badFormat);
+      expect(logic.checkInput(id, 'OP_123').problem, InputProblem.badFormat);
+      for (final site in ['HUB', 'OTY', 'CHN']) {
+        expect(id.labelAt(site).en, isNotEmpty);
+      }
+    });
+
+    test('no typed "other" boxes are asked any more, except the hospital ID and consent serial', () {
+      final typed = [
+        for (final q in form.questions.values)
+          if (q.type == QuestionType.text && !q.isRetired) q.key,
+      ];
+      expect(typed, unorderedEquals(['consent_serial', 'hospital_reg_no']));
+    });
+
+    test('the tests step is just before Review, with site defaults from the form', () {
+      final tests = form.questionWithRole(QuestionRoles.testsPlanned)!;
+      expect(tests.type, QuestionType.multiChoice);
+      expect(tests.stepIndex, form.stepOfKind(StepKind.review)! - 1);
+      expect(tests.choices.map((c) => c.value), ['cbnaat', 'truenat', 'afb_smear', 'culture', 'chest_xray', 'none']);
+      expect(tests.siteDefaults['HUB'], ['cbnaat', 'afb_smear', 'culture', 'chest_xray']);
+      expect(tests.siteDefaults['OTY'], ['cbnaat', 'truenat', 'afb_smear', 'culture', 'chest_xray']);
+      expect(tests.addedIn, form.version);
+    });
+
+    test('ticking tests: stored in form order, "None of these yet" clears the others', () {
+      final tests = q('tests_planned');
+      var v = logic.toggle(tests, null, 'culture');
+      v = logic.toggle(tests, v, 'cbnaat');
+      expect(v, 'cbnaat;culture');
+      expect(logic.toggle(tests, v, 'none'), 'none');
+      expect(logic.toggle(tests, 'none', 'afb_smear'), 'afb_smear');
+      expect(logic.toggle(tests, 'afb_smear', 'afb_smear'), isNull);
+      expect(splitCodes('cbnaat;culture'), ['cbnaat', 'culture']);
+    });
+
+    test('the site filters the tests offered; "None" is always offered', () {
+      final tests = q('tests_planned');
+      final offered = logic.offeredChoices(tests, {}, allowed: {'cbnaat', 'chest_xray'});
+      expect(offered.map((c) => c.value), ['cbnaat', 'chest_xray', 'none']);
+    });
+
+    test('"includes" show-if on a multi-choice answer', () {
+      final rule = Includes('tests_planned', 'chest_xray');
+      expect(rule.matches({'tests_planned': 'cbnaat;chest_xray'}), isTrue);
+      expect(rule.matches({'tests_planned': 'cbnaat'}), isFalse);
+      expect(rule.matches({}), isFalse);
+    });
+
+    test('optional details are folded under "More"; the must-have questions stay required', () {
+      for (final key in ['respiratory_rate', 'spo2', 'occupation', 'residence', 'chest_pain', 'alcohol', 'tb_contact', 'xray_place']) {
+        expect(q(key).more, isTrue, reason: key);
+        expect(q(key).required, isFalse, reason: key);
+      }
+      for (final key in [
+        'cohort', 'consent_written', 'consent_audio_storage', 'age_years', 'sex', 'height_cm', 'weight_kg',
+        'temperature_f', 'heart_rate', 'cough', 'cough_days', 'haemoptysis', 'fever', 'night_sweats', 'weight_loss',
+        'prev_tb_treatment', 'on_tb_treatment', 'on_tb_treatment_days', 'diabetes', 'hiv_status', 'xray_available',
+        'xray_source', 'smoked_7d', 'prev_tb_site', 'tests_planned',
+      ]) {
+        expect(q(key).required, isTrue, reason: key);
+        expect(q(key).more, isFalse, reason: key);
+      }
+      for (final key in ['education', 'ses_category', 'other_symptoms']) {
+        expect(q(key).isRetired, isTrue, reason: key);
+      }
+    });
+
+    test('new questions are "not asked" for older entries; retired ones from their version on', () {
+      expect(q('smoked_7d').notAskedIn('1.2.0-draft'), isTrue);
+      expect(q('smoked_7d').notAskedIn('1.3.0-draft'), isFalse);
+      expect(q('education').notAskedIn('1.2.0-draft'), isFalse);
+      expect(q('education').notAskedIn('1.3.0-draft'), isTrue);
+      expect(compareFormVersions('1.10.0-draft', '1.9.0'), 1);
+      expect(compareFormVersions('1.2.0-draft', '1.2.0'), 0);
+    });
+
+    test('export codes: not applicable, not asked and not answered stay distinct', () {
+      expect(FormLogic.visitExportValue(q('smoked_7d'), null, shown: true, savedWith: '1.2.0-draft'), 'not_asked');
+      expect(FormLogic.visitExportValue(q('smoked_7d'), null, shown: true, savedWith: '1.3.0-draft'), 'not_answered');
+      expect(FormLogic.visitExportValue(q('smoked_7d'), 'no', shown: true, savedWith: '1.3.0-draft'), 'no');
+      expect(FormLogic.visitExportValue(q('prev_tb_site'), null, shown: false, savedWith: '1.3.0-draft'), 'not_applicable');
+      expect(FormLogic.visitExportValue(q('education'), 'primary', shown: true, savedWith: '1.2.0-draft'), 'primary');
+      expect(FormLogic.visitExportValue(q('education'), null, shown: true, savedWith: '1.3.0-draft'), 'not_asked');
+    });
+
+    test('a finished old visit does not count new questions as missing', () {
+      final tests = step('tests');
+      expect(logic.stepStatus(tests, {}).missing.map((q) => q.key), ['tests_planned']);
+      expect(logic.stepStatus(tests, {}, savedWith: '1.2.0-draft').missing, isEmpty);
     });
   });
 
@@ -79,7 +196,7 @@ void main() {
   });
 
   group('text entry', () {
-    test('phone number must be 10 digits', () {
+    test('a pattern is checked (old phone question, kept for old entries)', () {
       expect(logic.checkInput(q('contact_phone'), '9876543210').value, '9876543210');
       expect(logic.checkInput(q('contact_phone'), '98765').problem, InputProblem.badFormat);
       expect(logic.checkInput(q('contact_phone'), '98765abcde').problem, InputProblem.badFormat);
@@ -94,18 +211,18 @@ void main() {
   group('step status', () {
     test('lists the required questions still to answer', () {
       final status = logic.stepStatus(step('eligibility'), {'cohort': 'C'});
-      expect(status.missing.map((q) => q.key), ['c_condition', 'recruitment_source']);
+      expect(status.missing.map((q) => q.key), ['c_condition']);
       expect(status.canProceed, isFalse);
     });
 
     test('ignores hidden questions', () {
-      final status = logic.stepStatus(step('eligibility'), {'cohort': 'A', 'recruitment_source': 'opd'});
+      final status = logic.stepStatus(step('eligibility'), {'cohort': 'A'});
       expect(status.canProceed, isTrue);
     });
 
     test('"Not answered" does not count as an answer for a required question', () {
-      final status = logic.stepStatus(step('eligibility'), {'cohort': 'A', 'recruitment_source': 'not_answered'});
-      expect(status.missing.map((q) => q.key), ['recruitment_source']);
+      final status = logic.stepStatus(step('eligibility'), {'cohort': 'C', 'c_condition': 'not_answered'});
+      expect(status.missing.map((q) => q.key), ['c_condition']);
     });
 
     test('consent = No blocks the visit', () {
@@ -135,8 +252,8 @@ void main() {
 
     test('optional questions left empty are listed for "not answered"', () {
       final values = {'height_cm': '170'};
-      expect(logic.unansweredOptional(step('vitals'), values).map((q) => q.key), ['spo2']);
-      expect(logic.unansweredOptional(step('vitals'), {'spo2': '97'}), isEmpty);
+      expect(logic.unansweredOptional(step('vitals'), values).map((q) => q.key), ['respiratory_rate', 'spo2']);
+      expect(logic.unansweredOptional(step('vitals'), {'spo2': '97', 'respiratory_rate': '16'}), isEmpty);
     });
   });
 

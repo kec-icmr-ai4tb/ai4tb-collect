@@ -4386,6 +4386,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upload X-ray files'**
   String get settingUploadXray;
+
+  /// No description provided for @typeItAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Type it again'**
+  String get typeItAgain;
+
+  /// No description provided for @entriesDontMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ The two entries are not the same. Please check.'**
+  String get entriesDontMatch;
+
+  /// No description provided for @problemIdCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'✕ Only letters, numbers, / and -'**
+  String get problemIdCharacters;
+
+  /// No description provided for @hospitalIdLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Hospital ID: {id}'**
+  String hospitalIdLine(String id);
+
+  /// No description provided for @alreadyRegisteredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in the study'**
+  String get alreadyRegisteredTitle;
+
+  /// No description provided for @alreadyRegisteredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This patient is already in the study as {studyId}. Open that record?'**
+  String alreadyRegisteredBody(String studyId);
+
+  /// No description provided for @alreadyRegisteredCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the number'**
+  String get alreadyRegisteredCheck;
+
+  /// No description provided for @alreadyRegisteredOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {studyId}'**
+  String alreadyRegisteredOpen(String studyId);
+
+  /// No description provided for @moreDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'More details (optional)'**
+  String get moreDetails;
+
+  /// No description provided for @moreDetailsHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide more details'**
+  String get moreDetailsHide;
+
+  /// No description provided for @workingAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Working at'**
+  String get workingAt;
+
+  /// No description provided for @workingAtPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Which hospital are you working at?'**
+  String get workingAtPick;
+
+  /// No description provided for @visitSiteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'This patient is at {site} ({code}). Right?'**
+  String visitSiteQuestion(String site, String code);
+
+  /// No description provided for @visitSiteChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change hospital'**
+  String get visitSiteChange;
+
+  /// No description provided for @noLongerAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'no longer asked'**
+  String get noLongerAsked;
+
+  /// No description provided for @notAskedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Not asked (older form)'**
+  String get notAskedValue;
+
+  /// No description provided for @hospitalIdUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'This hospital ID is already used by {studyId} at this hospital. Nothing was changed.'**
+  String hospitalIdUsedBy(String studyId);
+
+  /// No description provided for @siteTestsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests done at each hospital'**
+  String get siteTestsSection;
+
+  /// No description provided for @siteTestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests done at {site}'**
+  String siteTestsTitle(String site);
+
+  /// No description provided for @siteTestsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get siteTestsNone;
+
+  /// No description provided for @setupTestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which tests are done at this hospital?'**
+  String get setupTestsTitle;
+
+  /// No description provided for @setupTestsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick every test done at {site}. Only these are offered in the visit. You can change this later in Settings, also for the other hospitals.'**
+  String setupTestsBody(String site);
+
+  /// No description provided for @reportsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports waiting'**
+  String get reportsWaiting;
+
+  /// No description provided for @reportsWaitingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports waiting: {count}'**
+  String reportsWaitingCount(String count);
+
+  /// No description provided for @labWarnPositiveNotTb.
+  ///
+  /// In en, this message translates to:
+  /// **'A test is Positive, but the final diagnosis is Not TB.'**
+  String get labWarnPositiveNotTb;
+
+  /// No description provided for @labWarnConfirmedNoPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'The final diagnosis is Confirmed TB, but no test is Positive.'**
+  String get labWarnConfirmedNoPositive;
+
+  /// No description provided for @labWarnWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Some tests are still waiting for their report: {tests}.'**
+  String labWarnWaiting(String tests);
+
+  /// No description provided for @labCardWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for report'**
+  String get labCardWaiting;
+
+  /// No description provided for @labCardEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered'**
+  String get labCardEntered;
+
+  /// No description provided for @labCardNotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done'**
+  String get labCardNotDone;
+
+  /// No description provided for @readbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check before saving'**
+  String get readbackTitle;
+
+  /// No description provided for @readbackChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'What changes:'**
+  String get readbackChanges;
+
+  /// No description provided for @readbackAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this the same as the written report?'**
+  String get readbackAsk;
+
+  /// No description provided for @readbackBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get readbackBack;
+
+  /// No description provided for @readbackSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct, save'**
+  String get readbackSave;
+
+  /// No description provided for @labCopyFromReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy from the written report.'**
+  String get labCopyFromReport;
+
+  /// No description provided for @labCheckAndSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Check and save'**
+  String get labCheckAndSave;
+
+  /// No description provided for @labRemoveAddedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {test}? It was added by mistake.'**
+  String labRemoveAddedTitle(String test);
+
+  /// No description provided for @labAddTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which test?'**
+  String get labAddTestTitle;
+
+  /// No description provided for @labNoTestsChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No tests were chosen in the visit.'**
+  String get labNoTestsChosen;
+
+  /// No description provided for @labAddUnplanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a test that wasn\'t planned'**
+  String get labAddUnplanned;
+
+  /// No description provided for @labAddedLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Added after the visit'**
+  String get labAddedLater;
+
+  /// No description provided for @labResultNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Result (lab entry {number})'**
+  String labResultNumber(String number);
+
+  /// No description provided for @labRemoveAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by mistake'**
+  String get labRemoveAdded;
+
+  /// No description provided for @labEnterReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter report'**
+  String get labEnterReport;
+
+  /// No description provided for @labAddAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another result for this test'**
+  String get labAddAnother;
+
+  /// No description provided for @labsFilterNoFinal.
+  ///
+  /// In en, this message translates to:
+  /// **'No final diagnosis'**
+  String get labsFilterNoFinal;
+
+  /// No description provided for @labsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Study ID, number, or the whole hospital ID'**
+  String get labsSearchHint;
+
+  /// No description provided for @hospitalMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this the right patient?'**
+  String get hospitalMatchTitle;
+
+  /// No description provided for @hospitalMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Hospital ID {hospitalId} = Study ID {studyId}. Is this the right patient?'**
+  String hospitalMatchBody(String hospitalId, String studyId);
+
+  /// No description provided for @hospitalMatchOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, open'**
+  String get hospitalMatchOpen;
+
+  /// No description provided for @hospitalMatchFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found by hospital ID: tap to check'**
+  String get hospitalMatchFound;
+
+  /// No description provided for @historyEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered: {question}: {value}'**
+  String historyEntered(String question, String value);
+
+  /// No description provided for @historyTestAddedLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Test added after the visit: {test}'**
+  String historyTestAddedLater(String test);
+
+  /// No description provided for @historyTestAddedSetAside.
+  ///
+  /// In en, this message translates to:
+  /// **'Test removed (added by mistake): {test}'**
+  String historyTestAddedSetAside(String test);
+
+  /// No description provided for @colTestsAddedLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Tests added later'**
+  String get colTestsAddedLater;
+
+  /// No description provided for @colTestsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports waiting'**
+  String get colTestsWaiting;
 }
 
 class _AppLocalizationsDelegate

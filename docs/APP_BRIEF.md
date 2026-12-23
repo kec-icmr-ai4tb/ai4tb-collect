@@ -43,14 +43,16 @@ Login (select worker + 4-digit PIN)
   └─ Home
        ├─ Start new participant  → Visit flow (section 5)
        ├─ Continue incomplete     → list of unfinished visits → resumes where left
-       ├─ Add lab results         → search study ID → lab entry (section 8)
+       ├─ Add lab results         → search study ID or hospital ID → one card per test (section 8)
        ├─ Records                 → list, status badges, view (read-only after lock)
        ├─ Dataset                 → summary (counts, bars) and table of the finished visits, as exported (Stage 6a)
        ├─ Export / Upload         → section 10
        └─ Settings (admin PIN)    → site, device registration, workers, language, test mode
 ```
 
-Home shows simple counts: today's participants, incomplete visits, pending lab results, records not yet exported/uploaded.
+Home shows simple counts: today's participants, incomplete visits, reports waiting, records not yet exported/uploaded.
+
+**One phone for all three hospitals (Stage 7, 2026-12-22):** Home shows "Working at: <hospital>" with **Change** (any worker; logged). Every new visit first asks "This patient is at <hospital>. Right?". The visit keeps that site and its study ID starts with it. The tests done at each hospital are set in Settings (and for the first hospital in the setup wizard).
 
 **Roles (agreed 2026-11-18; details in [STAGE5_PLAN.md](STAGE5_PLAN.md) §2):** two roles, **Worker** and **Admin**.
 - Workers collect data, enter lab results, see identifiers, and amend with a reason.
@@ -65,17 +67,20 @@ One section per screen. A progress bar shows "Step 3 of 9". **Save & exit** is a
 |---|---|---|
 | 1 | Eligibility & group | Cohort: A Confirmed TB / B Presumptive TB / C Non-TB respiratory disease / D Healthy control. For C: condition (COPD, asthma, pneumonia, bronchitis, NTM, other). Recruitment source (OPD, DTC referral, ward, community volunteer, patient attendant, other). |
 | 2 | Consent | Written informed consent obtained (must be Yes to continue). Consent form serial number. Consent given by: self / legally authorised representative / thumb impression with witness. Separate yes/no: consent to store cough audio; consent to future research use. **[CONFIRM wording with IEC]** |
-| 3 | Registration | App generates the study ID (section 9) and shows it large. Identifiers stored in the protected table only: hospital/OPD registration number, Nikshay ID (optional), contact phone (optional, for follow-up). **[CONFIRM which identifiers the IEC allows]** |
+| 3 | Registration | **Hospital patient ID (given by the doctor)**, typed twice (the two must match). Trimmed and stored in capitals; letters, digits, `/` and `-` only. Stored in the protected identifiers table only. The same hospital ID can't be registered twice at the same hospital on this phone (test and real data are checked separately): the app offers to open the existing record instead. The study ID (section 9) is made when Next is pressed, and shown large from step 4 on. Nikshay ID and contact phone are no longer asked (Stage 7); old values stay in the table. **[CONFIRM which identifiers the IEC allows]** |
 | 4 | Demographics | Age (years), sex (male/female/other), occupation (category list), residence (urban/rural/tribal), education level, socioeconomic status **[CONFIRM scale, e.g. modified Kuppuswamy]**. |
 | 5 | Vitals & body | Height (cm), weight (kg), BMI (auto-calculated, shown, not typed), temperature **[CONFIRM °C or °F, one only]**, heart rate (/min), respiratory rate (/min), SpO₂ % (optional). |
 | 6 | Symptoms | Each Yes/No/Don't know: cough; cough duration (days); productive cough; haemoptysis; fever (+ days); night sweats; unintentional weight loss; chest pain; breathlessness; fatigue; loss of appetite. One optional free-text "other symptoms" field. |
 | 7 | Risk factors & history | Smoking (never/former/current; if current or former, type: cigarette/bidi/other); alcohol (never/former/current); diabetes; HIV status (positive/negative/unknown/declined); previous TB treatment (+ year, completed?); close TB contact (household/other/none/don't know); known COPD; known asthma. **Currently on anti-TB treatment? If yes, days since start** (essential for Cohort A, because treatment changes cough). |
 | 8 | Cough recording | Guided recording (section 6). |
 | 9 | Chest X-ray | Available? If yes, attach (section 7). |
-| 10 | Review | Summary of all answers grouped by section, each with an Edit link. Missing required items highlighted. |
-| 11 | Finish | Confirmation with study ID shown large. Visit locked. Later changes go through an "amend" action that logs the reason. |
+| 10 | Tests | "Which tests is this patient having?": picture cards, tick all that apply (CBNAAT, TrueNat, AFB smear, culture, chest X-ray, or "None of these yet"). Only the tests done at this hospital are offered. Stored as codes separated by `;`. |
+| 11 | Review | Summary of all answers grouped by section, each with an Edit link. Missing required items highlighted. |
+| 12 | Finish | Confirmation with study ID and hospital ID shown large. Visit locked. Later changes go through an "amend" action that logs the reason. |
 
 **Draft list:** the questions above come from the ICMR proposal's variable table (demographic, clinical, risk factors) and the CODA TB DREAM clinical variables. A clinician must review them before the form is frozen as v1.
+
+**Lighter visit (Stage 7, visit form `1.3.0-draft`, details in [STAGE7_PLAN.md](STAGE7_PLAN.md) §6):** answers are picked, not typed (only the hospital ID and the consent serial number are typed). "Other – describe" boxes, education, socioeconomic status and "other symptoms" are no longer asked. Optional questions sit under "More details (optional)". New required questions: "Smoked in the last 7 days?" and, after earlier TB treatment, "Where was the earlier TB?". Questions no longer asked keep their old answers, which are still exported.
 
 **Show/skip logic:** follow-up questions appear only when relevant (e.g. "fever duration" only if fever = Yes). Number fields have allowed ranges. A value outside the typical range shows a soft warning ("Are you sure? 250 kg"); a value outside the possible range is blocked.
 
@@ -124,38 +129,47 @@ The on-device check is a simple v1 quality gate. The proposal's full Cough Activ
 
 ## 8. Lab results and final diagnosis (follow-up)
 
-Results arrive days later. **Add lab results** → search by study ID (or scan the ID label later) → add one or more tests:
+Results arrive days later. **Add lab results** → search by study ID, or by the **whole** hospital ID (a confirmation card "Hospital ID X = Study ID Y. Is this the right patient?" comes first) → one card per test chosen in the visit (Waiting for report / Entered / Not done). A test that wasn't planned can be added on this screen (every test is offered; logged).
+
+Results are copied from the written report with big buttons (lab form `1.2.0-draft`):
 
 | Field | Values |
 |---|---|
-| Test | CBNAAT/GeneXpert, TrueNat, ZN smear, fluorescent smear, culture (LJ/MGIT), other |
-| Sample | Sputum (spot/early morning), induced sputum, BAL, other |
-| Sample date, result date | dates |
-| Result | MTB detected / not detected / invalid / error / pending |
-| Rifampicin resistance (NAAT) | detected / not detected / indeterminate / not applicable |
-| Smear grade | negative / scanty / 1+ / 2+ / 3+ |
-| Culture | positive MTB / positive NTM / negative / contaminated |
+| Test | CBNAAT/GeneXpert, TrueNat, AFB smear, culture (set by the card) |
+| Sample | Sputum (pre-selected) / bronchoscopy wash (BAL) |
+| Result (CBNAAT, TrueNat, smear) | Positive / Negative / Invalid-error-no result (NAAT only) |
+| Rifampicin resistance (NAAT, when positive) | detected / not detected / not written |
+| Smear grade (when positive) | scanty / 1+ / 2+ / 3+ / not written |
+| Culture | Positive → TB (MTB) / NTM / type not written; negative; contaminated |
+| Date on the report | today by default; no future dates |
 
-Plus the **final reference classification** by the study pulmonologist: confirmed pulmonary TB / clinically diagnosed TB / not TB (specify) / indeterminate. **[CONFIRM classification rules with PI]**
+Every test has a **Test not done** button. Before saving, a full-screen read-back shows the test, the result in big words, the date, the study ID and hospital ID: **Correct, save** / **Go back**. No free-text notes. Older entries (ZN/fluorescent smear, LJ/MGIT culture, "result not ready yet", sample and result dates) stay stored and exported with their old codes.
 
-A participant's record shows "Lab results pending" until a final classification is entered. Home shows a count of these.
+The **radiologist's X-ray reading** is its own card (when a chest X-ray is one of the tests) and is saved separately from the final diagnosis.
+
+Plus the **final reference classification** by the study pulmonologist: confirmed pulmonary TB / clinically diagnosed TB / not TB (what instead: picked from a list) / indeterminate. **[CONFIRM classification rules with PI]**
+
+**Warnings (never block saving):** a test is Positive but the final diagnosis is Not TB; the final diagnosis is Confirmed TB but no test is Positive; some tests are still waiting for their report. Culture NTM does not count as TB-positive.
+
+A participant's record shows "Lab results pending" until a final classification is entered, and "Reports waiting: N" while chosen tests have no report yet. Home shows how many participants have reports waiting.
 
 ## 9. IDs and data structure
 
-- **Study ID:** `<SITE>-<NNNN>` (e.g. `HUB-0001`, `OTY-0001`, `CHN-0001`). The serial number runs per site, per device-registered range, so two phones can never produce the same ID. **[CONFIRM site codes]**
+- **Study ID:** `<SITE>-<NNNN>` (e.g. `HUB-0001`, `OTY-0001`, `CHN-0001`). The serial number runs per site, per device-registered range, so two phones can never produce the same ID. Since Stage 7 the study ID is made when Next is pressed on Registration, in one step with the duplicate hospital-ID check, so a blocked duplicate uses up no serial number. **[CONFIRM site codes]**
 - **Internal IDs:** a UUID for every visit, attempt and file.
 - **Device ID:** assigned at registration in Settings and stored with every record.
 - **Operator ID:** the logged-in worker.
 - **Tables (local database):**
   - `participants` (study ID, cohort, site, created by/at)
-  - `identifiers` (study ID ↔ hospital no./phone; protected, never in research export)
+  - `identifiers` (study ID ↔ hospital patient ID; protected, never in research export or the audit log)
   - `consent`
   - `visits` (one per participant for now; allows repeat visits later)
   - `answers` (visit, question key, value, form version, timestamps)
   - `audio_attempts`
   - `xray_files`
   - `lab_results`
-  - `final_classification`
+  - `final_classification` (the X-ray reading and the final diagnosis, saved separately into one row)
+  - `lab_tests_added` (tests added on the lab screen after the visit; Stage 7)
   - `audit_log` (every change: who, when, old → new, reason)
   - `workers`, `settings`, `upload_queue`
 - **Files:** app-private storage, named `<StudyID>_<type>_<attempt>.<ext>`, e.g. `HUB-0001_solicited_a2.wav`.
@@ -178,6 +192,7 @@ export_<site>_<date>/
   export_info.json          app version, device, site, exported by, time, record count
 ```
 - Identifiers are **never** included.
+- Special codes: `not_answered` (left empty), `not_applicable` (hidden by the answers), `not_asked` (that form version did not ask the question). Several codes in one cell (tick-all questions) are separated by `;`. New columns `tests_added_later` and `tests_waiting`. `tool/verify_export.dart` also checks every coded answer against both form files.
 - Test-mode data is excluded unless the developer explicitly includes it, and is then put in a separate `TEST_` export.
 - Records are marked "exported" (date) and are not deleted.
 
@@ -257,6 +272,7 @@ Each stage ends with the app running on the test phone and a short checklist the
 | 4 | Records list, lab results entry, final classification, **export ZIP**. | The export opens on the PC with the structure in section 10; no identifiers inside; checksums verify. |
 | 5 | Workers + PIN login (Worker/Admin roles), setup wizard, Settings, device registration, test mode, auto-lock, database encryption, screenshot block, and the **design upgrade** (new look, illustrations, animations, cough picture guide). Built in parts 5a–5e, see [STAGE5_PLAN.md](STAGE5_PLAN.md). | Test-mode data is excluded from export; changes appear in the audit log; workers can't reach admin actions; the database file can't be read without the key; every screen uses the new look. |
 | 6 | Cloud upload (after the destination is approved), natural-cough mode. | Upload queue survives no-internet and app restart; uploaded package matches the export. |
+| 7 | Field-ready changes: hospital patient ID typed twice with a duplicate check, "Which tests?" step, one card per test with a read-back before saving, a lighter visit, one phone for all three hospitals. See [STAGE7_PLAN.md](STAGE7_PLAN.md). | A repeat hospital ID is blocked; lab reports are entered from the cards; old data still opens and exports; the export passes `verify_export` with both forms. |
 
 ## 16. Open questions for the PI and clinicians
 

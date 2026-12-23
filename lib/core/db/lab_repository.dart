@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../forms/form_definition.dart';
 import 'amend_repository.dart';
 import 'app_database.dart';
 import 'audit_repository.dart';
@@ -25,6 +26,15 @@ abstract final class LabSetAsideReasons {
 
 Map<String, String?> decodeAnswers(String json) => (jsonDecode(json) as Map<String, Object?>).cast<String, String?>();
 
+/// The final classification has an answer to [finalKey] (the X-ray reading alone does not count).
+/// Without a key, any saved row counts.
+bool hasFinalAnswer(ClassificationRow? row, String? finalKey) {
+  if (row == null) return false;
+  if (finalKey == null) return true;
+  final value = decodeAnswers(row.answers)[finalKey];
+  return value != null && value.isNotEmpty && !AnswerCodes.reserved.contains(value);
+}
+
 /// A participant whose visit is finished, with what has been entered since.
 class FollowUpSummary {
   const FollowUpSummary({
@@ -32,6 +42,9 @@ class FollowUpSummary {
     required this.visit,
     required this.tests,
     required this.classification,
+    this.planned,
+    this.added = const [],
+    this.finalKey,
   });
 
   final ParticipantRow participant;
@@ -43,8 +56,15 @@ class FollowUpSummary {
   final List<LabResultRow> tests;
   final ClassificationRow? classification;
 
+  /// The tests chosen in the visit, as stored (codes separated by `;`).
+  final String? planned;
+
+  /// Tests added after the visit (not set aside).
+  final List<AddedTestRow> added;
+  final String? finalKey;
+
   /// A final classification has been entered; until then lab results are "pending".
-  bool get classified => classification != null;
+  bool get classified => hasFinalAnswer(classification, finalKey);
 }
 
 /// Lab tests and the final classification, entered after the visit is finished.
@@ -71,6 +91,81 @@ class LabRepository {
 
   Future<LabResultRow?> test(String id) =>
       (_db.select(_db.labResults)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<List<AddedTestRow>> addedTests(String studyId) =>
+      (_db.select(_db.labTestsAdded)
+            ..where((t) => t.studyId.equals(studyId))
+            ..orderBy([(t) => OrderingTerm.asc(t.addedAt)]))
+          .get();
+
+  Stream<List<AddedTestRow>> watchAddedTests(String studyId) =>
+      (_db.select(_db.labTestsAdded)
+            ..where((t) => t.studyId.equals(studyId))
+            ..orderBy([(t) => OrderingTerm.asc(t.addedAt)]))
+          .watch();
+
+  /// A test that wasn't chosen in the visit (B4). The visit itself is not changed.
+  Future<AddedTestRow> addTestLater({
+    required String studyId,
+    required String testCode,
+    required String formVersion,
+    required AuditStamp stamp,
+  }) => _db.transaction(() async {
+    final participant = await _finishedParticipant(studyId);
+    final now = _now();
+    final row = await _db.into(_db.labTestsAdded).insertReturning(
+      LabTestsAddedCompanion.insert(
+        id: const Uuid().v4(),
+        studyId: studyId,
+        testCode: testCode,
+        status: LabStatus.kept,
+        addedAt: now,
+        addedBy: stamp.operatorId,
+        deviceId: stamp.deviceId,
+        appVersion: stamp.appVersion,
+        formVersion: formVersion,
+        isTest: participant.isTest,
+      ),
+    );
+    await AuditRepository(_db).add(
+      stamp.entry(
+        at: now,
+        action: AuditActions.labTestAddedLater,
+        isTest: participant.isTest,
+        studyId: studyId,
+        target: testCode,
+        newValue: testCode,
+        formVersion: formVersion,
+      ),
+    );
+    return row;
+  });
+
+  /// A test added by mistake. [stamp]'s reason says why. The row is kept.
+  Future<void> setAsideAddedTest(String id, AuditStamp stamp) => _db.transaction(() async {
+    final row = await (_db.select(_db.labTestsAdded)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null || row.status == LabStatus.rejected) return;
+    final now = _now();
+    await (_db.update(_db.labTestsAdded)..where((t) => t.id.equals(id))).write(
+      LabTestsAddedCompanion(
+        status: const Value(LabStatus.rejected),
+        statusReason: Value(stamp.reason),
+        statusChangedAt: Value(now),
+      ),
+    );
+    await AuditRepository(_db).add(
+      stamp.entry(
+        at: now,
+        action: AuditActions.labTestAddedSetAside,
+        isTest: row.isTest,
+        studyId: row.studyId,
+        target: row.testCode,
+        oldValue: LabStatus.kept,
+        newValue: LabStatus.rejected,
+        formVersion: row.formVersion,
+      ),
+    );
+  });
 
   Future<ClassificationRow?> classification(String studyId) =>
       (_db.select(_db.finalClassifications)..where((t) => t.studyId.equals(studyId))).getSingleOrNull();
@@ -204,7 +299,9 @@ class LabRepository {
     );
   });
 
-  /// Enters the X-ray reading and final classification, or changes them (each change logged).
+  /// Saves the X-ray reading or the final classification. Both share one row per participant:
+  /// [values] are this step's answers and are merged into the row (null removes an answer).
+  /// A step entered for the first time is logged once as added; later changes old → new.
   Future<void> saveClassification({
     required String studyId,
     required String formId,
@@ -217,6 +314,17 @@ class LabRepository {
     final existing = await classification(studyId);
     final now = _now();
     final audit = AuditRepository(_db);
+    Future<void> logAdded() => audit.add(
+      stamp.entry(
+        at: now,
+        action: AuditActions.classificationAdded,
+        isTest: participant.isTest,
+        studyId: studyId,
+        target: summaryKey,
+        newValue: values[summaryKey],
+        formVersion: formVersion,
+      ),
+    );
     if (existing == null) {
       await _db.into(_db.finalClassifications).insert(
         FinalClassificationsCompanion.insert(
@@ -233,24 +341,16 @@ class LabRepository {
           isTest: participant.isTest,
         ),
       );
-      await audit.add(
-        stamp.entry(
-          at: now,
-          action: AuditActions.classificationAdded,
-          isTest: participant.isTest,
-          studyId: studyId,
-          target: summaryKey,
-          newValue: values[summaryKey],
-          formVersion: formVersion,
-        ),
-      );
+      await logAdded();
       return;
     }
-    final changes = diffAnswers(decodeAnswers(existing.answers), values);
+    final before = decodeAnswers(existing.answers);
+    final merged = {...before, ...values};
+    final changes = diffAnswers(before, _clean(merged));
     if (changes.isEmpty) return;
     await (_db.update(_db.finalClassifications)..where((t) => t.studyId.equals(studyId))).write(
       FinalClassificationsCompanion(
-        answers: Value(jsonEncode(_clean(values))),
+        answers: Value(jsonEncode(_clean(merged))),
         formVersion: Value(formVersion),
         updatedAt: Value(now),
         updatedBy: Value(stamp.operatorId),
@@ -258,6 +358,10 @@ class LabRepository {
         appVersion: Value(stamp.appVersion),
       ),
     );
+    if (changes.every((c) => c.oldValue == null)) {
+      await logAdded();
+      return;
+    }
     for (final c in changes) {
       await audit.add(
         stamp.entry(
@@ -275,7 +379,8 @@ class LabRepository {
   });
 
   /// Everyone whose visit is finished, newest first, with their lab tests and classification.
-  Future<List<FollowUpSummary>> followUps() async {
+  /// [plannedKey]: the visit question listing the tests chosen; [finalKey]: the final classification question.
+  Future<List<FollowUpSummary>> followUps({String? plannedKey, String? finalKey}) async {
     final rows =
         await (_db.select(_db.visits).join([
                 innerJoin(_db.participants, _db.participants.studyId.equalsExp(_db.visits.studyId)),
@@ -291,6 +396,18 @@ class LabRepository {
       (tests[t.studyId] ??= []).add(t);
     }
     final classified = {for (final c in await _db.select(_db.finalClassifications).get()) c.studyId: c};
+    final added = <String, List<AddedTestRow>>{};
+    for (final a in await (_db.select(_db.labTestsAdded)
+          ..where((t) => t.status.equals(LabStatus.kept))
+          ..orderBy([(t) => OrderingTerm.asc(t.addedAt)]))
+        .get()) {
+      (added[a.studyId] ??= []).add(a);
+    }
+    final planned = plannedKey == null
+        ? const <String, String?>{}
+        : {
+            for (final a in await (_db.select(_db.answers)..where((t) => t.key.equals(plannedKey))).get()) a.visitId: a.value,
+          };
 
     final seen = <String>{};
     return [
@@ -298,27 +415,39 @@ class LabRepository {
         if (seen.add(row.readTable(_db.participants).studyId))
           () {
             final participant = row.readTable(_db.participants);
+            final visit = row.readTable(_db.visits);
             return FollowUpSummary(
               participant: participant,
-              visit: row.readTable(_db.visits),
+              visit: visit,
               tests: tests[participant.studyId] ?? const [],
               classification: classified[participant.studyId],
+              planned: planned[visit.id],
+              added: added[participant.studyId] ?? const [],
+              finalKey: finalKey,
             );
           }(),
     ];
   }
 
-  Stream<List<FollowUpSummary>> watchFollowUps() async* {
-    yield await followUps();
-    final tables = <ResultSetImplementation>[_db.visits, _db.participants, _db.labResults, _db.finalClassifications];
+  Stream<List<FollowUpSummary>> watchFollowUps({String? plannedKey, String? finalKey}) async* {
+    yield await followUps(plannedKey: plannedKey, finalKey: finalKey);
+    final tables = <ResultSetImplementation>[
+      _db.visits,
+      _db.participants,
+      _db.answers,
+      _db.labResults,
+      _db.labTestsAdded,
+      _db.finalClassifications,
+    ];
     await for (final _ in _db.tableUpdates(TableUpdateQuery.onAllTables(tables))) {
-      yield await followUps();
+      yield await followUps(plannedKey: plannedKey, finalKey: finalKey);
     }
   }
 
   /// Participants (not excluded) with a finished visit and no final classification yet.
-  Stream<int> watchPendingCount() =>
-      watchFollowUps().map((list) => list.where((f) => !f.classified && !f.participant.excluded).length);
+  Stream<int> watchPendingCount({String? finalKey}) => watchFollowUps(
+    finalKey: finalKey,
+  ).map((list) => list.where((f) => !f.classified && !f.participant.excluded).length);
 
   static Map<String, String?> _clean(Map<String, String?> values) => {
     for (final e in values.entries)
