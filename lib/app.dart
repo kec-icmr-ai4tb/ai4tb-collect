@@ -2,9 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'core/auth/auth_controller.dart';
-import 'core/auth/roles.dart';
-import 'core/db/app_database.dart';
 import 'core/i18n/app_localizations.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core/theme/app_theme.dart';
@@ -28,16 +25,8 @@ import 'features/upload/upload_screen.dart';
 import 'features/visit/unfinished_screen.dart';
 import 'features/visit/visit_screen.dart';
 
-/// Routes only the admin may open; anyone else is sent back to Home.
-const _adminOnly = ['/export', '/upload', '/settings', '/activity', '/dev'];
-
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
-    redirect: (context, state) {
-      final path = state.uri.path;
-      final admin = ref.read(signedInWorkerProvider)?.role == WorkerRoles.admin;
-      return !admin && _adminOnly.any(path.startsWith) ? '/' : null;
-    },
     routes: [
       GoRoute(
         path: '/',
@@ -116,14 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'settings',
             builder: (context, state) => const SettingsScreen(),
             routes: [
-              GoRoute(path: 'add-person', builder: (context, state) => const AddPersonScreen()),
-              GoRoute(
-                path: 'pin',
-                builder: (context, state) {
-                  final (:worker, :own) = state.extra! as ({WorkerRow worker, bool own});
-                  return SetPinScreen(worker: worker, own: own);
-                },
-              ),
+              GoRoute(path: 'pin', builder: (context, state) => const ChangePinScreen()),
               GoRoute(path: 'recovery', builder: (context, state) => const NewRecoveryCodeScreen()),
             ],
           ),

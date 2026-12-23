@@ -12,11 +12,9 @@ class NeedsSetup extends AuthState {
   const NeedsSetup();
 }
 
-/// Nobody is signed in. [lastWorkerId] is preselected on the lock screen.
+/// Locked: the PIN screen shows.
 class SignedOut extends AuthState {
-  const SignedOut({this.lastWorkerId});
-
-  final String? lastWorkerId;
+  const SignedOut();
 }
 
 class SignedIn extends AuthState {
@@ -25,8 +23,8 @@ class SignedIn extends AuthState {
   final WorkerRow worker;
 }
 
-/// Who is using the app right now. Screens stay underneath while signed out, so
-/// unlocking returns to exactly where the work was.
+/// Whether the app is unlocked, and by whom (the app's one user). Screens stay
+/// underneath while locked, so unlocking returns to exactly where the work was.
 class AuthController extends AsyncNotifier<AuthState> {
   AuthController([this._initial]);
 
@@ -43,7 +41,7 @@ class AuthController extends AsyncNotifier<AuthState> {
 
   void lock() {
     final current = state.value;
-    if (current is SignedIn) state = AsyncData(SignedOut(lastWorkerId: current.worker.id));
+    if (current is SignedIn) state = const AsyncData(SignedOut());
   }
 }
 

@@ -63,18 +63,26 @@ void main() {
     await expectLater(setUpPhone(), throwsStateError);
   });
 
-  test('a correct PIN signs in and is logged; switching person is logged as such', () async {
-    final admin = await setUpPhone();
-    final worker = await repo.addWorker(name: 'Kavitha S', role: WorkerRoles.worker, pin: '4321', by: adminStamp.as(admin.id, isAdmin: true));
-    expect(worker.id, 'W-02');
+  test('the app user is the person made in setup; a correct PIN unlocks and is logged', () async {
+    expect(await repo.appUser(), isNull);
+    await setUpPhone();
+    await db.into(db.workers).insert(
+      WorkersCompanion.insert(
+        id: 'W-02',
+        displayName: 'Added before the app had one user',
+        role: WorkerRoles.worker,
+        pinHash: 'h',
+        pinSalt: 's',
+        pinIterations: 1,
+        createdAt: now,
+        createdBy: 'W-01',
+      ),
+    );
+    expect((await repo.appUser())!.id, 'W-01');
 
     expect(await repo.checkPin('W-01', '123456', adminStamp), isA<PinOk>());
-    expect(await repo.checkPin('W-02', '4321', workerStamp, previous: 'W-01'), isA<PinOk>());
-    final log = await (db.select(db.auditLog)..where((t) => t.action.isIn([AuditActions.login, AuditActions.switchedPerson]))).get();
-    expect(log.map((e) => (e.action, e.operatorId, e.oldValue)), [
-      (AuditActions.login, 'W-01', null),
-      (AuditActions.switchedPerson, 'W-02', 'W-01'),
-    ]);
+    final log = await (db.select(db.auditLog)..where((t) => t.action.equals(AuditActions.login))).get();
+    expect(log.map((e) => (e.operatorId, e.isTest)), [('W-01', false)]);
   });
 
   test('five wrong PINs lock the person out for 30 s, then the wait doubles; a correct PIN resets it', () async {
@@ -99,38 +107,10 @@ void main() {
     expect(log.where((a) => a == AuditActions.lockedOut), hasLength(2));
   });
 
-  test('only the admin adds people, resets PINs and deactivates; PINs must have the right length', () async {
-    await setUpPhone();
-    const admin = AuditStamp(operatorId: 'W-01', deviceId: 'd', appVersion: '1', reason: null, isAdmin: true);
-    await expectLater(repo.addWorker(name: 'X', role: WorkerRoles.worker, pin: '1111', by: workerStamp), throwsA(isA<NotAllowed>()));
-    await expectLater(repo.addWorker(name: 'X', role: WorkerRoles.worker, pin: '123456', by: admin), throwsArgumentError);
-    await expectLater(repo.addWorker(name: 'X', role: WorkerRoles.admin, pin: '1234', by: admin), throwsArgumentError);
-
-    final w = await repo.addWorker(name: 'Kavitha', role: WorkerRoles.worker, pin: '1111', by: admin);
-    await expectLater(repo.resetPin(w.id, '2222', workerStamp), throwsA(isA<NotAllowed>()));
-    await expectLater(repo.deactivate(w.id, workerStamp), throwsA(isA<NotAllowed>()));
-
-    for (var i = 0; i < 5; i++) {
-      await repo.checkPin(w.id, '9999', workerStamp);
-    }
-    expect(await repo.checkPin(w.id, '1111', workerStamp), isA<PinLocked>());
-    await repo.resetPin(w.id, '2222', admin);
-    expect(await repo.checkPin(w.id, '2222', workerStamp), isA<PinOk>(), reason: 'a reset lifts the lockout');
-
-    await expectLater(repo.deactivate('W-01', admin), throwsStateError, reason: 'not yourself');
-    await repo.deactivate(w.id, admin);
-    expect(await repo.checkPin(w.id, '2222', workerStamp), isA<PinWrong>());
-    expect((await repo.worker(w.id))!.active, isFalse, reason: 'kept, never deleted');
-
-    final second = await repo.addWorker(name: 'Second admin', role: WorkerRoles.admin, pin: '654321', by: admin);
-    await repo.deactivate(second.id, admin);
-    final other = admin.as(second.id, isAdmin: true);
-    await expectLater(repo.deactivate('W-01', other), throwsStateError, reason: 'the last admin stays');
-  });
-
-  test('changing your own PIN needs the current one', () async {
+  test('changing the PIN needs the current one and the right length', () async {
     await setUpPhone();
     final me = adminStamp.as('W-01', isAdmin: true);
+    await expectLater(repo.changeOwnPin('123456', '1234', me), throwsArgumentError);
     expect(await repo.changeOwnPin('999999', '222222', me), isA<PinWrong>());
     expect(await repo.changeOwnPin('123456', '222222', me), isA<PinOk>());
     expect(await repo.checkPin('W-01', '222222', me), isA<PinOk>());

@@ -71,8 +71,8 @@ class SetupAnswers {
   final List<String>? siteTests;
 }
 
-/// Staff, PINs, the recovery code and the first-time setup. Every change is logged.
-/// Logins and staff changes are never test data, so they are logged with `isTest: false`.
+/// The app's one user, the PIN, the recovery code and the first-time setup. Every change
+/// is logged. Logins are never test data, so they are logged with `isTest: false`.
 class WorkerRepository {
   WorkerRepository(this._db, {this._hasher = const PinHasher(), DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
@@ -86,17 +86,18 @@ class WorkerRepository {
 
   Future<bool> anyWorkers() async => (await _db.select(_db.workers).get()).isNotEmpty;
 
-  Stream<List<WorkerRow>> watchAll() =>
-      (_db.select(_db.workers)..orderBy([(t) => OrderingTerm.asc(t.id)])).watch();
-
   Future<List<WorkerRow>> all() => (_db.select(_db.workers)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
 
   Future<WorkerRow?> worker(String id) => (_db.select(_db.workers)..where((t) => t.id.equals(id))).getSingleOrNull();
 
-  Future<String> _nextId() async {
-    final count = (await _db.select(_db.workers).get()).length;
-    return 'W-${(count + 1).toString().padLeft(2, '0')}';
-  }
+  /// The app's one user: the person made in the setup wizard (the first active admin;
+  /// people added before the app became single-user can no longer sign in).
+  Future<WorkerRow?> appUser() =>
+      (_db.select(_db.workers)
+            ..where((t) => t.role.equals(WorkerRoles.admin) & t.active.equals(true))
+            ..orderBy([(t) => OrderingTerm.asc(t.id)])
+            ..limit(1))
+          .getSingleOrNull();
 
   Future<void> _log(AuditStamp stamp, String action, {String? target, String? oldValue, String? newValue, String? note}) =>
       AuditRepository(_db).add(
@@ -158,9 +159,9 @@ class WorkerRepository {
 
   // ------------------------------------------------------------------ PINs
 
-  /// Checks [pin] for [workerId]. A correct PIN logs a login (or a switch from [previous]);
-  /// wrong ones count towards a lockout. A locked person is not checked at all.
-  Future<PinCheck> checkPin(String workerId, String pin, AuditStamp device, {String? previous}) async {
+  /// Checks [pin] for [workerId]. A correct PIN logs a login; wrong ones count towards a
+  /// lockout. While locked out, the PIN is not checked at all.
+  Future<PinCheck> checkPin(String workerId, String pin, AuditStamp device) async {
     final w = await worker(workerId);
     if (w == null || !w.active) return const PinWrong(0);
     final now = _now();
@@ -173,11 +174,7 @@ class WorkerRepository {
         await (_db.update(_db.workers)..where((t) => t.id.equals(w.id))).write(
           const WorkersCompanion(failedAttempts: Value(0), lockedUntil: Value(null)),
         );
-        if (previous != null && previous != w.id) {
-          await _log(stamp, AuditActions.switchedPerson, oldValue: previous, newValue: w.id);
-        } else {
-          await _log(stamp, AuditActions.login);
-        }
+        await _log(stamp, AuditActions.login);
       });
       return PinOk(w.copyWith(failedAttempts: 0, lockedUntil: const Value(null)));
     }
@@ -199,60 +196,7 @@ class WorkerRepository {
     return PinWrong(freeTries - failures);
   });
 
-  Future<WorkerRow> addWorker({required String name, required String role, required String pin, required AuditStamp by}) async {
-    by.requireAdmin('add people');
-    if (!WorkerRoles.all.contains(role)) throw ArgumentError.value(role, 'role');
-    _checkPinShape(pin, role);
-    final hash = await _hasher.hash(pin);
-    return _db.transaction(() async {
-      final id = await _nextId();
-      final row = await _db.into(_db.workers).insertReturning(
-        WorkersCompanion.insert(
-          id: id,
-          displayName: name.trim(),
-          role: role,
-          pinHash: hash.hash,
-          pinSalt: hash.salt,
-          pinIterations: hash.iterations,
-          createdAt: _now(),
-          createdBy: by.operatorId,
-        ),
-      );
-      await _log(by, AuditActions.workerAdded, target: id, newValue: row.displayName, note: role);
-      return row;
-    });
-  }
-
-  /// Nobody is deleted; a deactivated person can no longer sign in.
-  Future<void> deactivate(String workerId, AuditStamp by) => _db.transaction(() async {
-    by.requireAdmin('deactivate people');
-    if (workerId == by.operatorId) throw StateError('you cannot deactivate yourself');
-    final w = await worker(workerId);
-    if (w == null || !w.active) return;
-    if (w.role == WorkerRoles.admin) {
-      final admins = await (_db.select(_db.workers)..where((t) => t.role.equals(WorkerRoles.admin) & t.active.equals(true))).get();
-      if (admins.length <= 1) throw StateError('the last admin cannot be deactivated');
-    }
-    await (_db.update(_db.workers)..where((t) => t.id.equals(workerId))).write(
-      WorkersCompanion(active: const Value(false), deactivatedAt: Value(_now()), deactivatedBy: Value(by.operatorId)),
-    );
-    await _log(by, AuditActions.workerDeactivated, target: workerId, newValue: w.displayName);
-  });
-
-  /// The admin sets a new PIN for someone who forgot theirs; any lockout is lifted.
-  Future<void> resetPin(String workerId, String newPin, AuditStamp by) async {
-    by.requireAdmin('reset PINs');
-    final w = await worker(workerId);
-    if (w == null) throw StateError('no worker $workerId');
-    _checkPinShape(newPin, w.role);
-    final hash = await _hasher.hash(newPin);
-    await _db.transaction(() async {
-      await _writePin(workerId, hash);
-      await _log(by, AuditActions.pinReset, target: workerId, newValue: w.displayName);
-    });
-  }
-
-  /// Anyone can change their own PIN by giving the current one.
+  /// Changes the PIN, after the current one is given.
   Future<PinCheck> changeOwnPin(String currentPin, String newPin, AuditStamp by) async {
     final w = await worker(by.operatorId);
     if (w == null) throw StateError('no worker ${by.operatorId}');

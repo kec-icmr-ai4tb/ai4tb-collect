@@ -2671,29 +2671,11 @@ abstract class AppLocalizations {
   /// **'Change my PIN'**
   String get pinChangeOwn;
 
-  /// No description provided for @pinResetFor.
-  ///
-  /// In en, this message translates to:
-  /// **'New PIN for {name}'**
-  String pinResetFor(String name);
-
-  /// No description provided for @pinResetBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a new PIN together with the person, and let them type it themselves if possible. Any lockout is lifted.'**
-  String get pinResetBody;
-
   /// No description provided for @pinSaved.
   ///
   /// In en, this message translates to:
   /// **'✓ The new PIN is saved.'**
   String get pinSaved;
-
-  /// No description provided for @loginWho.
-  ///
-  /// In en, this message translates to:
-  /// **'Who is collecting today?'**
-  String get loginWho;
 
   /// No description provided for @loginPinFor.
   ///
@@ -2728,7 +2710,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginForgot.
   ///
   /// In en, this message translates to:
-  /// **'Forgot your PIN? Ask the admin to reset it.'**
+  /// **'Forgot your PIN?'**
   String get loginForgot;
 
   /// No description provided for @loginUseRecovery.
@@ -2746,7 +2728,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockSwitch.
   ///
   /// In en, this message translates to:
-  /// **'Lock / switch person'**
+  /// **'Lock the app'**
   String get lockSwitch;
 
   /// No description provided for @recoveryEnter.
@@ -2782,7 +2764,7 @@ abstract class AppLocalizations {
   /// No description provided for @recoveryCodeExplain.
   ///
   /// In en, this message translates to:
-  /// **'Write this code in the study file now. It is shown only once. It is the only way back in if the admin PIN is forgotten.'**
+  /// **'Write this code in the study file now. It is shown only once. It is the only way back in if the PIN is forgotten.'**
   String get recoveryCodeExplain;
 
   /// No description provided for @recoveryCodeWritten.
@@ -2872,13 +2854,13 @@ abstract class AppLocalizations {
   /// No description provided for @setupAdminTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create the admin'**
+  /// **'Your name and PIN'**
   String get setupAdminTitle;
 
   /// No description provided for @setupAdminBody.
   ///
   /// In en, this message translates to:
-  /// **'The admin can do everything, including collecting data, adding workers, exporting and changing settings.'**
+  /// **'The app has one user. Your name is saved with every entry and change; the PIN opens the app.'**
   String get setupAdminBody;
 
   /// No description provided for @setupDeviceTitle.
@@ -2914,7 +2896,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupTestBody.
   ///
   /// In en, this message translates to:
-  /// **'The forms are still drafts, so everything entered now is marked TEST and kept out of normal exports. The admin turns test mode off in Settings when the study starts.'**
+  /// **'The forms are still drafts, so everything entered now is marked TEST and kept out of normal exports. Turn test mode off in Settings when the study starts.'**
   String get setupTestBody;
 
   /// No description provided for @personName.
@@ -2922,78 +2904,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name'**
   String get personName;
-
-  /// No description provided for @personNameHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'A staff name, e.g. Kavitha S. Not a participant\'s name.'**
-  String get personNameHelp;
-
-  /// No description provided for @personRole.
-  ///
-  /// In en, this message translates to:
-  /// **'Role'**
-  String get personRole;
-
-  /// No description provided for @personRoleWorkerHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Workers collect data, enter lab results and amend with a reason. They cannot exclude, export or change settings. 4-digit PIN.'**
-  String get personRoleWorkerHelp;
-
-  /// No description provided for @personRoleAdminHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Admins can do everything. 6-digit PIN.'**
-  String get personRoleAdminHelp;
-
-  /// No description provided for @personAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a person'**
-  String get personAdd;
-
-  /// No description provided for @personAdded.
-  ///
-  /// In en, this message translates to:
-  /// **'✓ {name} added as {id}.'**
-  String personAdded(String name, String id);
-
-  /// No description provided for @personDeactivate.
-  ///
-  /// In en, this message translates to:
-  /// **'Deactivate'**
-  String get personDeactivate;
-
-  /// No description provided for @personDeactivateTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Deactivate {name}?'**
-  String personDeactivateTitle(String name);
-
-  /// No description provided for @personDeactivateBody.
-  ///
-  /// In en, this message translates to:
-  /// **'They will no longer be able to sign in. Nothing they entered is changed, and their ID stays on their records.'**
-  String get personDeactivateBody;
-
-  /// No description provided for @personDeactivated.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} can no longer sign in.'**
-  String personDeactivated(String name);
-
-  /// No description provided for @personInactive.
-  ///
-  /// In en, this message translates to:
-  /// **'deactivated'**
-  String get personInactive;
-
-  /// No description provided for @personYou.
-  ///
-  /// In en, this message translates to:
-  /// **'you'**
-  String get personYou;
 
   /// No description provided for @deviceIdLabel.
   ///
@@ -3036,12 +2946,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get settingsTitle;
-
-  /// No description provided for @settingsPeople.
-  ///
-  /// In en, this message translates to:
-  /// **'People'**
-  String get settingsPeople;
 
   /// No description provided for @settingsPhone.
   ///
@@ -3180,12 +3084,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn off'**
   String get testModeTurnOff;
-
-  /// No description provided for @homeAdminOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Admin only'**
-  String get homeAdminOnly;
 
   /// No description provided for @activityTitle.
   ///

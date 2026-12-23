@@ -178,7 +178,7 @@ class _RecordView extends ConsumerWidget {
           else
             for (final a in history)
               HistoryTile(key: ValueKey(a.id), entry: a, visitForm: state.form, labForm: ref.watch(labFormProvider).value),
-          if (participant != null && (ref.watch(appContextProvider).value?.isAdmin ?? false)) ...[
+          if (participant != null) ...[
             const SizedBox(height: 32),
             if (excluded)
               OutlinedButton.icon(

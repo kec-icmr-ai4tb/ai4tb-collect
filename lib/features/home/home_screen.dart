@@ -23,8 +23,7 @@ import '../login/people_widgets.dart';
 import '../visit/visit_lists.dart';
 import 'site_picker.dart';
 
-/// Home: who is signed in, today's numbers, Start new participant, the other tasks,
-/// and (for the admin) Export, Settings and the Activity log.
+/// Home: today's numbers, Start new participant, and every other task.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -67,7 +66,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final appContext = ref.watch(appContextProvider).value;
     final labPending = ref.watch(reportsWaitingProvider).value?.length;
     final notExported = appContext == null ? null : ref.watch(notExportedProvider(appContext.isTest)).value;
-    final admin = appContext?.isAdmin ?? false;
     final signedIn = ref.watch(signedInWorkerProvider) != null;
 
     return PopScope(
@@ -177,27 +175,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       onTap: () => context.push('/dataset'),
                     ),
                   ),
-                  if (admin) ...[
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        const Icon(Icons.shield_rounded, color: AppColors.primary, size: 22),
-                        const SizedBox(width: 8),
-                        Text(l10n.homeAdminOnly, style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primary)),
-                      ],
+                  for (final (i, (route, icon, label, count)) in [
+                    ('/export', AppIcons.named('export'), l10n.homeExport, notExported),
+                    ('/upload', AppIcons.named('upload'), l10n.homeUpload, null),
+                    ('/settings', AppIcons.named('settings'), l10n.settingsTitle, null),
+                    ('/activity', AppIcons.named('activity'), l10n.activityTitle, null),
+                  ].indexed)
+                    Rise(
+                      index: 7 + i,
+                      child: _TaskRow(icon: icon, label: label, count: count, onTap: () => context.push(route)),
                     ),
-                    const SizedBox(height: 10),
-                    for (final (i, (route, icon, label, count)) in [
-                      ('/export', AppIcons.named('export'), l10n.homeExport, notExported),
-                      ('/upload', AppIcons.named('upload'), l10n.homeUpload, null),
-                      ('/settings', AppIcons.named('settings'), l10n.settingsTitle, null),
-                      ('/activity', AppIcons.named('activity'), l10n.activityTitle, null),
-                    ].indexed)
-                      Rise(
-                        index: 7 + i,
-                        child: _TaskRow(icon: icon, label: label, count: count, onTap: () => context.push(route)),
-                      ),
-                  ],
                   const SizedBox(height: 16),
                   if (appContext != null)
                     Text(
@@ -215,7 +202,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Blue header: the person's avatar (tap to lock / switch person), greeting and name,
+/// Blue header: the user's initials (tap to lock the app), greeting and name,
 /// site and date chips, language switch.
 class _Header extends ConsumerWidget {
   const _Header();
@@ -325,7 +312,6 @@ class _Header extends ConsumerWidget {
                 children: [
                   if (site != null) chip(Icons.location_on_rounded, siteName(l10n, site)),
                   chip(Icons.calendar_today_rounded, date),
-                  if (me != null) chip(Icons.badge_rounded, '${me.id} · ${roleLabel(l10n, me.role)}'),
                 ],
               ),
             ],

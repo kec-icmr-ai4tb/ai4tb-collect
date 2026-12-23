@@ -19,7 +19,8 @@ import '../../core/ui/pin_pad.dart';
 import 'people_widgets.dart';
 import 'recovery_screen.dart';
 
-final workersProvider = StreamProvider<List<WorkerRow>>((ref) => ref.watch(workerRepositoryProvider).watchAll());
+/// The app's one user: the person created in the setup wizard.
+final appUserProvider = FutureProvider<WorkerRow?>((ref) => ref.watch(workerRepositoryProvider).appUser());
 
 /// "AI4TB Collect, signed out": the device's own stamp for logging sign-in attempts.
 Future<AuditStamp> deviceStamp(WidgetRef ref, String workerId) async {
@@ -27,8 +28,7 @@ Future<AuditStamp> deviceStamp(WidgetRef ref, String workerId) async {
   return AuditStamp(operatorId: workerId, deviceId: context.deviceId, appVersion: context.appVersion, reason: null);
 }
 
-/// Who is collecting today: pick your name, type your PIN. Also the lock screen
-/// (the last person is preselected; anyone else can sign in to switch).
+/// The PIN screen, on opening the app and after it locks itself.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -37,7 +37,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  String? _selected;
+  String? _lockChecked;
   bool _checking = false;
   String? _message;
   bool _error = false;
@@ -53,20 +53,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  String? get _lastWorkerId => switch (ref.read(authProvider).value) {
-    SignedOut(:final lastWorkerId) => lastWorkerId,
-    _ => null,
-  };
-
-  void _select(WorkerRow w) {
-    setState(() {
-      _selected = w.id;
-      _message = null;
-      _error = false;
-      _reset++;
-    });
-    _startLock(w.lockedUntil);
-  }
 
   void _startLock(DateTime? until) {
     _timer?.cancel();
@@ -90,12 +76,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
   }
 
-  Future<void> _check(String pin) async {
-    final id = _selected;
-    if (id == null) return;
+  Future<void> _check(WorkerRow user, String pin) async {
+    final id = user.id;
     setState(() => _checking = true);
     final l10n = AppLocalizations.of(context);
-    final result = await ref.read(workerRepositoryProvider).checkPin(id, pin, await deviceStamp(ref, id), previous: _lastWorkerId);
+    final result = await ref.read(workerRepositoryProvider).checkPin(id, pin, await deviceStamp(ref, id));
     if (!mounted) return;
     setState(() {
       _checking = false;
@@ -134,13 +119,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final workers = [...?ref.watch(workersProvider).value?.where((w) => w.active)];
+    final user = ref.watch(appUserProvider).value;
     final site = ref.watch(appContextProvider).value?.siteCode;
-    if (_selected == null && workers.isNotEmpty) {
-      final preferred = workers.where((w) => w.id == _lastWorkerId).firstOrNull ?? (workers.length == 1 ? workers.single : null);
-      if (preferred != null) WidgetsBinding.instance.addPostFrameCallback((_) => mounted && _selected == null ? _select(preferred) : null);
+    if (user != null && _lockChecked != user.id) {
+      _lockChecked = user.id;
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _startLock(user.lockedUntil) : null);
     }
-    final selected = workers.where((w) => w.id == _selected).firstOrNull;
 
     return Scaffold(
       body: SafeArea(
@@ -170,55 +154,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             if (_welcome case final w?)
               _Welcome(worker: w)
-            else ...[
-              const SizedBox(height: 28),
-              Text(l10n.loginWho, style: text.headlineSmall),
-              const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, box) {
-                  final width = (box.maxWidth - 12) / 2;
-                  return Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      for (final (i, w) in workers.indexed)
-                        Rise(
-                          index: i,
-                          child: SizedBox(
-                            width: width,
-                            child: _WorkerCard(worker: w, selected: w.id == _selected, onTap: () => _select(w)),
-                          ),
-                        ),
-                    ],
-                  );
-                },
+            else if (user != null) ...[
+              const SizedBox(height: 48),
+              Text(l10n.loginPinFor(user.displayName), textAlign: TextAlign.center, style: text.headlineSmall),
+              const SizedBox(height: 18),
+              PinPad(
+                key: const ValueKey('pin_pad'),
+                length: WorkerRoles.pinLength(user.role),
+                enabled: !_checking && _lockedUntil == null,
+                shake: _shake,
+                resetKey: _reset,
+                message: _lockedUntil != null
+                    ? l10n.loginLockedFor(_wait(_lockedUntil!))
+                    : _checking
+                    ? l10n.loginChecking
+                    : _message ?? l10n.loginEnterPin('${WorkerRoles.pinLength(user.role)}'),
+                messageIsError: _lockedUntil != null || (_error && !_checking),
+                onComplete: (pin) => _check(user, pin),
               ),
-              if (selected != null) ...[
-                const SizedBox(height: 26),
-                Text(l10n.loginPinFor(selected.displayName), textAlign: TextAlign.center, style: text.titleMedium),
-                const SizedBox(height: 14),
-                PinPad(
-                  key: ValueKey('pin_${selected.id}'),
-                  length: WorkerRoles.pinLength(selected.role),
-                  enabled: !_checking && _lockedUntil == null,
-                  shake: _shake,
-                  resetKey: _reset,
-                  message: _lockedUntil != null
-                      ? l10n.loginLockedFor(_wait(_lockedUntil!))
-                      : _checking
-                      ? l10n.loginChecking
-                      : _message ?? l10n.loginEnterPin('${WorkerRoles.pinLength(selected.role)}'),
-                  messageIsError: _lockedUntil != null || (_error && !_checking),
-                  onComplete: _check,
-                ),
-                Text(l10n.loginForgot, textAlign: TextAlign.center, style: text.bodySmall),
-                if (selected.role == WorkerRoles.admin)
-                  TextButton.icon(
-                    onPressed: _checking ? null : () => _useRecoveryCode(selected),
-                    icon: const Icon(Icons.key_rounded),
-                    label: Text(l10n.loginUseRecovery),
-                  ),
-              ],
+              Text(l10n.loginForgot, textAlign: TextAlign.center, style: text.bodySmall),
+              TextButton.icon(
+                onPressed: _checking ? null : () => _useRecoveryCode(user),
+                icon: const Icon(Icons.key_rounded),
+                label: Text(l10n.loginUseRecovery),
+              ),
             ],
           ],
         ),
@@ -233,42 +192,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-class _WorkerCard extends StatelessWidget {
-  const _WorkerCard({required this.worker, required this.selected, required this.onTap});
-
-  final WorkerRow worker;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    button: true,
-    child: Material(
-      color: selected ? AppColors.primaryWash : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.button),
-        side: BorderSide(color: selected ? AppColors.primary : AppColors.lineStrong, width: 2),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadii.button),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              WorkerAvatar(name: worker.displayName, role: worker.role),
-              const SizedBox(height: 8),
-              Text(worker.displayName, style: Theme.of(context).textTheme.titleMedium),
-              RoleBadge(role: worker.role),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
 
 class _Welcome extends StatelessWidget {
   const _Welcome({required this.worker});

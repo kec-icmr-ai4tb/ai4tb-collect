@@ -1556,19 +1556,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get pinChangeOwn => 'என் PIN ஐ மாற்று';
 
   @override
-  String pinResetFor(String name) {
-    return '$name க்கு புதிய PIN';
-  }
-
-  @override
-  String get pinResetBody =>
-      'அந்த நபருடன் சேர்ந்து புதிய PIN ஐத் தேர்ந்தெடுக்கவும்; முடிந்தால் அவரே தட்டச்சு செய்யட்டும். பூட்டு நீக்கப்படும்.';
-
-  @override
   String get pinSaved => '✓ புதிய PIN சேமிக்கப்பட்டது.';
-
-  @override
-  String get loginWho => 'இன்று யார் தரவு சேகரிக்கிறார்கள்?';
 
   @override
   String loginPinFor(String name) {
@@ -1594,8 +1582,7 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get loginForgot =>
-      'PIN மறந்துவிட்டதா? நிர்வாகியிடம் மாற்றச் சொல்லுங்கள்.';
+  String get loginForgot => 'PIN மறந்துவிட்டதா?';
 
   @override
   String get loginUseRecovery => 'மீட்புக் குறியீட்டைப் பயன்படுத்து';
@@ -1606,7 +1593,7 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get lockSwitch => 'பூட்டு / நபரை மாற்று';
+  String get lockSwitch => 'செயலியைப் பூட்டு';
 
   @override
   String get recoveryEnter =>
@@ -1630,7 +1617,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get recoveryCodeExplain =>
-      'இந்தக் குறியீட்டை இப்போதே ஆய்வுக் கோப்பில் எழுதுங்கள். இது ஒருமுறை மட்டுமே காட்டப்படும். நிர்வாகி PIN மறந்தால் உள்நுழைய இதுவே ஒரே வழி.';
+      'இந்தக் குறியீட்டை இப்போதே ஆய்வுக் கோப்பில் எழுதுங்கள். இது ஒருமுறை மட்டுமே காட்டப்படும். PIN மறந்தால் உள்நுழைய இதுவே ஒரே வழி.';
 
   @override
   String get recoveryCodeWritten => 'நான் எழுதி வைத்துவிட்டேன்';
@@ -1681,11 +1668,11 @@ class AppLocalizationsTa extends AppLocalizations {
       'இந்தத் தொலைபேசியில் உருவாகும் ஒவ்வொரு ஆய்வு எண்ணும் மையக் குறியீட்டுடன் தொடங்கும்.';
 
   @override
-  String get setupAdminTitle => 'நிர்வாகியை உருவாக்கவும்';
+  String get setupAdminTitle => 'உங்கள் பெயர் மற்றும் PIN';
 
   @override
   String get setupAdminBody =>
-      'நிர்வாகி எல்லாவற்றையும் செய்யலாம்: தரவு சேகரிப்பு, பணியாளர்களைச் சேர்த்தல், ஏற்றுமதி, அமைப்புகளை மாற்றுதல்.';
+      'இந்தச் செயலிக்கு ஒரே பயனர். ஒவ்வொரு உள்ளீட்டிலும் மாற்றத்திலும் உங்கள் பெயர் சேமிக்கப்படும்; PIN செயலியைத் திறக்கும்.';
 
   @override
   String get setupDeviceTitle => 'இந்தத் தொலைபேசியைப் பதிவு செய்யவும்';
@@ -1707,56 +1694,10 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get setupTestBody =>
-      'படிவங்கள் இன்னும் வரைவுகள், எனவே இப்போது உள்ளிடுவது அனைத்தும் TEST எனக் குறிக்கப்பட்டு வழக்கமான ஏற்றுமதியில் சேர்க்கப்படாது. ஆய்வு தொடங்கும்போது நிர்வாகி அமைப்புகளில் சோதனை முறையை அணைப்பார்.';
+      'படிவங்கள் இன்னும் வரைவுகள், எனவே இப்போது உள்ளிடுவது அனைத்தும் TEST எனக் குறிக்கப்பட்டு வழக்கமான ஏற்றுமதியில் சேர்க்கப்படாது. ஆய்வு தொடங்கும்போது அமைப்புகளில் சோதனை முறையை அணைக்கவும்.';
 
   @override
   String get personName => 'பெயர்';
-
-  @override
-  String get personNameHelp =>
-      'பணியாளர் பெயர், எ.கா. கவிதா எஸ். பங்கேற்பாளர் பெயர் அல்ல.';
-
-  @override
-  String get personRole => 'பங்கு';
-
-  @override
-  String get personRoleWorkerHelp =>
-      'பணியாளர்கள் தரவு சேகரிக்கலாம், ஆய்வக முடிவுகளை உள்ளிடலாம், காரணத்துடன் திருத்தலாம். விலக்க, ஏற்றுமதி செய்ய, அமைப்புகளை மாற்ற முடியாது. 4 இலக்க PIN.';
-
-  @override
-  String get personRoleAdminHelp =>
-      'நிர்வாகிகள் எல்லாவற்றையும் செய்யலாம். 6 இலக்க PIN.';
-
-  @override
-  String get personAdd => 'ஒருவரைச் சேர்';
-
-  @override
-  String personAdded(String name, String id) {
-    return '✓ $name, $id ஆகச் சேர்க்கப்பட்டார்.';
-  }
-
-  @override
-  String get personDeactivate => 'செயலிழக்கச் செய்';
-
-  @override
-  String personDeactivateTitle(String name) {
-    return '$name ஐச் செயலிழக்கச் செய்யவா?';
-  }
-
-  @override
-  String get personDeactivateBody =>
-      'அவரால் இனி உள்நுழைய முடியாது. அவர் உள்ளிட்டவை எதுவும் மாறாது; அவரது எண் பதிவுகளில் இருக்கும்.';
-
-  @override
-  String personDeactivated(String name) {
-    return '$name இனி உள்நுழைய முடியாது.';
-  }
-
-  @override
-  String get personInactive => 'செயலிழந்தது';
-
-  @override
-  String get personYou => 'நீங்கள்';
 
   @override
   String get deviceIdLabel => 'சாதன எண்';
@@ -1780,9 +1721,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get settingsTitle => 'அமைப்புகள்';
-
-  @override
-  String get settingsPeople => 'நபர்கள்';
 
   @override
   String get settingsPhone => 'இந்தத் தொலைபேசி';
@@ -1860,9 +1798,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get testModeTurnOff => 'அணை';
-
-  @override
-  String get homeAdminOnly => 'நிர்வாகிக்கு மட்டும்';
 
   @override
   String get activityTitle => 'செயல்பாட்டுப் பதிவு';

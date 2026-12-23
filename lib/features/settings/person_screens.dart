@@ -1,15 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_controller.dart';
 import '../../core/auth/roles.dart';
-import '../../core/db/app_database.dart';
 import '../../core/db/db_providers.dart';
 import '../../core/db/worker_repository.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/message_banner.dart';
-import '../../core/ui/motion.dart';
 import '../../core/ui/pin_pad.dart';
 import '../login/people_widgets.dart';
 import 'settings_providers.dart';
@@ -87,136 +86,37 @@ class _NewPinEntryState extends State<NewPinEntry> {
   }
 }
 
-/// Settings → People → Add a person: name, role, PIN (twice).
-class AddPersonScreen extends ConsumerStatefulWidget {
-  const AddPersonScreen({super.key});
+/// Settings → Security → Change PIN: the current PIN first, then the new one twice.
+class ChangePinScreen extends ConsumerStatefulWidget {
+  const ChangePinScreen({super.key});
 
   @override
-  ConsumerState<AddPersonScreen> createState() => _AddPersonScreenState();
+  ConsumerState<ChangePinScreen> createState() => _ChangePinScreenState();
 }
 
-class _AddPersonScreenState extends ConsumerState<AddPersonScreen> {
-  final _name = TextEditingController();
-  String _role = WorkerRoles.worker;
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save(String pin) async {
-    final l10n = AppLocalizations.of(context);
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final w = await ref.read(workerRepositoryProvider).addWorker(name: _name.text, role: _role, pin: pin, by: await currentStamp(ref));
-      if (!mounted) return;
-      showDone(context, l10n.personAdded(w.displayName, w.id));
-      Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _saving = false;
-          _error = '$e';
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    final named = _name.text.trim().isNotEmpty;
-    return AppScaffold(
-      title: Text(l10n.personAdd),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSizes.gutter),
-        children: [
-          if (_error case final e?) MessageBanner(icon: Icons.error_rounded, text: l10n.openFailed(e)),
-          TextField(
-            key: const ValueKey('person_name'),
-            controller: _name,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: l10n.personName, helperText: l10n.personNameHelp),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 20),
-          Text(l10n.personRole, style: text.titleSmall),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            children: [
-              for (final role in WorkerRoles.all)
-                ChoiceChip(
-                  label: Text(roleLabel(l10n, role)),
-                  selected: _role == role,
-                  onSelected: (_) => setState(() => _role = role),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(_role == WorkerRoles.admin ? l10n.personRoleAdminHelp : l10n.personRoleWorkerHelp, style: text.bodySmall),
-          const SizedBox(height: 24),
-          Reveal(
-            visible: named,
-            child: NewPinEntry(length: WorkerRoles.pinLength(_role), enabled: named && !_saving, onDone: _save),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A new PIN: the admin resetting someone's PIN, or a person changing their own
-/// (then the current PIN is asked first).
-class SetPinScreen extends ConsumerStatefulWidget {
-  const SetPinScreen({super.key, required this.worker, required this.own});
-
-  final WorkerRow worker;
-  final bool own;
-
-  @override
-  ConsumerState<SetPinScreen> createState() => _SetPinScreenState();
-}
-
-class _SetPinScreenState extends ConsumerState<SetPinScreen> {
+class _ChangePinScreenState extends ConsumerState<ChangePinScreen> {
   String? _current;
   bool _saving = false;
   String? _error;
   int _shake = 0;
   int _reset = 0;
 
-  int get _length => WorkerRoles.pinLength(widget.worker.role);
-
   Future<void> _save(String pin) async {
     final l10n = AppLocalizations.of(context);
     setState(() => _saving = true);
-    final repo = ref.read(workerRepositoryProvider);
-    final stamp = await currentStamp(ref);
     try {
-      if (widget.own) {
-        final result = await repo.changeOwnPin(_current!, pin, stamp);
-        if (result is! PinOk) {
-          if (!mounted) return;
-          setState(() {
-            _saving = false;
-            _current = null;
-            _shake++;
-            _reset++;
-            _error = result is PinWrong ? l10n.loginWrongPin('${result.triesLeft}') : l10n.recoveryLocked;
-          });
-          return;
-        }
-      } else {
-        await repo.resetPin(widget.worker.id, pin, stamp);
-      }
+      final result = await ref.read(workerRepositoryProvider).changeOwnPin(_current!, pin, await currentStamp(ref));
       if (!mounted) return;
+      if (result is! PinOk) {
+        setState(() {
+          _saving = false;
+          _current = null;
+          _shake++;
+          _reset++;
+          _error = result is PinWrong ? l10n.loginWrongPin('${result.triesLeft}') : l10n.recoveryLocked;
+        });
+        return;
+      }
       showDone(context, l10n.pinSaved);
       Navigator.of(context).pop();
     } catch (e) {
@@ -232,17 +132,19 @@ class _SetPinScreenState extends ConsumerState<SetPinScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
+    final user = ref.watch(signedInWorkerProvider);
+    if (user == null) return const SizedBox.shrink();
+    final length = WorkerRoles.pinLength(user.role);
     return AppScaffold(
-      title: Text(widget.own ? l10n.pinChangeOwn : l10n.pinResetFor(widget.worker.displayName)),
+      title: Text(l10n.pinChangeOwn),
       body: ListView(
         padding: const EdgeInsets.all(AppSizes.gutter),
         children: [
-          if (widget.own && _current == null) ...[
-            Text(l10n.pinCurrent, textAlign: TextAlign.center, style: text.titleMedium),
+          if (_current == null) ...[
+            Text(l10n.pinCurrent, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             PinPad(
-              length: _length,
+              length: length,
               shake: _shake,
               resetKey: _reset,
               message: _error,
@@ -252,11 +154,8 @@ class _SetPinScreenState extends ConsumerState<SetPinScreen> {
                 _error = null;
               }),
             ),
-          ] else ...[
-            if (!widget.own) Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(l10n.pinResetBody, style: text.bodyMedium)),
-            if (_error case final e? when !widget.own) MessageBanner(icon: Icons.error_rounded, text: e),
-            NewPinEntry(length: _length, enabled: !_saving, onDone: _save),
-          ],
+          ] else
+            NewPinEntry(length: length, enabled: !_saving, onDone: _save),
         ],
       ),
     );

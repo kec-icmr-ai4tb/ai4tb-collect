@@ -1555,19 +1555,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinChangeOwn => 'Change my PIN';
 
   @override
-  String pinResetFor(String name) {
-    return 'New PIN for $name';
-  }
-
-  @override
-  String get pinResetBody =>
-      'Choose a new PIN together with the person, and let them type it themselves if possible. Any lockout is lifted.';
-
-  @override
   String get pinSaved => '✓ The new PIN is saved.';
-
-  @override
-  String get loginWho => 'Who is collecting today?';
 
   @override
   String loginPinFor(String name) {
@@ -1593,7 +1581,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get loginForgot => 'Forgot your PIN? Ask the admin to reset it.';
+  String get loginForgot => 'Forgot your PIN?';
 
   @override
   String get loginUseRecovery => 'Use recovery code';
@@ -1604,7 +1592,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lockSwitch => 'Lock / switch person';
+  String get lockSwitch => 'Lock the app';
 
   @override
   String get recoveryEnter =>
@@ -1628,7 +1616,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryCodeExplain =>
-      'Write this code in the study file now. It is shown only once. It is the only way back in if the admin PIN is forgotten.';
+      'Write this code in the study file now. It is shown only once. It is the only way back in if the PIN is forgotten.';
 
   @override
   String get recoveryCodeWritten => 'I have written it down';
@@ -1679,11 +1667,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The site code starts every study ID made on this phone.';
 
   @override
-  String get setupAdminTitle => 'Create the admin';
+  String get setupAdminTitle => 'Your name and PIN';
 
   @override
   String get setupAdminBody =>
-      'The admin can do everything, including collecting data, adding workers, exporting and changing settings.';
+      'The app has one user. Your name is saved with every entry and change; the PIN opens the app.';
 
   @override
   String get setupDeviceTitle => 'Register this phone';
@@ -1705,55 +1693,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupTestBody =>
-      'The forms are still drafts, so everything entered now is marked TEST and kept out of normal exports. The admin turns test mode off in Settings when the study starts.';
+      'The forms are still drafts, so everything entered now is marked TEST and kept out of normal exports. Turn test mode off in Settings when the study starts.';
 
   @override
   String get personName => 'Name';
-
-  @override
-  String get personNameHelp =>
-      'A staff name, e.g. Kavitha S. Not a participant\'s name.';
-
-  @override
-  String get personRole => 'Role';
-
-  @override
-  String get personRoleWorkerHelp =>
-      'Workers collect data, enter lab results and amend with a reason. They cannot exclude, export or change settings. 4-digit PIN.';
-
-  @override
-  String get personRoleAdminHelp => 'Admins can do everything. 6-digit PIN.';
-
-  @override
-  String get personAdd => 'Add a person';
-
-  @override
-  String personAdded(String name, String id) {
-    return '✓ $name added as $id.';
-  }
-
-  @override
-  String get personDeactivate => 'Deactivate';
-
-  @override
-  String personDeactivateTitle(String name) {
-    return 'Deactivate $name?';
-  }
-
-  @override
-  String get personDeactivateBody =>
-      'They will no longer be able to sign in. Nothing they entered is changed, and their ID stays on their records.';
-
-  @override
-  String personDeactivated(String name) {
-    return '$name can no longer sign in.';
-  }
-
-  @override
-  String get personInactive => 'deactivated';
-
-  @override
-  String get personYou => 'you';
 
   @override
   String get deviceIdLabel => 'Device ID';
@@ -1776,9 +1719,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTitle => 'Settings';
-
-  @override
-  String get settingsPeople => 'People';
 
   @override
   String get settingsPhone => 'This phone';
@@ -1855,9 +1795,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get testModeTurnOff => 'Turn off';
-
-  @override
-  String get homeAdminOnly => 'Admin only';
 
   @override
   String get activityTitle => 'Activity log';

@@ -83,12 +83,11 @@ Future<void> _pin(WidgetTester t, String digits) async {
   await t.pumpAndSettle();
 }
 
-/// A phone that has been set up, with the admin (W-01, PIN 123456) and Kavitha (W-02, PIN 4321).
+/// A phone that has been set up, with its one user Thiyagu (W-01, PIN 123456).
 /// Hashing runs in a background isolate, which needs real time ([WidgetTester.runAsync]).
-Future<(WorkerRow, WorkerRow)> _setUpPhone(WidgetTester t, AppDatabase db) async {
+Future<WorkerRow> _setUpPhone(WidgetTester t, AppDatabase db) async {
   final repo = WorkerRepository(db, hasher: fastHasher);
   late WorkerRow admin;
-  late WorkerRow worker;
   await t.runAsync(() async {
     admin = await repo.completeSetup(
       const SetupAnswers(
@@ -104,9 +103,8 @@ Future<(WorkerRow, WorkerRow)> _setUpPhone(WidgetTester t, AppDatabase db) async
       deviceIdBefore: 'old',
       appVersion: '1.0.0+1',
     );
-    worker = await repo.addWorker(name: 'Kavitha S', role: WorkerRoles.worker, pin: '4321', by: adminStamp.as(admin.id, isAdmin: true));
   });
-  return (admin, worker);
+  return admin;
 }
 
 /// Another app comes to the front, the way Android reports it, step by step.
@@ -137,7 +135,7 @@ void main() {
     _media.deleteSync(recursive: true);
   });
 
-  testWidgets('a fresh install goes through setup and opens Home as the admin, in test mode', (t) async {
+  testWidgets('a fresh install goes through setup (name and one PIN) and opens Home in test mode', (t) async {
     await _start(t, db);
     expect(find.text('Welcome to AI4TB Collect'), findsOneWidget);
     await _tap(t, 'Start');
@@ -151,6 +149,7 @@ void main() {
     await _tap(t, 'TrueNat');
     await _tap(t, 'Next');
 
+    expect(find.text('Your name and PIN'), findsOneWidget);
     await t.enterText(find.byKey(const ValueKey('setup_name')), 'Thiyagu');
     await _pin(t, '123456');
     await _pin(t, '654321');
@@ -174,7 +173,7 @@ void main() {
     await t.tap(find.text('Finish setup'));
     await _waitFor(t, find.text('Start new participant'));
 
-    expect(find.text('Admin only'), findsOneWidget);
+    expect(find.text('Admin only'), findsNothing);
     expect(find.text('TEST MODE · entries are practice data'), findsOneWidget);
     final admin = (await db.select(db.workers).get()).single;
     expect((admin.id, admin.displayName, admin.role), ('W-01', 'Thiyagu', WorkerRoles.admin));
@@ -183,58 +182,56 @@ void main() {
     expect(await _actions(db), [AuditActions.deviceRegistered, AuditActions.workerAdded, AuditActions.testModeOn]);
   });
 
-  testWidgets('a worker sees no admin actions; the admin can take over; wrong PINs lock out', (t) async {
+  testWidgets('opening the app asks for the one PIN; every task is on Home; Lock locks; wrong PINs lock out', (t) async {
     await _setUpPhone(t, db);
     await _start(t, db);
-    expect(find.text('Who is collecting today?'), findsOneWidget);
-
-    await _tap(t, 'Kavitha S');
-    expect(find.text('Enter your 4-digit PIN'), findsOneWidget);
-    await _pin(t, '4321');
-    await _waitFor(t, find.text('Start new participant'));
-    expect(find.text('Admin only'), findsNothing);
-    expect(find.text('Export dataset'), findsNothing);
-    expect(find.text('Settings'), findsNothing);
-
-    await t.tap(find.byKey(const ValueKey('lock_switch')));
-    await t.pumpAndSettle();
-    expect(find.text('PIN for Kavitha S'), findsOneWidget, reason: 'the last person is preselected');
-    await _tap(t, 'Thiyagu');
+    expect(find.text('PIN for Thiyagu'), findsOneWidget, reason: 'no list of people to choose from');
+    expect(find.text('Enter your 6-digit PIN'), findsOneWidget);
     expect(find.text('Use recovery code'), findsOneWidget);
+
+    await _pin(t, '000000');
+    await _waitFor(t, find.text('Wrong PIN · 4 tries left'));
     await _pin(t, '123456');
-    await _waitFor(t, find.text('Admin only'));
-    expect(await _actions(db), contains(AuditActions.switchedPerson));
+    await _waitFor(t, find.text('Start new participant'));
+    for (final task in ['Export dataset', 'Upload to Google Drive', 'Settings', 'Activity log']) {
+      await t.scrollUntilVisible(find.text(task), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text(task), findsOneWidget, reason: task);
+    }
 
     await t.tap(find.byKey(const ValueKey('lock_switch')));
     await t.pumpAndSettle();
-    await _tap(t, 'Kavitha S');
-    await _pin(t, '0000');
-    await _waitFor(t, find.text('Wrong PIN · 4 tries left'));
-    for (var i = 0; i < 4; i++) {
-      await _pin(t, '0000');
+    expect(find.text('PIN for Thiyagu'), findsOneWidget);
+    for (var i = 0; i < 5; i++) {
+      await _pin(t, '000000');
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await t.pumpAndSettle();
     }
     await _waitFor(t, find.textContaining('Too many wrong PINs'));
-    expect(await _actions(db), contains(AuditActions.lockedOut));
-    expect((await (db.select(db.workers)..where((w) => w.id.equals('W-02'))).getSingle()).lockedUntil, isNotNull);
+    expect(await _actions(db), containsAll([AuditActions.login, AuditActions.lockedOut]));
+    expect((await (db.select(db.workers)..where((w) => w.id.equals('W-01'))).getSingle()).lockedUntil, isNotNull);
   });
 
-  testWidgets('the admin adds a person and turns test mode off in Settings; both show in the activity log', (t) async {
-    final (admin, _) = await _setUpPhone(t, db);
+  testWidgets('Settings has no people; the PIN is changed and test mode turned off; both show in the activity log', (t) async {
+    final admin = await _setUpPhone(t, db);
     await _start(t, db, signedIn: SignedIn(admin));
     expect(find.text('TEST MODE · entries are practice data'), findsOneWidget);
 
+    await t.scrollUntilVisible(find.text('Settings'), 200, scrollable: find.byType(Scrollable).first);
     await _tap(t, 'Settings');
-    await _waitFor(t, find.text('Kavitha S'));
-    await _tap(t, 'Add a person');
-    await t.enterText(find.byKey(const ValueKey('person_name')), 'Ravi K');
-    await t.pumpAndSettle();
-    await _pin(t, '1111');
-    await _pin(t, '1111');
-    await _waitFor(t, find.textContaining('W-03 · Worker'));
-    expect(find.text('Ravi K'), findsOneWidget);
+    await _waitFor(t, find.text('This phone'));
+    expect(find.text('People'), findsNothing);
+    expect(find.text('Add a person'), findsNothing);
 
+    await t.scrollUntilVisible(find.byKey(const ValueKey('change_pin')), 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.byKey(const ValueKey('change_pin')));
+    await t.pumpAndSettle();
+    expect(find.text('Enter your current PIN'), findsOneWidget);
+    await _pin(t, '123456');
+    await _pin(t, '654321');
+    await _pin(t, '654321');
+    await _waitFor(t, find.text('✓ The new PIN is saved.'));
+
+    await t.scrollUntilVisible(find.byKey(const ValueKey('test_mode_switch')), -200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const ValueKey('test_mode_switch')));
     await t.pumpAndSettle();
     expect(find.text('Turn test mode off?'), findsOneWidget);
@@ -245,16 +242,15 @@ void main() {
 
     await t.pageBack();
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Activity log'), 200, scrollable: find.byType(Scrollable).first);
     await _tap(t, 'Activity log');
-    await _waitFor(t, find.text('Added Ravi K (W-03, Worker)'));
+    await _waitFor(t, find.text('New PIN for W-01'));
     expect(find.text('Test mode turned off: entries are now real data'), findsOneWidget);
-    await _tap(t, 'People');
-    expect(find.text('Test mode turned off: entries are now real data'), findsNothing);
-    expect(find.text('Added Ravi K (W-03, Worker)'), findsOneWidget);
+    expect(await WorkerRepository(db, hasher: fastHasher).checkPin('W-01', '654321', adminStamp), isA<PinOk>());
   });
 
   testWidgets('the app locks after 5 idle minutes and after a minute away, never while held; the screen stays', (t) async {
-    final (admin, _) = await _setUpPhone(t, db);
+    final admin = await _setUpPhone(t, db);
     var now = DateTime(2026, 11, 19, 10);
     t.view.physicalSize = const Size(1000, 4000);
     t.view.devicePixelRatio = 1;
@@ -285,33 +281,33 @@ void main() {
     expect(find.text('Records'), findsWidgets);
 
     await t.pump(const Duration(minutes: 4));
-    expect(find.text('Who is collecting today?'), findsNothing);
+    expect(find.text('PIN for Thiyagu'), findsNothing);
     await t.pump(const Duration(minutes: 1, seconds: 1));
-    await _waitFor(t, find.text('Who is collecting today?'));
+    await _waitFor(t, find.text('PIN for Thiyagu'));
     expect(find.text('PIN for Thiyagu'), findsOneWidget);
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     expect(await _actions(db), contains(AuditActions.autoLocked));
 
     await _pin(t, '123456');
     await _waitFor(t, find.text('Search by study ID'));
-    expect(find.text('Who is collecting today?'), findsNothing);
+    expect(find.text('PIN for Thiyagu'), findsNothing);
     expect(find.text('Start new participant'), findsNothing, reason: 'back on the Records screen, not Home');
 
     final container = ProviderScope.containerOf(t.element(find.byType(Ai4tbApp)));
     container.read(autoLockHoldsProvider.notifier).hold('recording_test');
     await t.pump(const Duration(minutes: 6));
-    expect(find.text('Who is collecting today?'), findsNothing, reason: 'never locks during a recording');
+    expect(find.text('PIN for Thiyagu'), findsNothing, reason: 'never locks during a recording');
     container.read(autoLockHoldsProvider.notifier).release('recording_test');
 
     _goAway(t);
     now = now.add(const Duration(seconds: 30));
     _comeBack(t);
     await t.pump();
-    expect(find.text('Who is collecting today?'), findsNothing, reason: 'away less than a minute');
+    expect(find.text('PIN for Thiyagu'), findsNothing, reason: 'away less than a minute');
 
     _goAway(t);
     now = now.add(const Duration(minutes: 2));
     _comeBack(t);
-    await _waitFor(t, find.text('Who is collecting today?'));
+    await _waitFor(t, find.text('PIN for Thiyagu'));
   });
 }

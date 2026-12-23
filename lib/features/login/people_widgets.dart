@@ -4,10 +4,7 @@ import '../../core/auth/roles.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
 
-const workerColour = Color(0xFF2F6F63);
-
-Color roleColour(String role) => role == WorkerRoles.admin ? AppColors.primary : workerColour;
-
+/// "Admin" / "Worker", for change-log entries made before the app had one user.
 String roleLabel(AppLocalizations l10n, String role) => role == WorkerRoles.admin ? l10n.roleAdmin : l10n.roleWorker;
 
 String siteName(AppLocalizations l10n, String code) => switch (code) {
@@ -24,52 +21,6 @@ String initials(String name) {
   return letters.toUpperCase();
 }
 
-/// A coloured circle with the person's initials (blue for the admin, green for workers).
-class WorkerAvatar extends StatelessWidget {
-  const WorkerAvatar({super.key, required this.name, required this.role, this.size = 46});
-
-  final String name;
-  final String role;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(color: roleColour(role), shape: BoxShape.circle),
-    child: Text(
-      initials(name),
-      textScaler: TextScaler.noScaling,
-      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.38),
-    ),
-  );
-}
-
-/// A small badge: role icon and "Admin" / "Worker".
-class RoleBadge extends StatelessWidget {
-  const RoleBadge({super.key, required this.role});
-
-  final String role;
-
-  @override
-  Widget build(BuildContext context) {
-    final colour = roleColour(role);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(role == WorkerRoles.admin ? Icons.shield_rounded : Icons.person_rounded, size: 18, color: colour),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            roleLabel(AppLocalizations.of(context), role),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colour, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 /// The recovery code, shown once, with the "I have written it down" tick.
 class RecoveryCodeCard extends StatelessWidget {

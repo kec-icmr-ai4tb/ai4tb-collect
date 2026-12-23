@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
 import '../../core/context/app_context.dart';
-import '../../core/db/app_database.dart';
 import '../../core/db/db_providers.dart';
 import '../../core/db/phone_settings_repository.dart';
 import '../../core/forms/form_definition.dart';
@@ -17,7 +16,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_icons.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/motion.dart';
-import '../login/login_screen.dart';
 import '../login/people_widgets.dart';
 import '../setup/setup_wizard.dart';
 import '../visit/widgets/visit_parts.dart';
@@ -27,7 +25,7 @@ import 'site_tests_editor.dart';
 /// Taps on the version line that open the developer tools.
 const _devTaps = 7;
 
-/// Admin only: people, this phone, test mode, language, security, about.
+/// This phone, tests per hospital, test mode, language, security (PIN, recovery code), about.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -53,52 +51,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  Future<void> _personActions(WorkerRow w, WorkerRow me) async {
-    final l10n = AppLocalizations.of(context);
-    final own = w.id == me.id;
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: WorkerAvatar(name: w.displayName, role: w.role, size: 40),
-              title: Text(w.displayName),
-              subtitle: Text('${w.id} · ${roleLabel(l10n, w.role)}'),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.password_rounded),
-              title: Text(own ? l10n.pinChangeOwn : l10n.pinResetFor(w.displayName)),
-              onTap: () => Navigator.pop(context, 'pin'),
-            ),
-            if (!own && w.active)
-              ListTile(
-                leading: const Icon(Icons.person_off_rounded, color: AppColors.bad),
-                title: Text(l10n.personDeactivate, style: const TextStyle(color: AppColors.bad)),
-                onTap: () => Navigator.pop(context, 'deactivate'),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 'pin') {
-      unawaited(context.push('/settings/pin', extra: (worker: w, own: own)));
-      return;
-    }
-    final ok = await confirmDanger(
-      context,
-      title: l10n.personDeactivateTitle(w.displayName),
-      body: l10n.personDeactivateBody,
-      action: l10n.personDeactivate,
-    );
-    if (!ok) return;
-    final stamp = await currentStamp(ref);
-    await _run(() => ref.read(workerRepositoryProvider).deactivate(w.id, stamp), () => l10n.personDeactivated(w.displayName));
-  }
 
   Future<void> _changeSite(PhoneSettings s) async {
     final l10n = AppLocalizations.of(context);
@@ -240,7 +192,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final me = ref.watch(signedInWorkerProvider);
-    final workers = ref.watch(workersProvider).value ?? const [];
     final phone = ref.watch(phoneSettingsProvider).value;
     final appContext = ref.watch(appContextProvider).value;
     final language = ref.watch(localeProvider).languageCode;
@@ -254,34 +205,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSizes.gutter),
           children: [
-            _Section(
-              index: 0,
-              icon: AppIcons.named('people'),
-              title: l10n.settingsPeople,
-              children: [
-                for (final w in workers)
-                  ListTile(
-                    key: ValueKey('person_${w.id}'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: Opacity(opacity: w.active ? 1 : 0.4, child: WorkerAvatar(name: w.displayName, role: w.role, size: 42)),
-                    title: Text(w.displayName),
-                    subtitle: Text(
-                      [w.id, roleLabel(l10n, w.role), if (!w.active) l10n.personInactive, if (w.id == me.id) l10n.personYou].join(' · '),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _personActions(w, me),
-                  ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/settings/add-person'),
-                  icon: const Icon(Icons.person_add_rounded),
-                  label: Text(l10n.personAdd),
-                ),
-              ],
-            ),
             if (phone != null)
               _Section(
-                index: 1,
+                index: 0,
                 icon: Icons.phone_android_rounded,
                 title: l10n.settingsPhone,
                 children: [
@@ -360,6 +286,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const SizedBox(width: 8),
                     Expanded(child: Text(l10n.autoLockNote, style: text.bodyMedium)),
                   ],
+                ),
+                const Divider(height: 28),
+                OutlinedButton.icon(
+                  key: const ValueKey('change_pin'),
+                  onPressed: () => context.push('/settings/pin'),
+                  icon: const Icon(Icons.password_rounded),
+                  label: Text(l10n.pinChangeOwn),
                 ),
                 const Divider(height: 28),
                 Text(l10n.recoveryRenewExplain, style: text.bodyMedium),
