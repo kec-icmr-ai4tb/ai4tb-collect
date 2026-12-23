@@ -1463,7 +1463,7 @@ abstract class AppLocalizations {
   /// No description provided for @recordsSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search by study ID'**
+  /// **'Search by study ID or dataset ID'**
   String get recordsSearchHint;
 
   /// No description provided for @recordsFilterAll.
@@ -2647,18 +2647,6 @@ abstract class AppLocalizations {
   /// **'The two PINs were different. Please start again.'**
   String get pinMismatch;
 
-  /// No description provided for @pinSet.
-  ///
-  /// In en, this message translates to:
-  /// **'PIN set'**
-  String get pinSet;
-
-  /// No description provided for @pinChangeIt.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose again'**
-  String get pinChangeIt;
-
   /// No description provided for @pinCurrent.
   ///
   /// In en, this message translates to:
@@ -2676,12 +2664,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'✓ The new PIN is saved.'**
   String get pinSaved;
-
-  /// No description provided for @loginPinFor.
-  ///
-  /// In en, this message translates to:
-  /// **'PIN for {name}'**
-  String loginPinFor(String name);
 
   /// No description provided for @loginEnterPin.
   ///
@@ -2718,12 +2700,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use recovery code'**
   String get loginUseRecovery;
-
-  /// No description provided for @loginWelcome.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome, {name}'**
-  String loginWelcome(String name);
 
   /// No description provided for @lockSwitch.
   ///
@@ -2854,13 +2830,13 @@ abstract class AppLocalizations {
   /// No description provided for @setupAdminTitle.
   ///
   /// In en, this message translates to:
-  /// **'Your name and PIN'**
+  /// **'Your name'**
   String get setupAdminTitle;
 
   /// No description provided for @setupAdminBody.
   ///
   /// In en, this message translates to:
-  /// **'The app has one user. Your name is saved with every entry and change; the PIN opens the app.'**
+  /// **'Your name is kept as the user of this phone. The app opens with the PIN 0000; you can change it later in Settings.'**
   String get setupAdminBody;
 
   /// No description provided for @setupDeviceTitle.
@@ -3556,19 +3532,19 @@ abstract class AppLocalizations {
   /// No description provided for @greetingMorning.
   ///
   /// In en, this message translates to:
-  /// **'Good morning,'**
+  /// **'Good morning'**
   String get greetingMorning;
 
   /// No description provided for @greetingAfternoon.
   ///
   /// In en, this message translates to:
-  /// **'Good afternoon,'**
+  /// **'Good afternoon'**
   String get greetingAfternoon;
 
   /// No description provided for @greetingEvening.
   ///
   /// In en, this message translates to:
-  /// **'Good evening,'**
+  /// **'Good evening'**
   String get greetingEvening;
 
   /// No description provided for @homeStartHint.
@@ -4626,6 +4602,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reports waiting'**
   String get colTestsWaiting;
+
+  /// No description provided for @deleteParticipantSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete a participant'**
+  String get deleteParticipantSection;
+
+  /// No description provided for @deleteParticipantExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Use only if a person withdraws consent or was entered by mistake. Everything about them is deleted from this phone for good. Files already exported or uploaded are not touched.'**
+  String get deleteParticipantExplain;
+
+  /// No description provided for @deleteParticipantAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete a participant…'**
+  String get deleteParticipantAction;
+
+  /// No description provided for @deleteParticipantWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Study ID of the participant'**
+  String get deleteParticipantWhich;
+
+  /// No description provided for @deleteParticipantNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No participant with study ID {id} on this phone.'**
+  String deleteParticipantNotFound(String id);
+
+  /// No description provided for @deleteParticipantWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why delete {id}?'**
+  String deleteParticipantWhy(String id);
+
+  /// No description provided for @deleteParticipantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {id} for good?'**
+  String deleteParticipantTitle(String id);
+
+  /// No description provided for @deleteParticipantBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes {id}\'s visits, answers, consent, hospital ID, cough recordings, X-rays and lab results. It cannot be undone. The activity log keeps one line: who deleted it, when, and why.'**
+  String deleteParticipantBody(String id);
+
+  /// No description provided for @deleteParticipantTypeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {id} to confirm'**
+  String deleteParticipantTypeAgain(String id);
+
+  /// No description provided for @deleteParticipantDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {id} ({visits} visits, {files} files).'**
+  String deleteParticipantDone(String id, String visits, String files);
+
+  /// No description provided for @deleteReasonEnteredByMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered by mistake'**
+  String get deleteReasonEnteredByMistake;
+
+  /// No description provided for @historyParticipantDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted participant {id} ({visits} visits, {files} files)'**
+  String historyParticipantDeleted(String id, String visits, String files);
+
+  /// No description provided for @loginWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome'**
+  String get loginWelcomeTitle;
+
+  /// No description provided for @deleteParticipantIdFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Afterwards, {id} and its dataset ID are free again: the next new participant gets them, so there are no gaps in the IDs.'**
+  String deleteParticipantIdFreed(String id);
+
+  /// No description provided for @deleteParticipantIdKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{id} was already exported or uploaded, so it is in files elsewhere. It and its dataset ID will not be given to anyone else.'**
+  String deleteParticipantIdKept(String id);
+
+  /// No description provided for @datasetIdLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Dataset ID: {id}'**
+  String datasetIdLine(String id);
+
+  /// No description provided for @settingNextDatasetId.
+  ///
+  /// In en, this message translates to:
+  /// **'Next real dataset ID'**
+  String get settingNextDatasetId;
+
+  /// No description provided for @colDatasetId.
+  ///
+  /// In en, this message translates to:
+  /// **'Dataset ID'**
+  String get colDatasetId;
 }
 
 class _AppLocalizationsDelegate

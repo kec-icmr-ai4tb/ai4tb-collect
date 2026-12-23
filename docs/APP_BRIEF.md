@@ -27,9 +27,9 @@ AI work happens later, outside this app, using the dataset it produces.
 ## 3. Non-negotiable rules (dataset quality)
 
 1. **No audio compression or processing.** Cough audio is saved as uncompressed PCM WAV, 44.1 kHz, 16-bit, mono, exactly as captured. No noise suppression, echo cancellation or automatic gain on the phone. No MP3/AAC/M4A, ever.
-2. **Never delete or overwrite raw data.** Rejected or re-recorded cough attempts are kept and marked as rejected, not deleted. Edits to answers are logged (old value, new value, who, when).
+2. **Never delete or overwrite raw data.** Rejected or re-recorded cough attempts are kept and marked as rejected, not deleted. Edits to answers are logged (old value, new value, who, when). The one exception is deleting a whole participant on purpose (for example, consent withdrawn), from Settings → Delete a participant (Thiyagu, 2026-12-23): a reason is chosen and the study ID typed again to confirm; the visits, answers, consent, hospital ID, recordings, X-rays and lab results go for good; one log line keeps who, when, which study ID and why (no patient data); the study ID goes to the next new participant so the IDs have no gaps (test IDs always; a real ID only if that participant was never exported or uploaded, otherwise it stays unused); files already exported or uploaded are not touched.
 3. **Every record carries its context automatically:** study ID, site, operator ID, device ID and model, Android version, app version, form version, timestamps.
-4. **One participant = one study ID.** All files and answers for a person link to that ID.
+4. **One participant = one study ID.** All files and answers for a person link to that ID. Each participant also has one dataset ID (see §9).
 5. **"No", "Don't know" and "Not answered" are always different values.** Never collapse them.
 6. **Fixed answer choices instead of free text** wherever possible. Fixed units (e.g. weight in kg only).
 7. **Names, phone numbers and hospital numbers are kept apart** from research data and never included in the research export.
@@ -39,7 +39,7 @@ AI work happens later, outside this app, using the dataset it produces.
 ## 4. App structure (screens)
 
 ```
-Login (select worker + 4-digit PIN)
+PIN screen (one user, 4-digit PIN, 0000 to start)
   └─ Home
        ├─ Start new participant  → Visit flow (section 5)
        ├─ Continue incomplete     → list of unfinished visits → resumes where left
@@ -47,17 +47,18 @@ Login (select worker + 4-digit PIN)
        ├─ Records                 → list, status badges, view (read-only after lock)
        ├─ Dataset                 → summary (counts, bars) and table of the finished visits, as exported (Stage 6a)
        ├─ Export / Upload         → section 10
-       └─ Settings (admin PIN)    → site, device registration, workers, language, test mode
+       └─ Settings                → site, device registration, tests per hospital, language, test mode, change PIN, delete a participant (last)
 ```
 
 Home shows simple counts: today's participants, incomplete visits, reports waiting, records not yet exported/uploaded.
 
 **One phone for all three hospitals (Stage 7, 2026-12-22):** Home shows "Working at: <hospital>" with **Change** (any worker; logged). Every new visit first asks "This patient is at <hospital>. Right?". The visit keeps that site and its study ID starts with it. The tests done at each hospital are set in Settings (and for the first hospital in the setup wizard).
 
-**Roles (agreed 2026-11-18; details in [STAGE5_PLAN.md](STAGE5_PLAN.md) §2):** two roles, **Worker** and **Admin**.
-- Workers collect data, enter lab results, see identifiers, and amend with a reason.
-- Only the admin can exclude participants, export, change settings and test mode, manage workers, and see the full activity log.
-- A first-time setup wizard creates the admin, registers the device, and shows a one-time recovery code for a forgotten admin PIN.
+**One user (Thiyagu, 2026-12-23; replaces the Worker/Admin roles of Stage 5):** the app is used by one person, so there is no list of people and no roles.
+- One 4-digit PIN opens the app. It starts as 0000 and can be changed in Settings. The app locks itself after 5 idle minutes. Five wrong PINs lock it for a while, and a recovery code covers a forgotten PIN.
+- The PIN screen just says "Welcome" (no name), with the PIN pad in the middle of the screen. Home's top bar shows the greeting only.
+- Everything is open once unlocked: data collection, labs, records, exclude, export, upload, Settings and the activity log.
+- A first-time setup wizard asks for the user's name (kept as the phone's user, not shown on screen), registers the device, and shows the one-time recovery code.
 
 ## 5. Participant visit flow
 
@@ -155,6 +156,11 @@ A participant's record shows "Lab results pending" until a final classification 
 
 ## 9. IDs and data structure
 
+- **Three IDs per participant (Thiyagu, 2026-12-23):**
+  - **Dataset ID** `AI4TB-<NNNN>`: one series across all hubs, in registration order (test data: `TEST-AI4TB-<NNNN>`). Made by the app with the study ID; first column of the export; never typed.
+  - **Study ID (hub ID)** `<SITE>-<NNNN>`: one series per hub, made by the app (below).
+  - **Hospital patient ID:** given by the hospital, typed twice at registration, protected (§5, never exported).
+  - Both app-made IDs take the **lowest free number**, so a deleted participant's numbers go to the next new participant and the dataset has no gaps. Existing IDs never change (no renumbering: they are in file names, exports, Drive and on paper). The only lasting gaps: participants deleted after being exported or uploaded (their numbers stay unused). The dataset ID assumes one phone (true now); a second phone would need its own dataset-ID range.
 - **Study ID:** `<SITE>-<NNNN>` (e.g. `HUB-0001`, `OTY-0001`, `CHN-0001`). The serial number runs per site, per device-registered range, so two phones can never produce the same ID. Since Stage 7 the study ID is made when Next is pressed on Registration, in one step with the duplicate hospital-ID check, so a blocked duplicate uses up no serial number. **[CONFIRM site codes]**
 - **Internal IDs:** a UUID for every visit, attempt and file.
 - **Device ID:** assigned at registration in Settings and stored with every record.
@@ -233,7 +239,7 @@ All worker-facing and participant-facing text comes from translation files (Engl
 
 ## 13. Test mode
 
-- Turned on in Settings (admin PIN).
+- Turned on and off in Settings.
 - A red **TEST MODE** banner shows on every screen.
 - Study IDs get the prefix `TEST-`.
 - Test data is stored separately and excluded from normal exports and uploads.

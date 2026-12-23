@@ -5,6 +5,7 @@ import 'package:ai4tb_collect/core/db/amend_repository.dart';
 import 'package:ai4tb_collect/core/db/app_database.dart';
 import 'package:ai4tb_collect/core/db/audit_repository.dart';
 import 'package:ai4tb_collect/core/db/lab_repository.dart';
+import 'package:ai4tb_collect/core/db/participant_deleter.dart';
 import 'package:ai4tb_collect/core/db/records_repository.dart';
 import 'package:ai4tb_collect/core/db/test_data_cleaner.dart';
 import 'package:ai4tb_collect/core/db/visit_repository.dart';
@@ -269,5 +270,35 @@ void main() {
     expect((await db.select(db.finalClassifications).get()).map((r) => r.studyId), [real.studyId]);
     expect((await db.select(db.labTestsAdded).get()).map((r) => r.studyId), [real.studyId]);
     expect((await log()).every((e) => !e.isTest), isTrue);
+  });
+
+  test('deleting one participant removes their lab entries and history, not anyone else\'s', () async {
+    final gone = await finishedVisit(context: _realContext);
+    final kept = await finishedVisit(context: _realContext);
+    for (final v in [gone, kept]) {
+      await addCbnaat(v.studyId!);
+      await labs.saveClassification(
+        studyId: v.studyId!,
+        formId: 'labs',
+        formVersion: 'v',
+        values: {'final_classification': 'not_tb'},
+        summaryKey: 'final_classification',
+        stamp: _first,
+      );
+      await labs.addTestLater(studyId: v.studyId!, testCode: 'culture', formVersion: 'v', stamp: _first);
+    }
+    final root = Directory.systemTemp.createTempSync('ai4tb_labs');
+    addTearDown(() => root.deleteSync(recursive: true));
+    const stamp = AuditStamp(operatorId: 'W-01', deviceId: 'd', appVersion: '1', reason: DeleteReasons.enteredByMistake);
+    await ParticipantDeleter(db, MediaDirs.under(root.path)).delete(gone.studyId!, stamp);
+
+    expect((await db.select(db.labResults).get()).map((r) => r.studyId), [kept.studyId]);
+    expect((await db.select(db.finalClassifications).get()).map((r) => r.studyId), [kept.studyId]);
+    expect((await db.select(db.labTestsAdded).get()).map((r) => r.studyId), [kept.studyId]);
+    expect((await log()).where((e) => e.studyId == gone.studyId), isEmpty);
+    expect(
+      (await log()).where((e) => e.action == AuditActions.participantDeleted).map((e) => e.target),
+      [gone.studyId],
+    );
   });
 }

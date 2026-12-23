@@ -14,7 +14,7 @@ Flutter Android app for collecting a TB research dataset (cough audio, symptoms,
 
 ## Never break these
 - Cough audio: uncompressed PCM WAV, 44,100 Hz, 16-bit, mono. No noise suppression, echo cancellation or auto gain. Android audio source UNPROCESSED with VOICE_RECOGNITION fallback. Verify by reading the saved file's header.
-- Never delete or overwrite raw recordings or X-ray files. Rejected attempts are kept and flagged.
+- Never delete or overwrite raw recordings or X-ray files. Rejected attempts are kept and flagged. The only exceptions: test data, and a whole participant deleted on purpose from Settings → Delete a participant (reason given, study ID typed twice, one log line kept). Its study ID and dataset ID are given out again, unless it was already exported or uploaded. Existing IDs are never renumbered.
 - X-ray files are copied byte for byte (no resize or recompress), with a SHA-256 checksum.
 - Identifiers (name, phone, hospital no.) live only in the protected identifiers table and never appear in exports.
 - Test-mode data is kept separate and excluded from normal exports.

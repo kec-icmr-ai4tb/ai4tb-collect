@@ -29,7 +29,11 @@ abstract final class SettingKeys {
   /// The tests done at a hospital: codes separated by `;`.
   static String siteTests(String site) => 'site_tests_$site';
 
-  static String nextSerial(String idPrefix) => 'next_serial_$idPrefix';
+  /// Serial numbers never to give out again (deleted after export or upload), joined by `;`.
+  static String keptUnusedSerials(String idPrefix) => 'kept_unused_serials_$idPrefix';
+
+  /// Set once the PIN has been switched to the 4-digit default (2026-12-23).
+  static const defaultPinSet = 'default_pin_set';
 }
 
 class SettingsStore {

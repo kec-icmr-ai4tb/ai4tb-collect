@@ -16,7 +16,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/ui/illustrations.dart';
 import '../../core/ui/message_banner.dart';
 import '../../core/ui/motion.dart';
-import '../../core/ui/pin_pad.dart';
 import '../../core/forms/form_providers.dart';
 import '../login/people_widgets.dart';
 import '../settings/site_tests_editor.dart';
@@ -42,11 +41,7 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
   final _deviceId = TextEditingController();
   final _first = TextEditingController(text: '1');
   final _last = TextEditingController(text: '999');
-  String? _pin;
-  bool _pinRepeat = false;
-  String? _pinError;
-  int _pinShake = 0;
-  int _pinReset = 0;
+
   final String _code = newRecoveryCode();
   bool _written = false;
   bool _saving = false;
@@ -64,7 +59,7 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
   int? get _lastSerial => int.tryParse(_last.text);
 
   bool get _canGoOn => switch (_step) {
-    _Step.admin => _name.text.trim().isNotEmpty && _pin != null && !_pinRepeat,
+    _Step.admin => _name.text.trim().isNotEmpty,
     _Step.device =>
       validDeviceId(_deviceId.text) && _firstSerial != null && _lastSerial != null && validRange(_firstSerial!, _lastSerial!),
     _Step.recovery => _written,
@@ -80,25 +75,6 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
     });
   }
 
-  void _pinEntered(String pin) {
-    final l10n = AppLocalizations.of(context);
-    setState(() {
-      _pinReset++;
-      if (!_pinRepeat) {
-        _pin = pin;
-        _pinRepeat = true;
-        _pinError = null;
-      } else if (pin == _pin) {
-        _pinRepeat = false;
-        _pinError = null;
-      } else {
-        _pin = null;
-        _pinRepeat = false;
-        _pinError = l10n.pinMismatch;
-        _pinShake++;
-      }
-    });
-  }
 
   Future<void> _finish() async {
     setState(() {
@@ -115,7 +91,7 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
           firstSerial: _firstSerial!,
           lastSerial: _lastSerial!,
           adminName: _name.text,
-          adminPin: _pin!,
+          adminPin: WorkerRoles.defaultPin,
           recoveryCode: _code,
           siteTests: switch ((_tests, ref.read(visitFormProvider).value)) {
             (final tests?, final form?) => [
@@ -279,32 +255,6 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
             decoration: InputDecoration(labelText: l10n.personName),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 20),
-          if (_pin != null && !_pinRepeat)
-            Row(
-              children: [
-                const DrawTick(size: 36),
-                const SizedBox(width: 10),
-                Expanded(child: Text(l10n.pinSet, style: text.titleSmall)),
-                TextButton(onPressed: () => setState(() => _pin = null), child: Text(l10n.pinChangeIt)),
-              ],
-            )
-          else ...[
-            Text(
-              _pinRepeat ? l10n.pinRepeat : l10n.pinChooseNew('${WorkerRoles.pinLength(WorkerRoles.admin)}'),
-              textAlign: TextAlign.center,
-              style: text.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            PinPad(
-              length: WorkerRoles.pinLength(WorkerRoles.admin),
-              shake: _pinShake,
-              resetKey: _pinReset,
-              message: _pinError,
-              messageIsError: _pinError != null,
-              onComplete: _pinEntered,
-            ),
-          ],
         ];
       case _Step.device:
         final first = _firstSerial;

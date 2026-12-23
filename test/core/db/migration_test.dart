@@ -13,8 +13,9 @@ final _v3 = File('test/core/db/schema_v3.sql').readAsStringSync();
 final _v4 = File('test/core/db/schema_v4.sql').readAsStringSync();
 final _v5 = File('test/core/db/schema_v5.sql').readAsStringSync();
 final _v6 = File('test/core/db/schema_v6.sql').readAsStringSync();
+final _v7 = File('test/core/db/schema_v7.sql').readAsStringSync();
 
-const _current = 7;
+const _current = 8;
 
 /// Opens an old database holding [rows], which the app then upgrades.
 AppDatabase _open(String schema, int version, List<String> rows) {
@@ -167,6 +168,34 @@ void main() {
     expect(await db.select(db.exports).get(), hasLength(1));
     expect(await db.select(db.cloudFiles).get(), hasLength(1));
     expect(await db.select(db.labTestsAdded).get(), isEmpty);
+    await db.close();
+  });
+
+  test('a Stage 7 database gets dataset IDs: one series across hubs in registration order, test data apart', () async {
+    String p(String id, String site, int serial, int isTest, String at) =>
+        "INSERT INTO participants VALUES ('$id', '$site', $serial, NULL, $isTest, 'W-01', '$at', 0, NULL, NULL, NULL, NULL)";
+    final db = _open(_v7, 7, [
+      p('OTY-0001', 'OTY', 1, 0, '2026-12-02T05:00:00.000Z'),
+      p('HUB-0001', 'HUB', 1, 0, '2026-12-01T05:00:00.000Z'),
+      p('HUB-0002', 'HUB', 2, 0, '2026-12-03T05:00:00.000Z'),
+      p('TEST-HUB-0001', 'HUB', 1, 1, '2026-11-30T05:00:00.000Z'),
+      p('TEST-OTY-0001', 'OTY', 1, 1, '2026-12-01T05:00:00.000Z'),
+    ]);
+
+    expect(await _version(db), _current);
+    final rows = await db.select(db.participants).get();
+    expect({for (final r in rows) r.studyId: (r.datasetId, r.datasetSerial)}, {
+      'HUB-0001': ('AI4TB-0001', 1),
+      'OTY-0001': ('AI4TB-0002', 2),
+      'HUB-0002': ('AI4TB-0003', 3),
+      'TEST-HUB-0001': ('TEST-AI4TB-0001', 1),
+      'TEST-OTY-0001': ('TEST-AI4TB-0002', 2),
+    });
+    await expectLater(
+      db.customStatement("UPDATE participants SET dataset_id = 'AI4TB-0001' WHERE study_id = 'HUB-0002'"),
+      throwsA(anything),
+      reason: 'a dataset ID can never be used twice',
+    );
     await db.close();
   });
 }

@@ -154,7 +154,7 @@ void main() {
 
   Map<String, String> row(List<List<String>> table, String studyId) {
     final header = table.first;
-    final r = table.skip(1).firstWhere((r) => r[0] == studyId);
+    final r = table.skip(1).firstWhere((r) => r[table.first.indexOf('study_id')] == studyId);
     return {for (var i = 0; i < header.length; i++) header[i]: r[i]};
   }
 
@@ -336,7 +336,7 @@ void main() {
     final archive = unzip(result);
     expect(checkExport(archive, visitForm: _visitForm, labForm: _labForm).errors, isEmpty);
     final manifest = parseCsv(text(archive, 'manifest.csv'));
-    expect(manifest.skip(1).map((r) => r[0]), [real.studyId]);
+    expect(manifest.skip(1).map((r) => (r[0], r[1])), [('AI4TB-0001', real.studyId)]);
     expect(row(manifest, real.studyId!)['xray_files_included'], '0');
     expect(archive.files.where((f) => f.name.contains('/xray/')), isEmpty);
     expect(jsonDecode(text(archive, 'export_info.json')), containsPair('xray_files_included', false));

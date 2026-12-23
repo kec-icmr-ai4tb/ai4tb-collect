@@ -126,6 +126,7 @@ class WorkerRepository {
       await settings.set(SettingKeys.studyIdLast, '${a.lastSerial}');
       await settings.set(SettingKeys.testMode, 'true');
       await settings.set(SettingKeys.deviceRegistered, 'true');
+      await settings.set(SettingKeys.defaultPinSet, 'true');
       if (a.siteTests case final tests?) {
         await settings.set(SettingKeys.siteTests(a.siteCode), tests.join(AnswerCodes.listSeparator));
       }
@@ -202,7 +203,7 @@ class WorkerRepository {
     if (w == null) throw StateError('no worker ${by.operatorId}');
     final now = _now();
     if (w.lockedUntil case final until? when until.isAfter(now)) return PinLocked(until);
-    _checkPinShape(newPin, w.role);
+    _checkPinShape(newPin);
     final ok = await _hasher.verify(currentPin, PinHash(hash: w.pinHash, salt: w.pinSalt, iterations: w.pinIterations));
     if (!ok) return _countFailure(w, by);
     final hash = await _hasher.hash(newPin);
@@ -211,6 +212,21 @@ class WorkerRepository {
       await _log(by, AuditActions.pinChanged, target: w.id);
     });
     return PinOk(w);
+  }
+
+  /// Runs once on phones set up before the PIN became 4 digits: sets the app user's PIN to
+  /// [WorkerRoles.defaultPin] and lifts any lockout.
+  Future<void> setDefaultPinOnce({required String deviceId, required String appVersion}) async {
+    if (await _settings.get(SettingKeys.defaultPinSet) != null) return;
+    final user = await appUser();
+    if (user == null) return;
+    final hash = await _hasher.hash(WorkerRoles.defaultPin);
+    await _db.transaction(() async {
+      await _writePin(user.id, hash);
+      final stamp = AuditStamp(operatorId: user.id, deviceId: deviceId, appVersion: appVersion, reason: null);
+      await _log(stamp, AuditActions.pinChanged, target: user.id, note: 'default_pin');
+      await _settings.set(SettingKeys.defaultPinSet, 'true');
+    });
   }
 
   Future<void> _writePin(String workerId, PinHash hash) =>
@@ -224,9 +240,9 @@ class WorkerRepository {
         ),
       );
 
-  void _checkPinShape(String pin, String role) {
-    if (pin.length != WorkerRoles.pinLength(role) || int.tryParse(pin) == null) {
-      throw ArgumentError('a ${WorkerRoles.pinLength(role)}-digit PIN is needed');
+  void _checkPinShape(String pin) {
+    if (pin.length != WorkerRoles.pinLength || int.tryParse(pin) == null) {
+      throw ArgumentError('a ${WorkerRoles.pinLength}-digit PIN is needed');
     }
   }
 
@@ -287,7 +303,7 @@ class WorkerRepository {
   Future<String?> recover({required String adminId, required String typed, required String newPin, required AuditStamp device}) async {
     final check = await checkRecoveryCode(adminId, typed, device);
     if (check is! PinOk) return null;
-    _checkPinShape(newPin, WorkerRoles.admin);
+    _checkPinShape(newPin);
     final pin = await _hasher.hash(newPin);
     final code = newRecoveryCode();
     final recovery = await _hasher.hash(normalizeRecoveryCode(code));

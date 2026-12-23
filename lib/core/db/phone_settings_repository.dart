@@ -1,8 +1,7 @@
-import 'package:drift/drift.dart';
-
 import '../context/app_context.dart';
 import '../forms/form_definition.dart';
 import 'app_database.dart';
+import 'dataset_ids.dart';
 import 'audit_repository.dart';
 import 'settings_store.dart';
 import 'visit_repository.dart';
@@ -17,6 +16,7 @@ class PhoneSettings {
     required this.deviceId,
     required this.range,
     required this.nextStudyId,
+    required this.nextDatasetId,
     required this.testMode,
     required this.registered,
   });
@@ -27,6 +27,9 @@ class PhoneSettings {
 
   /// The study ID the next real participant will get (null when the range is used up).
   final String? nextStudyId;
+
+  /// The dataset ID the next real participant will get.
+  final String nextDatasetId;
   final bool testMode;
   final bool registered;
 }
@@ -59,6 +62,7 @@ class PhoneSettingsRepository {
       deviceId: await s.get(SettingKeys.deviceId) ?? '',
       range: range,
       nextStudyId: next == null ? null : '$site-${next.toString().padLeft(4, '0')}',
+      nextDatasetId: datasetIdOf(await freeDatasetSerial(_db, isTest: false), isTest: false),
       testMode: await s.get(SettingKeys.testMode) != 'false',
       registered: await s.get(SettingKeys.deviceRegistered) == 'true',
     );
@@ -66,18 +70,8 @@ class PhoneSettingsRepository {
 
   /// The serial the next real study ID at [site] will use, worked out the same way as
   /// [VisitRepository.assignStudyId]; null when the range is used up.
-  Future<int?> nextRealSerial(String site, StudyIdRange range) async {
-    var serial = int.tryParse(await _settings.get(SettingKeys.nextSerial(site)) ?? '') ?? range.first;
-    if (serial < range.first) serial = range.first;
-    final maxSerial = _db.participants.serial.max();
-    final highest = await (_db.selectOnly(_db.participants)
-          ..addColumns([maxSerial])
-          ..where(_db.participants.siteCode.equals(site) & _db.participants.isTest.equals(false)))
-        .map((r) => r.read(maxSerial))
-        .getSingle();
-    if (highest != null && highest >= serial) serial = highest + 1;
-    return serial > range.last ? null : serial;
-  }
+  Future<int?> nextRealSerial(String site, StudyIdRange range) =>
+      freeSerial(_db, site: site, isTest: false, first: range.first, last: range.last);
 
   /// The tests done at [site] (codes of the visit form's tests question), or null when the admin
   /// has not chosen them yet; the form's defaults for the site are used then.

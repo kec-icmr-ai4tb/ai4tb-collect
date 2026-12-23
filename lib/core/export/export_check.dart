@@ -152,6 +152,16 @@ ExportCheckReport checkExport(Archive archive, {FormDefinition? visitForm, FormD
     if (col(name) < 0) report.errors.add('manifest has no $name column');
   }
   if (!report.ok) return report;
+  for (final name in ['study_id', 'dataset_id']) {
+    if (col(name) < 0) continue;
+    final seen = <String>{};
+    for (final row in rows.where((r) => r.length == header.length)) {
+      final value = row[col(name)];
+      if (value.isEmpty) report.errors.add('a participant has no $name');
+      if (!seen.add(value)) report.errors.add('$name $value is used twice');
+    }
+  }
+  if (col('dataset_id') < 0) report.notes.add('no dataset_id column (made before dataset IDs existed)');
   for (final row in rows.where((r) => r.length == header.length)) {
     final id = row[col('study_id')];
     if ((row[col('is_test')] == 'yes') != isTest) report.errors.add('$id: test and study data are mixed');

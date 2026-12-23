@@ -256,52 +256,22 @@ class _Header extends ConsumerWidget {
                           key: const ValueKey('lock_switch'),
                           onTap: () => ref.read(authProvider.notifier).lock(),
                           radius: 30,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                width: 50,
-                                height: 50,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.18),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.5),
-                                ),
-                                child: Text(
-                                  initials(me.displayName),
-                                  textScaler: TextScaler.noScaling,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 18,
-                                  ),
-                                ),
-                              ),
-                              const Positioned(
-                                right: -4,
-                                bottom: -4,
-                                child: CircleAvatar(
-                                  radius: 11,
-                                  backgroundColor: Colors.white,
-                                  child: Icon(Icons.lock_rounded, size: 14, color: AppColors.primary),
-                                ),
-                              ),
-                            ],
+                          child: Container(
+                            width: 50,
+                            height: 50,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.5),
+                            ),
+                            child: const Icon(Icons.lock_rounded, color: Colors.white, size: 24),
                           ),
                         ),
                       ),
                     ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(greeting, style: text.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
-                        Text(me?.displayName ?? '', style: text.headlineSmall?.copyWith(color: Colors.white)),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: Text(greeting, style: text.headlineSmall?.copyWith(color: Colors.white))),
                   const LanguageSwitch(),
                 ],
               ),

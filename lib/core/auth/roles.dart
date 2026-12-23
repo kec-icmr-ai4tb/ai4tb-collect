@@ -4,8 +4,10 @@ abstract final class WorkerRoles {
 
   static const all = [worker, admin];
 
-  /// PIN length: the admin's PIN is longer because it guards everything.
-  static int pinLength(String role) => role == admin ? 6 : 4;
+  static const pinLength = 4;
+
+  /// The PIN a new phone starts with (changed in Settings).
+  static const defaultPin = '0000';
 }
 
 /// Thrown by a repository when someone without the right role tries a protected change,

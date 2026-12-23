@@ -10,10 +10,17 @@ class Settings extends Table {
 }
 
 @DataClassName('ParticipantRow')
+@TableIndex(name: 'participants_dataset_id', columns: {#datasetId}, unique: true)
 class Participants extends Table {
+  /// The hub ID, e.g. `HUB-0001`: one series per hub.
   TextColumn get studyId => text()();
   TextColumn get siteCode => text()();
   IntColumn get serial => integer()();
+
+  /// The overall dataset ID, e.g. `AI4TB-0001`: one series across all hubs, given with the study ID.
+  /// Null only for a moment while an older database is upgraded.
+  TextColumn get datasetId => text().nullable()();
+  IntColumn get datasetSerial => integer().nullable()();
   TextColumn get cohort => text().nullable()();
   BoolColumn get isTest => boolean()();
   TextColumn get createdBy => text()();

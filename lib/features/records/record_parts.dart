@@ -5,6 +5,7 @@ import '../../core/db/app_database.dart';
 import '../../core/db/audio_repository.dart';
 import '../../core/db/audit_repository.dart';
 import '../../core/db/lab_repository.dart';
+import '../../core/db/participant_deleter.dart';
 import '../../core/db/visit_repository.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
@@ -30,6 +31,7 @@ String changeReasonText(AppLocalizations l10n, String? code) => switch (code) {
   LabSetAsideReasons.wrongParticipant => l10n.labReasonWrongParticipant,
   LabSetAsideReasons.enteredTwice => l10n.labReasonEnteredTwice,
   EntryReasons.firstEntry => l10n.reasonFirstEntry,
+  DeleteReasons.enteredByMistake => l10n.deleteReasonEnteredByMistake,
   _ => l10n.reasonOther,
 };
 

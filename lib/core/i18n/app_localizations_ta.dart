@@ -808,7 +808,8 @@ class AppLocalizationsTa extends AppLocalizations {
   String get recordsTitle => 'பதிவுகள்';
 
   @override
-  String get recordsSearchHint => 'ஆய்வு எண் மூலம் தேடவும்';
+  String get recordsSearchHint =>
+      'ஆய்வு எண் அல்லது தரவுத்தொகுப்பு எண் மூலம் தேடவும்';
 
   @override
   String get recordsFilterAll => 'அனைத்தும்';
@@ -1544,12 +1545,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get pinMismatch => 'இரண்டு PIN களும் வேறுபட்டன. மீண்டும் தொடங்கவும்.';
 
   @override
-  String get pinSet => 'PIN அமைக்கப்பட்டது';
-
-  @override
-  String get pinChangeIt => 'மீண்டும் தேர்ந்தெடு';
-
-  @override
   String get pinCurrent => 'உங்கள் தற்போதைய PIN ஐ உள்ளிடவும்';
 
   @override
@@ -1557,11 +1552,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get pinSaved => '✓ புதிய PIN சேமிக்கப்பட்டது.';
-
-  @override
-  String loginPinFor(String name) {
-    return '$name க்கான PIN';
-  }
 
   @override
   String loginEnterPin(String length) {
@@ -1586,11 +1576,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get loginUseRecovery => 'மீட்புக் குறியீட்டைப் பயன்படுத்து';
-
-  @override
-  String loginWelcome(String name) {
-    return 'வருக, $name';
-  }
 
   @override
   String get lockSwitch => 'செயலியைப் பூட்டு';
@@ -1668,11 +1653,11 @@ class AppLocalizationsTa extends AppLocalizations {
       'இந்தத் தொலைபேசியில் உருவாகும் ஒவ்வொரு ஆய்வு எண்ணும் மையக் குறியீட்டுடன் தொடங்கும்.';
 
   @override
-  String get setupAdminTitle => 'உங்கள் பெயர் மற்றும் PIN';
+  String get setupAdminTitle => 'உங்கள் பெயர்';
 
   @override
   String get setupAdminBody =>
-      'இந்தச் செயலிக்கு ஒரே பயனர். ஒவ்வொரு உள்ளீட்டிலும் மாற்றத்திலும் உங்கள் பெயர் சேமிக்கப்படும்; PIN செயலியைத் திறக்கும்.';
+      'உங்கள் பெயர் இந்தத் தொலைபேசியின் பயனராகச் சேமிக்கப்படும். செயலி 0000 என்ற PIN உடன் திறக்கும்; பின்னர் அமைப்புகளில் மாற்றலாம்.';
 
   @override
   String get setupDeviceTitle => 'இந்தத் தொலைபேசியைப் பதிவு செய்யவும்';
@@ -2082,13 +2067,13 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get greetingMorning => 'காலை வணக்கம்,';
+  String get greetingMorning => 'காலை வணக்கம்';
 
   @override
-  String get greetingAfternoon => 'மதிய வணக்கம்,';
+  String get greetingAfternoon => 'மதிய வணக்கம்';
 
   @override
-  String get greetingEvening => 'மாலை வணக்கம்,';
+  String get greetingEvening => 'மாலை வணக்கம்';
 
   @override
   String get homeStartHint => 'ஒப்புதல், கேள்விகள், இருமல், எக்ஸ்-ரே';
@@ -2789,4 +2774,79 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get colTestsWaiting => 'காத்திருக்கும் அறிக்கைகள்';
+
+  @override
+  String get deleteParticipantSection => 'பங்கேற்பாளரை நீக்கு';
+
+  @override
+  String get deleteParticipantExplain =>
+      'ஒருவர் ஒப்புதலைத் திரும்பப் பெற்றால் அல்லது தவறாகப் பதிவு செய்யப்பட்டால் மட்டும் பயன்படுத்தவும். அவரைப் பற்றிய அனைத்தும் இந்தத் தொலைபேசியிலிருந்து நிரந்தரமாக நீக்கப்படும். ஏற்கனவே ஏற்றுமதி அல்லது பதிவேற்றம் செய்த கோப்புகள் மாறாது.';
+
+  @override
+  String get deleteParticipantAction => 'பங்கேற்பாளரை நீக்கு…';
+
+  @override
+  String get deleteParticipantWhich => 'பங்கேற்பாளரின் ஆய்வு எண்';
+
+  @override
+  String deleteParticipantNotFound(String id) {
+    return 'ஆய்வு எண் $id கொண்ட பங்கேற்பாளர் இந்தத் தொலைபேசியில் இல்லை.';
+  }
+
+  @override
+  String deleteParticipantWhy(String id) {
+    return '$id ஏன் நீக்கப்படுகிறது?';
+  }
+
+  @override
+  String deleteParticipantTitle(String id) {
+    return '$id நிரந்தரமாக நீக்கவா?';
+  }
+
+  @override
+  String deleteParticipantBody(String id) {
+    return '$id இன் வருகைகள், பதில்கள், ஒப்புதல், மருத்துவமனை எண், இருமல் பதிவுகள், எக்ஸ்-ரே மற்றும் ஆய்வக முடிவுகள் நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது. செயல்பாட்டுப் பதிவில் ஒரு வரி மட்டும் இருக்கும்: யார், எப்போது, ஏன் நீக்கினார்கள்.';
+  }
+
+  @override
+  String deleteParticipantTypeAgain(String id) {
+    return 'உறுதிசெய்ய $id என்று தட்டச்சு செய்யவும்';
+  }
+
+  @override
+  String deleteParticipantDone(String id, String visits, String files) {
+    return '$id நீக்கப்பட்டது ($visits வருகைகள், $files கோப்புகள்).';
+  }
+
+  @override
+  String get deleteReasonEnteredByMistake => 'தவறாகப் பதிவு செய்யப்பட்டது';
+
+  @override
+  String historyParticipantDeleted(String id, String visits, String files) {
+    return 'பங்கேற்பாளர் $id நீக்கப்பட்டார் ($visits வருகைகள், $files கோப்புகள்)';
+  }
+
+  @override
+  String get loginWelcomeTitle => 'வரவேற்கிறோம்';
+
+  @override
+  String deleteParticipantIdFreed(String id) {
+    return 'பின்னர் $id மற்றும் அதன் தரவுத்தொகுப்பு எண் மீண்டும் காலியாகும்: அடுத்த புதிய பங்கேற்பாளருக்கு வழங்கப்படும், எனவே எண்களில் இடைவெளி இருக்காது.';
+  }
+
+  @override
+  String deleteParticipantIdKept(String id) {
+    return '$id ஏற்கனவே ஏற்றுமதி அல்லது பதிவேற்றம் செய்யப்பட்டது, எனவே வேறு கோப்புகளில் உள்ளது. இதுவும் இதன் தரவுத்தொகுப்பு எண்ணும் வேறு யாருக்கும் வழங்கப்படாது.';
+  }
+
+  @override
+  String datasetIdLine(String id) {
+    return 'தரவுத்தொகுப்பு எண்: $id';
+  }
+
+  @override
+  String get settingNextDatasetId => 'அடுத்த உண்மையான தரவுத்தொகுப்பு எண்';
+
+  @override
+  String get colDatasetId => 'தரவுத்தொகுப்பு எண்';
 }

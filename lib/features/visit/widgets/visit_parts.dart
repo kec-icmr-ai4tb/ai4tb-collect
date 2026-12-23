@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/db/db_providers.dart';
 import '../../../core/forms/form_definition.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -273,7 +275,7 @@ class _Bar extends StatelessWidget {
   }
 }
 
-class StudyIdCard extends StatelessWidget {
+class StudyIdCard extends ConsumerWidget {
   const StudyIdCard({super.key, required this.studyId, this.showHint = true, this.hospitalId});
 
   final String studyId;
@@ -283,9 +285,10 @@ class StudyIdCard extends StatelessWidget {
   final String? hospitalId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final datasetId = ref.watch(datasetIdProvider(studyId)).value;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 20),
@@ -307,6 +310,12 @@ class StudyIdCard extends StatelessWidget {
               style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, letterSpacing: 1, color: AppColors.primary),
             ),
           ),
+          if (datasetId != null)
+            Text(
+              l10n.datasetIdLine(datasetId),
+              key: const ValueKey('dataset_id'),
+              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.ink),
+            ),
           if (hospitalId != null)
             Text(l10n.hospitalIdLine(hospitalId!), style: theme.textTheme.titleMedium?.copyWith(color: AppColors.ink)),
           if (showHint) ...[

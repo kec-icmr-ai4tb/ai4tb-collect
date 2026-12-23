@@ -3,12 +3,15 @@ import 'dart:io';
 import 'package:ai4tb_collect/core/context/app_context.dart';
 import 'package:ai4tb_collect/core/db/app_database.dart';
 import 'package:ai4tb_collect/core/db/audio_repository.dart';
+import 'package:ai4tb_collect/core/db/audit_repository.dart';
+import 'package:ai4tb_collect/core/db/participant_deleter.dart';
 import 'package:ai4tb_collect/core/db/test_data_cleaner.dart';
 import 'package:ai4tb_collect/core/db/visit_repository.dart';
 import 'package:ai4tb_collect/core/db/xray_repository.dart';
 import 'package:ai4tb_collect/core/storage/media_dirs.dart';
 import 'package:ai4tb_collect/features/xray/xray_import.dart';
 import 'package:crypto/crypto.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -186,6 +189,79 @@ void main() {
       expect(await visits.visit(test.id), isNull);
       expect(() => TestDataCleaner(db, dirs).deleteTestVisit(real.id), throwsStateError);
       expect(await visits.visit(real.id), isNotNull);
+    });
+
+    test('deleting one participant removes them everywhere, keeps one log line, and frees the study ID', () async {
+      final gone = await newVisit(context: _real);
+      final kept = await newVisit(context: _real);
+      expect((gone.studyId, kept.studyId), ('HUB-0001', 'HUB-0002'));
+      for (final v in [gone, kept]) {
+        await visits.saveAnswer(visitId: v.id, key: 'cohort', value: v.studyId!, formVersion: 'v');
+        await visits.saveIdentifier(visitId: v.id, studyId: v.studyId!, key: 'contact_phone', value: v.studyId!);
+        await audio.addCough(_attempt(v, 'a-${v.studyId}', AttemptType.solicited));
+      }
+      dirs.recordings.createSync(recursive: true);
+      dirs.xray.createSync(recursive: true);
+      for (final name in ['HUB-0001_solicited_a1.wav', 'HUB-0001_solicited_a1.json', 'HUB-0002_solicited_a1.wav']) {
+        File(p.join(dirs.recordings.path, name)).writeAsBytesSync([0]);
+      }
+      File(p.join(dirs.xray.path, 'HUB-0001_xray_1.png')).writeAsBytesSync([0]);
+      final deleter = ParticipantDeleter(db, dirs);
+      const stamp = AuditStamp(operatorId: 'W-01', deviceId: 'device-1', appVersion: '1.0.0+1', reason: DeleteReasons.consentWithdrawn);
+
+      await expectLater(deleter.delete('HUB-0001', adminStamp), throwsArgumentError, reason: 'a reason is needed');
+      await expectLater(deleter.delete('HUB-0009', stamp), throwsStateError);
+      final result = await deleter.delete('HUB-0001', stamp);
+      expect((result.visits, result.files, result.idFreed), (1, 2, true));
+
+      expect((await db.select(db.participants).get()).map((r) => r.studyId), ['HUB-0002']);
+      expect((await db.select(db.visits).get()).map((v) => v.id), [kept.id]);
+      expect((await db.select(db.identifiers).get()).map((r) => r.value), ['HUB-0002']);
+      expect((await db.select(db.answers).get()).map((r) => r.value), ['HUB-0002']);
+      expect((await db.select(db.audioAttempts).get()).map((r) => r.id), ['a-HUB-0002']);
+      expect(dirs.recordings.listSync().map((f) => p.basename(f.path)), ['HUB-0002_solicited_a1.wav']);
+      expect(dirs.xray.listSync(), isEmpty);
+
+      expect(await (db.select(db.auditLog)..where((t) => t.studyId.equals('HUB-0001'))).get(), isEmpty);
+      final log = await (db.select(db.auditLog)..where((t) => t.action.equals(AuditActions.participantDeleted))).get();
+      expect(log.map((e) => (e.target, e.reason, e.oldValue, e.newValue, e.note, e.operatorId)), [
+        ('HUB-0001', 'consent_withdrawn', 'AI4TB-0001', '1', '2', 'W-01'),
+      ]);
+
+      final next = await newVisit(context: _real);
+      expect(next.studyId, 'HUB-0001', reason: 'no gap: the freed number is given out again');
+      expect((await visits.participant('HUB-0001'))!.datasetId, 'AI4TB-0001');
+      expect(await (db.select(db.auditLog)..where((t) => t.studyId.equals('HUB-0001'))).get(), isEmpty,
+          reason: 'the new HUB-0001 does not show the old one\'s deletion');
+      expect((await newVisit(context: _real)).studyId, 'HUB-0003');
+    });
+
+    test('a participant already exported or uploaded keeps their study ID unused; test IDs are always freed', () async {
+      final exported = await newVisit(context: _real);
+      final uploaded = await newVisit(context: _real);
+      final practice = await newVisit();
+      await (db.update(db.participants)..where((t) => t.studyId.equals(exported.studyId!)))
+          .write(ParticipantsCompanion(exportedAt: Value(DateTime.utc(2026, 12, 1))));
+      await db.into(db.cloudFiles).insert(
+        CloudFilesCompanion.insert(
+          root: 'AI4TB/HUB/PH01/study',
+          path: 'participants/${uploaded.studyId}/visit.json',
+          sha256: 'x',
+          sizeBytes: 1,
+          remoteId: 'r',
+          uploadedAt: DateTime.utc(2026, 12, 1),
+        ),
+      );
+      final deleter = ParticipantDeleter(db, dirs);
+      const stamp = AuditStamp(operatorId: 'W-01', deviceId: 'd', appVersion: '1', reason: DeleteReasons.other);
+      expect((await deleter.delete(exported.studyId!, stamp)).idFreed, isFalse);
+      expect((await deleter.delete(uploaded.studyId!, stamp)).idFreed, isFalse);
+      expect((await deleter.delete(practice.studyId!, stamp)).idFreed, isTrue);
+
+      final after = await newVisit(context: _real);
+      expect(after.studyId, 'HUB-0003', reason: 'HUB-0001 and HUB-0002 stay unused');
+      expect((await visits.participant('HUB-0003'))!.datasetId, 'AI4TB-0003', reason: 'so do AI4TB-0001 and -0002');
+      expect((await newVisit()).studyId, 'TEST-HUB-0001');
     });
 
     test('only practice file names count as test files', () {

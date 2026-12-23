@@ -134,7 +134,7 @@ class _ChangePinScreenState extends ConsumerState<ChangePinScreen> {
     final l10n = AppLocalizations.of(context);
     final user = ref.watch(signedInWorkerProvider);
     if (user == null) return const SizedBox.shrink();
-    final length = WorkerRoles.pinLength(user.role);
+    final length = WorkerRoles.pinLength;
     return AppScaffold(
       title: Text(l10n.pinChangeOwn),
       body: ListView(

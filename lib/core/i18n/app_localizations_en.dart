@@ -801,7 +801,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordsTitle => 'Records';
 
   @override
-  String get recordsSearchHint => 'Search by study ID';
+  String get recordsSearchHint => 'Search by study ID or dataset ID';
 
   @override
   String get recordsFilterAll => 'All';
@@ -1543,12 +1543,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinMismatch => 'The two PINs were different. Please start again.';
 
   @override
-  String get pinSet => 'PIN set';
-
-  @override
-  String get pinChangeIt => 'Choose again';
-
-  @override
   String get pinCurrent => 'Enter your current PIN';
 
   @override
@@ -1556,11 +1550,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinSaved => '✓ The new PIN is saved.';
-
-  @override
-  String loginPinFor(String name) {
-    return 'PIN for $name';
-  }
 
   @override
   String loginEnterPin(String length) {
@@ -1585,11 +1574,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginUseRecovery => 'Use recovery code';
-
-  @override
-  String loginWelcome(String name) {
-    return 'Welcome, $name';
-  }
 
   @override
   String get lockSwitch => 'Lock the app';
@@ -1667,11 +1651,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The site code starts every study ID made on this phone.';
 
   @override
-  String get setupAdminTitle => 'Your name and PIN';
+  String get setupAdminTitle => 'Your name';
 
   @override
   String get setupAdminBody =>
-      'The app has one user. Your name is saved with every entry and change; the PIN opens the app.';
+      'Your name is kept as the user of this phone. The app opens with the PIN 0000; you can change it later in Settings.';
 
   @override
   String get setupDeviceTitle => 'Register this phone';
@@ -2075,13 +2059,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get greetingMorning => 'Good morning,';
+  String get greetingMorning => 'Good morning';
 
   @override
-  String get greetingAfternoon => 'Good afternoon,';
+  String get greetingAfternoon => 'Good afternoon';
 
   @override
-  String get greetingEvening => 'Good evening,';
+  String get greetingEvening => 'Good evening';
 
   @override
   String get homeStartHint => 'Consent, questions, cough, X-ray';
@@ -2772,4 +2756,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colTestsWaiting => 'Reports waiting';
+
+  @override
+  String get deleteParticipantSection => 'Delete a participant';
+
+  @override
+  String get deleteParticipantExplain =>
+      'Use only if a person withdraws consent or was entered by mistake. Everything about them is deleted from this phone for good. Files already exported or uploaded are not touched.';
+
+  @override
+  String get deleteParticipantAction => 'Delete a participant…';
+
+  @override
+  String get deleteParticipantWhich => 'Study ID of the participant';
+
+  @override
+  String deleteParticipantNotFound(String id) {
+    return 'No participant with study ID $id on this phone.';
+  }
+
+  @override
+  String deleteParticipantWhy(String id) {
+    return 'Why delete $id?';
+  }
+
+  @override
+  String deleteParticipantTitle(String id) {
+    return 'Delete $id for good?';
+  }
+
+  @override
+  String deleteParticipantBody(String id) {
+    return 'This deletes $id\'s visits, answers, consent, hospital ID, cough recordings, X-rays and lab results. It cannot be undone. The activity log keeps one line: who deleted it, when, and why.';
+  }
+
+  @override
+  String deleteParticipantTypeAgain(String id) {
+    return 'Type $id to confirm';
+  }
+
+  @override
+  String deleteParticipantDone(String id, String visits, String files) {
+    return 'Deleted $id ($visits visits, $files files).';
+  }
+
+  @override
+  String get deleteReasonEnteredByMistake => 'Entered by mistake';
+
+  @override
+  String historyParticipantDeleted(String id, String visits, String files) {
+    return 'Deleted participant $id ($visits visits, $files files)';
+  }
+
+  @override
+  String get loginWelcomeTitle => 'Welcome';
+
+  @override
+  String deleteParticipantIdFreed(String id) {
+    return 'Afterwards, $id and its dataset ID are free again: the next new participant gets them, so there are no gaps in the IDs.';
+  }
+
+  @override
+  String deleteParticipantIdKept(String id) {
+    return '$id was already exported or uploaded, so it is in files elsewhere. It and its dataset ID will not be given to anyone else.';
+  }
+
+  @override
+  String datasetIdLine(String id) {
+    return 'Dataset ID: $id';
+  }
+
+  @override
+  String get settingNextDatasetId => 'Next real dataset ID';
+
+  @override
+  String get colDatasetId => 'Dataset ID';
 }

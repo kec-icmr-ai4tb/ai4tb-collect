@@ -2,8 +2,10 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../context/app_context.dart';
+import '../forms/form_definition.dart';
 import '../identity/hospital_id.dart';
 import 'app_database.dart';
+import 'dataset_ids.dart';
 import 'settings_store.dart';
 
 export '../identity/hospital_id.dart' show AlreadyRegistered;
@@ -30,6 +32,47 @@ Future<StudyIdRange> studyIdRange(SettingsStore settings) async => (
   first: int.tryParse(await settings.get(SettingKeys.studyIdFirst) ?? '') ?? 1,
   last: int.tryParse(await settings.get(SettingKeys.studyIdLast) ?? '') ?? 9999,
 );
+
+/// The lowest serial number from [first] (up to [last]) not used by a participant of [site]
+/// (test and real kept apart) and not kept unused after a deletion; null when none is left.
+/// A deleted participant's number is given out again, so the IDs have no gaps.
+Future<int?> freeSerial(AppDatabase db, {required String site, required bool isTest, required int first, int? last}) async {
+  final taken = (await (db.selectOnly(db.participants)
+            ..addColumns([db.participants.serial])
+            ..where(db.participants.siteCode.equals(site) & db.participants.isTest.equals(isTest)))
+          .map((r) => r.read(db.participants.serial)!)
+          .get())
+      .toSet();
+  final prefix = isTest ? '$testIdPrefix$site' : site;
+  taken.addAll(await keptUnusedSerials(SettingsStore(db), prefix));
+  return _lowestFree(taken, first, last);
+}
+
+/// The lowest dataset serial (the number in `AI4TB-0001`) not used by any participant at any hub
+/// (test and real kept apart) and not kept unused after a deletion.
+Future<int> freeDatasetSerial(AppDatabase db, {required bool isTest}) async {
+  final taken = (await (db.selectOnly(db.participants)
+            ..addColumns([db.participants.datasetSerial])
+            ..where(db.participants.isTest.equals(isTest) & db.participants.datasetSerial.isNotNull()))
+          .map((r) => r.read(db.participants.datasetSerial)!)
+          .get())
+      .toSet();
+  taken.addAll(await keptUnusedSerials(SettingsStore(db), datasetIdPrefix(isTest: isTest)));
+  return _lowestFree(taken, 1, null)!;
+}
+
+int? _lowestFree(Set<int> taken, int first, int? last) {
+  var serial = first;
+  while (taken.contains(serial)) {
+    serial++;
+  }
+  return last != null && serial > last ? null : serial;
+}
+
+/// Serial numbers of deleted participants that had already been exported or uploaded:
+/// those IDs exist in files elsewhere, so they are never given out again.
+Future<Set<int>> keptUnusedSerials(SettingsStore settings, String prefix) async =>
+    splitCodes(await settings.get(SettingKeys.keptUnusedSerials(prefix)) ?? '').map(int.parse).toSet();
 
 /// Every serial number in this phone's range has been used; the admin must give it a new range.
 class StudyIdRangeFull implements Exception {
@@ -148,42 +191,34 @@ class VisitRepository {
         VisitsCompanion(currentStep: Value(step), updatedAt: Value(_now())),
       );
 
-  /// Gives the visit its study ID, once. Serial numbers are never handed out twice,
-  /// even if the visit is later abandoned.
+  /// Gives the visit its study ID, once: the lowest free serial ([freeSerial]). An abandoned
+  /// visit keeps its participant, so its number stays taken.
   Future<String> assignStudyId(String visitId, {String? cohort}) => _db.transaction(() async {
     final visit = await (_db.select(_db.visits)..where((t) => t.id.equals(visitId))).getSingle();
     if (visit.studyId case final existing?) return existing;
 
     final prefix = visit.isTest ? '$testIdPrefix${visit.siteCode}' : visit.siteCode;
-    final settings = SettingsStore(_db);
-    final counterKey = SettingKeys.nextSerial(prefix);
-    final range = visit.isTest ? null : await studyIdRange(settings);
-    var serial = int.parse(await settings.get(counterKey) ?? '${range?.first ?? 1}');
-    if (range != null && serial < range.first) serial = range.first;
-
-    final maxSerial = _db.participants.serial.max();
-    final highest = await (_db.selectOnly(_db.participants)
-          ..addColumns([maxSerial])
-          ..where(_db.participants.siteCode.equals(visit.siteCode) & _db.participants.isTest.equals(visit.isTest)))
-        .map((r) => r.read(maxSerial))
-        .getSingle();
-    if (highest != null && highest >= serial) serial = highest + 1;
-    if (range != null && serial > range.last) throw StudyIdRangeFull(range.last);
+    final range = visit.isTest ? null : await studyIdRange(SettingsStore(_db));
+    final serial = await freeSerial(_db, site: visit.siteCode, isTest: visit.isTest, first: range?.first ?? 1, last: range?.last ?? 9999);
+    if (serial == null) throw StudyIdRangeFull(range?.last ?? 9999);
 
     final studyId = '$prefix-${serial.toString().padLeft(4, '0')}';
+    final datasetSerial = await freeDatasetSerial(_db, isTest: visit.isTest);
     final now = _now();
     await _db.into(_db.participants).insert(
       ParticipantsCompanion.insert(
         studyId: studyId,
         siteCode: visit.siteCode,
         serial: serial,
+        datasetSerial: Value(datasetSerial),
+        datasetId: Value(datasetIdOf(datasetSerial, isTest: visit.isTest)),
         cohort: Value(cohort),
         isTest: visit.isTest,
         createdBy: visit.operatorId,
         createdAt: now,
       ),
     );
-    await settings.set(counterKey, '${serial + 1}');
+
     await (_db.update(_db.visits)..where((t) => t.id.equals(visitId))).write(
       VisitsCompanion(studyId: Value(studyId), updatedAt: Value(now)),
     );

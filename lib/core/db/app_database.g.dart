@@ -248,6 +248,28 @@ class $ParticipantsTable extends Participants
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _datasetIdMeta = const VerificationMeta(
+    'datasetId',
+  );
+  @override
+  late final GeneratedColumn<String> datasetId = GeneratedColumn<String>(
+    'dataset_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _datasetSerialMeta = const VerificationMeta(
+    'datasetSerial',
+  );
+  @override
+  late final GeneratedColumn<int> datasetSerial = GeneratedColumn<int>(
+    'dataset_serial',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _cohortMeta = const VerificationMeta('cohort');
   @override
   late final GeneratedColumn<String> cohort = GeneratedColumn<String>(
@@ -355,6 +377,8 @@ class $ParticipantsTable extends Participants
     studyId,
     siteCode,
     serial,
+    datasetId,
+    datasetSerial,
     cohort,
     isTest,
     createdBy,
@@ -400,6 +424,21 @@ class $ParticipantsTable extends Participants
       );
     } else if (isInserting) {
       context.missing(_serialMeta);
+    }
+    if (data.containsKey('dataset_id')) {
+      context.handle(
+        _datasetIdMeta,
+        datasetId.isAcceptableOrUnknown(data['dataset_id']!, _datasetIdMeta),
+      );
+    }
+    if (data.containsKey('dataset_serial')) {
+      context.handle(
+        _datasetSerialMeta,
+        datasetSerial.isAcceptableOrUnknown(
+          data['dataset_serial']!,
+          _datasetSerialMeta,
+        ),
+      );
     }
     if (data.containsKey('cohort')) {
       context.handle(
@@ -485,6 +524,14 @@ class $ParticipantsTable extends Participants
         DriftSqlType.int,
         data['${effectivePrefix}serial'],
       )!,
+      datasetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dataset_id'],
+      ),
+      datasetSerial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}dataset_serial'],
+      ),
       cohort: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}cohort'],
@@ -531,9 +578,15 @@ class $ParticipantsTable extends Participants
 }
 
 class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
+  /// The hub ID, e.g. `HUB-0001`: one series per hub.
   final String studyId;
   final String siteCode;
   final int serial;
+
+  /// The overall dataset ID, e.g. `AI4TB-0001`: one series across all hubs, given with the study ID.
+  /// Null only for a moment while an older database is upgraded.
+  final String? datasetId;
+  final int? datasetSerial;
   final String? cohort;
   final bool isTest;
   final String createdBy;
@@ -551,6 +604,8 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
     required this.studyId,
     required this.siteCode,
     required this.serial,
+    this.datasetId,
+    this.datasetSerial,
     this.cohort,
     required this.isTest,
     required this.createdBy,
@@ -567,6 +622,12 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
     map['study_id'] = Variable<String>(studyId);
     map['site_code'] = Variable<String>(siteCode);
     map['serial'] = Variable<int>(serial);
+    if (!nullToAbsent || datasetId != null) {
+      map['dataset_id'] = Variable<String>(datasetId);
+    }
+    if (!nullToAbsent || datasetSerial != null) {
+      map['dataset_serial'] = Variable<int>(datasetSerial);
+    }
     if (!nullToAbsent || cohort != null) {
       map['cohort'] = Variable<String>(cohort);
     }
@@ -594,6 +655,12 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
       studyId: Value(studyId),
       siteCode: Value(siteCode),
       serial: Value(serial),
+      datasetId: datasetId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(datasetId),
+      datasetSerial: datasetSerial == null && nullToAbsent
+          ? const Value.absent()
+          : Value(datasetSerial),
       cohort: cohort == null && nullToAbsent
           ? const Value.absent()
           : Value(cohort),
@@ -625,6 +692,8 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
       studyId: serializer.fromJson<String>(json['studyId']),
       siteCode: serializer.fromJson<String>(json['siteCode']),
       serial: serializer.fromJson<int>(json['serial']),
+      datasetId: serializer.fromJson<String?>(json['datasetId']),
+      datasetSerial: serializer.fromJson<int?>(json['datasetSerial']),
       cohort: serializer.fromJson<String?>(json['cohort']),
       isTest: serializer.fromJson<bool>(json['isTest']),
       createdBy: serializer.fromJson<String>(json['createdBy']),
@@ -643,6 +712,8 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
       'studyId': serializer.toJson<String>(studyId),
       'siteCode': serializer.toJson<String>(siteCode),
       'serial': serializer.toJson<int>(serial),
+      'datasetId': serializer.toJson<String?>(datasetId),
+      'datasetSerial': serializer.toJson<int?>(datasetSerial),
       'cohort': serializer.toJson<String?>(cohort),
       'isTest': serializer.toJson<bool>(isTest),
       'createdBy': serializer.toJson<String>(createdBy),
@@ -659,6 +730,8 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
     String? studyId,
     String? siteCode,
     int? serial,
+    Value<String?> datasetId = const Value.absent(),
+    Value<int?> datasetSerial = const Value.absent(),
     Value<String?> cohort = const Value.absent(),
     bool? isTest,
     String? createdBy,
@@ -672,6 +745,10 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
     studyId: studyId ?? this.studyId,
     siteCode: siteCode ?? this.siteCode,
     serial: serial ?? this.serial,
+    datasetId: datasetId.present ? datasetId.value : this.datasetId,
+    datasetSerial: datasetSerial.present
+        ? datasetSerial.value
+        : this.datasetSerial,
     cohort: cohort.present ? cohort.value : this.cohort,
     isTest: isTest ?? this.isTest,
     createdBy: createdBy ?? this.createdBy,
@@ -689,6 +766,10 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
       studyId: data.studyId.present ? data.studyId.value : this.studyId,
       siteCode: data.siteCode.present ? data.siteCode.value : this.siteCode,
       serial: data.serial.present ? data.serial.value : this.serial,
+      datasetId: data.datasetId.present ? data.datasetId.value : this.datasetId,
+      datasetSerial: data.datasetSerial.present
+          ? data.datasetSerial.value
+          : this.datasetSerial,
       cohort: data.cohort.present ? data.cohort.value : this.cohort,
       isTest: data.isTest.present ? data.isTest.value : this.isTest,
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
@@ -715,6 +796,8 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
           ..write('studyId: $studyId, ')
           ..write('siteCode: $siteCode, ')
           ..write('serial: $serial, ')
+          ..write('datasetId: $datasetId, ')
+          ..write('datasetSerial: $datasetSerial, ')
           ..write('cohort: $cohort, ')
           ..write('isTest: $isTest, ')
           ..write('createdBy: $createdBy, ')
@@ -733,6 +816,8 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
     studyId,
     siteCode,
     serial,
+    datasetId,
+    datasetSerial,
     cohort,
     isTest,
     createdBy,
@@ -750,6 +835,8 @@ class ParticipantRow extends DataClass implements Insertable<ParticipantRow> {
           other.studyId == this.studyId &&
           other.siteCode == this.siteCode &&
           other.serial == this.serial &&
+          other.datasetId == this.datasetId &&
+          other.datasetSerial == this.datasetSerial &&
           other.cohort == this.cohort &&
           other.isTest == this.isTest &&
           other.createdBy == this.createdBy &&
@@ -765,6 +852,8 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
   final Value<String> studyId;
   final Value<String> siteCode;
   final Value<int> serial;
+  final Value<String?> datasetId;
+  final Value<int?> datasetSerial;
   final Value<String?> cohort;
   final Value<bool> isTest;
   final Value<String> createdBy;
@@ -779,6 +868,8 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     this.studyId = const Value.absent(),
     this.siteCode = const Value.absent(),
     this.serial = const Value.absent(),
+    this.datasetId = const Value.absent(),
+    this.datasetSerial = const Value.absent(),
     this.cohort = const Value.absent(),
     this.isTest = const Value.absent(),
     this.createdBy = const Value.absent(),
@@ -794,6 +885,8 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     required String studyId,
     required String siteCode,
     required int serial,
+    this.datasetId = const Value.absent(),
+    this.datasetSerial = const Value.absent(),
     this.cohort = const Value.absent(),
     required bool isTest,
     required String createdBy,
@@ -814,6 +907,8 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     Expression<String>? studyId,
     Expression<String>? siteCode,
     Expression<int>? serial,
+    Expression<String>? datasetId,
+    Expression<int>? datasetSerial,
     Expression<String>? cohort,
     Expression<bool>? isTest,
     Expression<String>? createdBy,
@@ -829,6 +924,8 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
       if (studyId != null) 'study_id': studyId,
       if (siteCode != null) 'site_code': siteCode,
       if (serial != null) 'serial': serial,
+      if (datasetId != null) 'dataset_id': datasetId,
+      if (datasetSerial != null) 'dataset_serial': datasetSerial,
       if (cohort != null) 'cohort': cohort,
       if (isTest != null) 'is_test': isTest,
       if (createdBy != null) 'created_by': createdBy,
@@ -846,6 +943,8 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     Value<String>? studyId,
     Value<String>? siteCode,
     Value<int>? serial,
+    Value<String?>? datasetId,
+    Value<int?>? datasetSerial,
     Value<String?>? cohort,
     Value<bool>? isTest,
     Value<String>? createdBy,
@@ -861,6 +960,8 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
       studyId: studyId ?? this.studyId,
       siteCode: siteCode ?? this.siteCode,
       serial: serial ?? this.serial,
+      datasetId: datasetId ?? this.datasetId,
+      datasetSerial: datasetSerial ?? this.datasetSerial,
       cohort: cohort ?? this.cohort,
       isTest: isTest ?? this.isTest,
       createdBy: createdBy ?? this.createdBy,
@@ -885,6 +986,12 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
     }
     if (serial.present) {
       map['serial'] = Variable<int>(serial.value);
+    }
+    if (datasetId.present) {
+      map['dataset_id'] = Variable<String>(datasetId.value);
+    }
+    if (datasetSerial.present) {
+      map['dataset_serial'] = Variable<int>(datasetSerial.value);
     }
     if (cohort.present) {
       map['cohort'] = Variable<String>(cohort.value);
@@ -925,6 +1032,8 @@ class ParticipantsCompanion extends UpdateCompanion<ParticipantRow> {
           ..write('studyId: $studyId, ')
           ..write('siteCode: $siteCode, ')
           ..write('serial: $serial, ')
+          ..write('datasetId: $datasetId, ')
+          ..write('datasetSerial: $datasetSerial, ')
           ..write('cohort: $cohort, ')
           ..write('isTest: $isTest, ')
           ..write('createdBy: $createdBy, ')
@@ -11529,6 +11638,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $WorkersTable workers = $WorkersTable(this);
   late final $CloudFilesTable cloudFiles = $CloudFilesTable(this);
   late final $LabTestsAddedTable labTestsAdded = $LabTestsAddedTable(this);
+  late final Index participantsDatasetId = Index(
+    'participants_dataset_id',
+    'CREATE UNIQUE INDEX participants_dataset_id ON participants (dataset_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11549,6 +11662,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     workers,
     cloudFiles,
     labTestsAdded,
+    participantsDatasetId,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -11697,6 +11811,8 @@ typedef $$ParticipantsTableCreateCompanionBuilder =
       required String studyId,
       required String siteCode,
       required int serial,
+      Value<String?> datasetId,
+      Value<int?> datasetSerial,
       Value<String?> cohort,
       required bool isTest,
       required String createdBy,
@@ -11713,6 +11829,8 @@ typedef $$ParticipantsTableUpdateCompanionBuilder =
       Value<String> studyId,
       Value<String> siteCode,
       Value<int> serial,
+      Value<String?> datasetId,
+      Value<int?> datasetSerial,
       Value<String?> cohort,
       Value<bool> isTest,
       Value<String> createdBy,
@@ -11885,6 +12003,16 @@ class $$ParticipantsTableFilterComposer
 
   ColumnFilters<int> get serial => $composableBuilder(
     column: $table.serial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get datasetId => $composableBuilder(
+    column: $table.datasetId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get datasetSerial => $composableBuilder(
+    column: $table.datasetSerial,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12133,6 +12261,16 @@ class $$ParticipantsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get datasetId => $composableBuilder(
+    column: $table.datasetId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get datasetSerial => $composableBuilder(
+    column: $table.datasetSerial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get cohort => $composableBuilder(
     column: $table.cohort,
     builder: (column) => ColumnOrderings(column),
@@ -12196,6 +12334,14 @@ class $$ParticipantsTableAnnotationComposer
 
   GeneratedColumn<int> get serial =>
       $composableBuilder(column: $table.serial, builder: (column) => column);
+
+  GeneratedColumn<String> get datasetId =>
+      $composableBuilder(column: $table.datasetId, builder: (column) => column);
+
+  GeneratedColumn<int> get datasetSerial => $composableBuilder(
+    column: $table.datasetSerial,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get cohort =>
       $composableBuilder(column: $table.cohort, builder: (column) => column);
@@ -12448,6 +12594,8 @@ class $$ParticipantsTableTableManager
                 Value<String> studyId = const Value.absent(),
                 Value<String> siteCode = const Value.absent(),
                 Value<int> serial = const Value.absent(),
+                Value<String?> datasetId = const Value.absent(),
+                Value<int?> datasetSerial = const Value.absent(),
                 Value<String?> cohort = const Value.absent(),
                 Value<bool> isTest = const Value.absent(),
                 Value<String> createdBy = const Value.absent(),
@@ -12462,6 +12610,8 @@ class $$ParticipantsTableTableManager
                 studyId: studyId,
                 siteCode: siteCode,
                 serial: serial,
+                datasetId: datasetId,
+                datasetSerial: datasetSerial,
                 cohort: cohort,
                 isTest: isTest,
                 createdBy: createdBy,
@@ -12478,6 +12628,8 @@ class $$ParticipantsTableTableManager
                 required String studyId,
                 required String siteCode,
                 required int serial,
+                Value<String?> datasetId = const Value.absent(),
+                Value<int?> datasetSerial = const Value.absent(),
                 Value<String?> cohort = const Value.absent(),
                 required bool isTest,
                 required String createdBy,
@@ -12492,6 +12644,8 @@ class $$ParticipantsTableTableManager
                 studyId: studyId,
                 siteCode: siteCode,
                 serial: serial,
+                datasetId: datasetId,
+                datasetSerial: datasetSerial,
                 cohort: cohort,
                 isTest: isTest,
                 createdBy: createdBy,

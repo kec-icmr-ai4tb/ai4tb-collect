@@ -51,6 +51,10 @@ abstract final class AuditActions {
   static const testModeOn = 'test_mode_on';
   static const testModeOff = 'test_mode_off';
   static const testDataDeleted = 'test_data_deleted';
+
+  /// Study ID in [target] (not [studyId], so a new participant given the same ID does not show it),
+  /// its dataset ID in old value, visits deleted in new value, files deleted in note.
+  static const participantDeleted = 'participant_deleted';
   static const deviceRegistered = 'device_registered';
   static const exportCreated = 'export_created';
   static const cloudConnected = 'cloud_connected';
@@ -80,6 +84,7 @@ abstract final class AuditActions {
     testModeOn,
     testModeOff,
     testDataDeleted,
+    participantDeleted,
     deviceRegistered,
     exportCreated,
     cloudConnected,

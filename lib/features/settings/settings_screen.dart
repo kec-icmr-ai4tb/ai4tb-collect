@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
 import '../../core/context/app_context.dart';
+import '../../core/db/audit_repository.dart';
 import '../../core/db/db_providers.dart';
+import '../../core/db/participant_deleter.dart';
 import '../../core/db/phone_settings_repository.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/forms/form_providers.dart';
@@ -17,6 +19,7 @@ import '../../core/ui/app_icons.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/motion.dart';
 import '../login/people_widgets.dart';
+import '../records/record_parts.dart';
 import '../setup/setup_wizard.dart';
 import '../visit/widgets/visit_parts.dart';
 import 'settings_providers.dart';
@@ -179,6 +182,59 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }, () => done);
   }
 
+  Future<void> _deleteParticipant() async {
+    final l10n = AppLocalizations.of(context);
+    final deleter = await ref.read(participantDeleterProvider.future);
+    if (!mounted) return;
+
+    final studyId = await _typeStudyId(title: l10n.deleteParticipantSection, label: l10n.deleteParticipantWhich, action: l10n.next);
+    if (studyId == null || !mounted) return;
+    final participant = await deleter.find(studyId);
+    if (participant == null) {
+      if (mounted) showDone(context, l10n.deleteParticipantNotFound(studyId));
+      return;
+    }
+    final idFreed = await deleter.idCanBeFreed(participant);
+    if (!mounted) return;
+
+    final reason = await pickReason(
+      context,
+      title: l10n.deleteParticipantWhy(studyId),
+      reasons: [for (final c in DeleteReasons.all) (c, changeReasonText(l10n, c))],
+    );
+    if (reason == null || !mounted) return;
+
+    final confirmed = await _typeStudyId(
+      title: l10n.deleteParticipantTitle(studyId),
+      body:
+          '${l10n.deleteParticipantBody(studyId)}\n\n'
+          '${idFreed ? l10n.deleteParticipantIdFreed(studyId) : l10n.deleteParticipantIdKept(studyId)}',
+      label: l10n.deleteParticipantTypeAgain(studyId),
+      action: l10n.delete,
+      mustMatch: studyId,
+    );
+    if (confirmed != studyId) return;
+
+    final stamp = AuditStamp.of(await ref.read(appContextProvider.future), reason);
+    var done = '';
+    await _run(() async {
+      final result = await deleter.delete(studyId, stamp);
+      done = l10n.deleteParticipantDone(studyId, '${result.visits}', '${result.files}');
+    }, () => done);
+  }
+
+  /// A dialog with one study-ID box. With [mustMatch], the button works only once that ID is typed.
+  Future<String?> _typeStudyId({
+    required String title,
+    String? body,
+    required String label,
+    required String action,
+    String? mustMatch,
+  }) => showDialog<String>(
+    context: context,
+    builder: (context) => _StudyIdDialog(title: title, body: body, label: label, action: action, mustMatch: mustMatch),
+  );
+
   void _tapVersion() {
     _versionTaps++;
     if (_versionTaps >= _devTaps) {
@@ -215,6 +271,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   _Row(label: l10n.deviceIdLabel, value: phone.deviceId, onChange: () => _changeDeviceId(phone)),
                   _Row(label: l10n.studyIdRangeLabel, value: '${phone.range.first}–${phone.range.last}', onChange: () => _changeRange(phone)),
                   _Row(label: l10n.settingNextStudyId, value: phone.nextStudyId ?? l10n.settingRangeFull),
+                  _Row(label: l10n.settingNextDatasetId, value: phone.nextDatasetId),
                 ],
               ),
             if (visitForm != null && siteTestChoices(visitForm).isNotEmpty)
@@ -328,6 +385,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
               ],
             ),
+            _Section(
+              index: 6,
+              icon: Icons.person_remove_rounded,
+              title: l10n.deleteParticipantSection,
+              children: [
+                Text(l10n.deleteParticipantExplain, style: text.bodyMedium),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const ValueKey('delete_participant'),
+                  onPressed: _deleteParticipant,
+                  icon: const Icon(Icons.person_remove_rounded),
+                  label: Text(l10n.deleteParticipantAction),
+                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.bad, side: const BorderSide(color: AppColors.bad, width: 2)),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -400,6 +473,68 @@ class _Row extends StatelessWidget {
           if (onChange != null) TextButton(onPressed: onChange, child: Text(AppLocalizations.of(context).change)),
         ],
       ),
+    );
+  }
+}
+
+/// One study-ID box. With [mustMatch], the button works only once that ID is typed.
+class _StudyIdDialog extends StatefulWidget {
+  const _StudyIdDialog({required this.title, this.body, required this.label, required this.action, this.mustMatch});
+
+  final String title;
+  final String? body;
+  final String label;
+  final String action;
+  final String? mustMatch;
+
+  @override
+  State<_StudyIdDialog> createState() => _StudyIdDialogState();
+}
+
+class _StudyIdDialogState extends State<_StudyIdDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  String get _typed => _controller.text.trim().toUpperCase();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final confirming = widget.mustMatch != null;
+    final ok = confirming ? _typed == widget.mustMatch : _typed.isNotEmpty;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.body case final body?) ...[Text(body), const SizedBox(height: 16)],
+            TextField(
+              key: ValueKey(confirming ? 'delete_confirm_id' : 'delete_study_id'),
+              controller: _controller,
+              autofocus: true,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(labelText: widget.label),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        FilledButton(
+          key: ValueKey(confirming ? 'delete_confirm' : 'delete_next'),
+          style: confirming ? FilledButton.styleFrom(backgroundColor: AppColors.bad) : null,
+          onPressed: ok ? () => Navigator.pop(context, _typed) : null,
+          child: Text(widget.action),
+        ),
+      ],
     );
   }
 }

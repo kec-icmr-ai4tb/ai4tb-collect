@@ -150,13 +150,13 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    _step == _Step.newPin ? l10n.pinChooseNew('${WorkerRoles.pinLength(WorkerRoles.admin)}') : l10n.pinRepeat,
+                    _step == _Step.newPin ? l10n.pinChooseNew('${WorkerRoles.pinLength}') : l10n.pinRepeat,
                     textAlign: TextAlign.center,
                     style: text.titleMedium,
                   ),
                   const SizedBox(height: 14),
                   PinPad(
-                    length: WorkerRoles.pinLength(WorkerRoles.admin),
+                    length: WorkerRoles.pinLength,
                     enabled: !_busy,
                     shake: _shake,
                     resetKey: _reset,

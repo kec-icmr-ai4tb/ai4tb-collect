@@ -7,6 +7,7 @@ import 'package:ai4tb_collect/core/auth/roles.dart';
 import 'package:ai4tb_collect/core/context/app_context.dart';
 import 'package:ai4tb_collect/core/db/app_database.dart';
 import 'package:ai4tb_collect/core/db/audit_repository.dart';
+import 'package:ai4tb_collect/core/db/dataset_ids.dart';
 import 'package:ai4tb_collect/core/db/db_providers.dart';
 import 'package:ai4tb_collect/core/db/settings_store.dart';
 import 'package:ai4tb_collect/core/db/worker_repository.dart';
@@ -14,7 +15,7 @@ import 'package:ai4tb_collect/core/forms/form_definition.dart';
 import 'package:ai4tb_collect/core/forms/form_providers.dart';
 import 'package:ai4tb_collect/core/i18n/locale_controller.dart';
 import 'package:ai4tb_collect/core/storage/media_dirs.dart';
-import 'package:drift/drift.dart' show OrderingTerm;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,7 +84,7 @@ Future<void> _pin(WidgetTester t, String digits) async {
   await t.pumpAndSettle();
 }
 
-/// A phone that has been set up, with its one user Thiyagu (W-01, PIN 123456).
+/// A phone that has been set up, with its one user Thiyagu (W-01, PIN 0000).
 /// Hashing runs in a background isolate, which needs real time ([WidgetTester.runAsync]).
 Future<WorkerRow> _setUpPhone(WidgetTester t, AppDatabase db) async {
   final repo = WorkerRepository(db, hasher: fastHasher);
@@ -97,7 +98,7 @@ Future<WorkerRow> _setUpPhone(WidgetTester t, AppDatabase db) async {
         firstSerial: 1,
         lastSerial: 999,
         adminName: 'Thiyagu',
-        adminPin: '123456',
+        adminPin: '0000',
         recoveryCode: 'ABCD-EFGH-JKMN',
       ),
       deviceIdBefore: 'old',
@@ -135,7 +136,7 @@ void main() {
     _media.deleteSync(recursive: true);
   });
 
-  testWidgets('a fresh install goes through setup (name and one PIN) and opens Home in test mode', (t) async {
+  testWidgets('a fresh install goes through setup (name only; the PIN is 0000) and opens Home in test mode', (t) async {
     await _start(t, db);
     expect(find.text('Welcome to AI4TB Collect'), findsOneWidget);
     await _tap(t, 'Start');
@@ -149,14 +150,10 @@ void main() {
     await _tap(t, 'TrueNat');
     await _tap(t, 'Next');
 
-    expect(find.text('Your name and PIN'), findsOneWidget);
+    expect(find.text('Your name'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pin_key_0')), findsNothing);
     await t.enterText(find.byKey(const ValueKey('setup_name')), 'Thiyagu');
-    await _pin(t, '123456');
-    await _pin(t, '654321');
-    expect(find.text('The two PINs were different. Please start again.'), findsOneWidget);
-    await _pin(t, '123456');
-    await _pin(t, '123456');
-    expect(find.text('PIN set'), findsOneWidget);
+    await t.pumpAndSettle();
     await _tap(t, 'Next');
 
     expect(find.text('The first study ID will be OTY-0001.'), findsOneWidget);
@@ -180,19 +177,23 @@ void main() {
     expect(await SettingsStore(db).get(SettingKeys.siteCode), 'OTY');
     expect(await SettingsStore(db).get(SettingKeys.siteTests('OTY')), 'cbnaat;afb_smear;culture;chest_xray');
     expect(await _actions(db), [AuditActions.deviceRegistered, AuditActions.workerAdded, AuditActions.testModeOn]);
+    final check = await t.runAsync(() => WorkerRepository(db, hasher: fastHasher).checkPin('W-01', '0000', adminStamp));
+    expect(check, isA<PinOk>());
   });
 
   testWidgets('opening the app asks for the one PIN; every task is on Home; Lock locks; wrong PINs lock out', (t) async {
     await _setUpPhone(t, db);
     await _start(t, db);
-    expect(find.text('PIN for Thiyagu'), findsOneWidget, reason: 'no list of people to choose from');
-    expect(find.text('Enter your 6-digit PIN'), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Thiyagu', findRichText: true), findsNothing, reason: 'the name is not shown');
+    expect(find.text('Enter your 4-digit PIN'), findsOneWidget);
     expect(find.text('Use recovery code'), findsOneWidget);
 
-    await _pin(t, '000000');
+    await _pin(t, '9999');
     await _waitFor(t, find.text('Wrong PIN · 4 tries left'));
-    await _pin(t, '123456');
+    await _pin(t, '0000');
     await _waitFor(t, find.text('Start new participant'));
+    expect(find.textContaining('Thiyagu', findRichText: true), findsNothing, reason: 'Home does not show the name');
     for (final task in ['Export dataset', 'Upload to Google Drive', 'Settings', 'Activity log']) {
       await t.scrollUntilVisible(find.text(task), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text(task), findsOneWidget, reason: task);
@@ -200,9 +201,9 @@ void main() {
 
     await t.tap(find.byKey(const ValueKey('lock_switch')));
     await t.pumpAndSettle();
-    expect(find.text('PIN for Thiyagu'), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
     for (var i = 0; i < 5; i++) {
-      await _pin(t, '000000');
+      await _pin(t, '9999');
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await t.pumpAndSettle();
     }
@@ -226,9 +227,9 @@ void main() {
     await t.tap(find.byKey(const ValueKey('change_pin')));
     await t.pumpAndSettle();
     expect(find.text('Enter your current PIN'), findsOneWidget);
-    await _pin(t, '123456');
-    await _pin(t, '654321');
-    await _pin(t, '654321');
+    await _pin(t, '0000');
+    await _pin(t, '4321');
+    await _pin(t, '4321');
     await _waitFor(t, find.text('✓ The new PIN is saved.'));
 
     await t.scrollUntilVisible(find.byKey(const ValueKey('test_mode_switch')), -200, scrollable: find.byType(Scrollable).first);
@@ -246,7 +247,89 @@ void main() {
     await _tap(t, 'Activity log');
     await _waitFor(t, find.text('New PIN for W-01'));
     expect(find.text('Test mode turned off: entries are now real data'), findsOneWidget);
-    expect(await WorkerRepository(db, hasher: fastHasher).checkPin('W-01', '654321', adminStamp), isA<PinOk>());
+    final check = await t.runAsync(() => WorkerRepository(db, hasher: fastHasher).checkPin('W-01', '4321', adminStamp));
+    expect(check, isA<PinOk>());
+  });
+
+  testWidgets('a phone set up before the 4-digit PIN opens with 0000', (t) async {
+    final repo = WorkerRepository(db, hasher: fastHasher);
+    await _setUpPhone(t, db);
+    await t.runAsync(() async {
+      await repo.changeOwnPin('0000', '5678', adminStamp.as('W-01', isAdmin: true));
+      await SettingsStore(db).remove(SettingKeys.defaultPinSet);
+    });
+    await _start(t, db);
+    await _waitFor(t, find.text('Welcome'));
+    await _pin(t, '0000');
+    await _waitFor(t, find.text('Start new participant'));
+    expect(await SettingsStore(db).get(SettingKeys.defaultPinSet), 'true');
+  });
+
+  testWidgets('Settings → Delete a participant: study ID, reason, the ID typed again; logged without data', (t) async {
+    final admin = await _setUpPhone(t, db);
+    await t.runAsync(() async {
+      for (final (id, serial) in [('HUB-0001', 1), ('HUB-0002', 2)]) {
+        await db.into(db.participants).insert(
+          ParticipantsCompanion.insert(
+            studyId: id,
+            siteCode: 'HUB',
+            serial: serial,
+            datasetSerial: Value(serial),
+            datasetId: Value(datasetIdOf(serial, isTest: false)),
+            isTest: false,
+            createdBy: 'W-01',
+            createdAt: DateTime.utc(2026, 12, 1),
+          ),
+        );
+      }
+      final recordings = MediaDirs.under(_media.path).recordings..createSync(recursive: true);
+      File('${recordings.path}/HUB-0001_solicited_a1.wav').writeAsBytesSync([0]);
+    });
+    await _start(t, db, signedIn: SignedIn(admin));
+    await t.scrollUntilVisible(find.text('Settings'), 200, scrollable: find.byType(Scrollable).first);
+    await _tap(t, 'Settings');
+    await _waitFor(t, find.text('This phone'));
+
+    Future<void> open() async {
+      await t.scrollUntilVisible(find.byKey(const ValueKey('delete_participant')), 200, scrollable: find.byType(Scrollable).first);
+      await t.tap(find.byKey(const ValueKey('delete_participant')));
+      await _waitFor(t, find.byKey(const ValueKey('delete_study_id')));
+    }
+
+    await open();
+    await t.enterText(find.byKey(const ValueKey('delete_study_id')), 'HUB-0009');
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('delete_next')));
+    await _waitFor(t, find.text('No participant with study ID HUB-0009 on this phone.'));
+
+    await open();
+    await t.enterText(find.byKey(const ValueKey('delete_study_id')), ' hub-0001 ');
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('delete_next')));
+    await _waitFor(t, find.text('Why delete HUB-0001?'));
+    await _tap(t, 'Entered by mistake');
+
+    expect(find.text('Delete HUB-0001 for good?'), findsOneWidget);
+    expect(find.textContaining('Afterwards, HUB-0001 and its dataset ID are free again'), findsOneWidget);
+    final confirm = find.byKey(const ValueKey('delete_confirm'));
+    await t.enterText(find.byKey(const ValueKey('delete_confirm_id')), 'HUB-0002');
+    await t.pumpAndSettle();
+    expect(t.widget<FilledButton>(confirm).onPressed, isNull, reason: 'only the same study ID unlocks the button');
+    await t.enterText(find.byKey(const ValueKey('delete_confirm_id')), 'HUB-0001');
+    await t.pumpAndSettle();
+    await t.tap(confirm);
+    await _waitFor(t, find.text('Deleted HUB-0001 (0 visits, 1 files).'));
+
+    expect((await db.select(db.participants).get()).map((r) => r.studyId), ['HUB-0002']);
+    expect(MediaDirs.under(_media.path).recordings.listSync(), isEmpty);
+    final entry = await (db.select(db.auditLog)..where((e) => e.action.equals(AuditActions.participantDeleted))).getSingle();
+    expect((entry.target, entry.studyId, entry.reason, entry.operatorId, entry.oldValue), ('HUB-0001', null, 'entered_by_mistake', 'W-01', 'AI4TB-0001'));
+
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Activity log'), 200, scrollable: find.byType(Scrollable).first);
+    await _tap(t, 'Activity log');
+    await _waitFor(t, find.text('Deleted participant HUB-0001 · AI4TB-0001 (0 visits, 1 files)'));
   });
 
   testWidgets('the app locks after 5 idle minutes and after a minute away, never while held; the screen stays', (t) async {
@@ -281,33 +364,33 @@ void main() {
     expect(find.text('Records'), findsWidgets);
 
     await t.pump(const Duration(minutes: 4));
-    expect(find.text('PIN for Thiyagu'), findsNothing);
+    expect(find.text('Welcome'), findsNothing);
     await t.pump(const Duration(minutes: 1, seconds: 1));
-    await _waitFor(t, find.text('PIN for Thiyagu'));
-    expect(find.text('PIN for Thiyagu'), findsOneWidget);
+    await _waitFor(t, find.text('Welcome'));
+    expect(find.text('Welcome'), findsOneWidget);
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     expect(await _actions(db), contains(AuditActions.autoLocked));
 
-    await _pin(t, '123456');
-    await _waitFor(t, find.text('Search by study ID'));
-    expect(find.text('PIN for Thiyagu'), findsNothing);
+    await _pin(t, '0000');
+    await _waitFor(t, find.text('Search by study ID or dataset ID'));
+    expect(find.text('Welcome'), findsNothing);
     expect(find.text('Start new participant'), findsNothing, reason: 'back on the Records screen, not Home');
 
     final container = ProviderScope.containerOf(t.element(find.byType(Ai4tbApp)));
     container.read(autoLockHoldsProvider.notifier).hold('recording_test');
     await t.pump(const Duration(minutes: 6));
-    expect(find.text('PIN for Thiyagu'), findsNothing, reason: 'never locks during a recording');
+    expect(find.text('Welcome'), findsNothing, reason: 'never locks during a recording');
     container.read(autoLockHoldsProvider.notifier).release('recording_test');
 
     _goAway(t);
     now = now.add(const Duration(seconds: 30));
     _comeBack(t);
     await t.pump();
-    expect(find.text('PIN for Thiyagu'), findsNothing, reason: 'away less than a minute');
+    expect(find.text('Welcome'), findsNothing, reason: 'away less than a minute');
 
     _goAway(t);
     now = now.add(const Duration(minutes: 2));
     _comeBack(t);
-    await _waitFor(t, find.text('PIN for Thiyagu'));
+    await _waitFor(t, find.text('Welcome'));
   });
 }

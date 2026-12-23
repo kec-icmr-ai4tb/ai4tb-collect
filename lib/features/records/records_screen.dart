@@ -36,6 +36,7 @@ bool _matches(RecordSummary r, RecordFilter filter, String search) {
   final id = r.visit.studyId?.toUpperCase();
   if (id == null) return false;
   if (id.contains(query)) return true;
+  if (r.participant?.datasetId?.toUpperCase().contains(query) ?? false) return true;
   final number = int.tryParse(query);
   return number != null && r.participant?.serial == number;
 }
@@ -217,6 +218,8 @@ class _RecordCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(r.visit.studyId ?? l10n.noStudyIdYet, style: theme.textTheme.titleMedium),
+                    if (r.participant?.datasetId case final datasetId?)
+                      Text(datasetId, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkSoft)),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,

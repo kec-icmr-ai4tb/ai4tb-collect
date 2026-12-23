@@ -166,7 +166,8 @@ const _specialCodes =
     'not_asked = question not in the form version used for this entry';
 
 const _participantColumns = <_AppColumn>[
-  ('study_id', 'Study ID', 'text', ''),
+  ('dataset_id', 'Dataset ID: one series across all hubs (AI4TB-0001, …), in registration order', 'text', ''),
+  ('study_id', 'Study ID (hub ID): one series per hub (HUB-0001, …)', 'text', ''),
   ('site_code', 'Site code', 'text', ''),
   ('is_test', 'Practice (test) data, not real participants', 'yes/no', _yesNo),
   ('excluded', 'Excluded from the dataset by the study team (data kept and exported, marked)', 'yes/no', _yesNo),
@@ -237,7 +238,8 @@ const _endColumns = <_AppColumn>[
 ];
 
 const _labColumns = <_AppColumn>[
-  ('study_id', 'Study ID', 'text', ''),
+  ('dataset_id', 'Dataset ID', 'text', ''),
+  ('study_id', 'Study ID (hub ID)', 'text', ''),
   ('test_number', 'Lab test number for this participant (1, 2, …)', 'integer', ''),
   ('test_id', 'Internal lab test ID (UUID)', 'text', ''),
   ('test_status', 'kept = in use; rejected = set aside (entered by mistake)', 'code', 'kept | rejected'),
@@ -286,7 +288,7 @@ class DatasetExporter {
       if (s.role != StepRoles.labTest) ...s.questions,
   ];
 
-  /// Participants with a finished visit (the latest finished one), by serial number.
+  /// Participants with a finished visit (the latest finished one), by dataset ID.
   Future<List<(ParticipantRow, VisitRow)>> _items(bool test) async {
     final visits =
         await (_db.select(_db.visits)
@@ -298,7 +300,7 @@ class DatasetExporter {
     final participants =
         await (_db.select(_db.participants)
               ..where((t) => t.studyId.isIn(latest.keys))
-              ..orderBy([(t) => OrderingTerm.asc(t.serial)]))
+              ..orderBy([(t) => OrderingTerm.asc(t.datasetSerial), (t) => OrderingTerm.asc(t.studyId)]))
             .get();
     return [for (final pr in participants) (pr, latest[pr.studyId]!)];
   }
@@ -616,6 +618,7 @@ class DatasetExporter {
           .length;
 
       manifestRows.add([
+        participant.datasetId,
         id,
         participant.siteCode,
         _yn(participant.isTest),
@@ -664,6 +667,7 @@ class DatasetExporter {
         final v = decodeAnswers(l.answers);
         final shown = labLogic.visibility(v, historical: true);
         labRows.add([
+          participant.datasetId,
           id,
           '${l.testNumber}',
           l.id,
@@ -683,6 +687,7 @@ class DatasetExporter {
         _db.consentRecords,
       )..where((t) => t.visitId.equals(visit.id))).getSingleOrNull();
       texts['$dir/${ExportFiles.visitJson}'] = _json({
+        'dataset_id': participant.datasetId,
         'study_id': id,
         'participant': {
           'site_code': participant.siteCode,
@@ -756,6 +761,7 @@ class DatasetExporter {
       });
 
       texts['$dir/${ExportFiles.labsJson}'] = _json({
+        'dataset_id': participant.datasetId,
         'study_id': id,
         'lab_form_id': _labForm.formId,
         'lab_status': classified ? 'classified' : 'pending',

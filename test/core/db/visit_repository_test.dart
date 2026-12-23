@@ -47,11 +47,15 @@ void main() {
       expect((await repo.visit(visit.id))!.studyId, first);
     });
 
-    test('a number is never reused, even if the counter is behind', () async {
-      await repo.assignStudyId((await newVisit()).id);
-      await repo.assignStudyId((await newVisit()).id);
-      await SettingsStore(db).set(SettingKeys.nextSerial('TEST-HUB'), '1');
-      expect(await repo.assignStudyId((await newVisit()).id), 'TEST-HUB-0003');
+    test('the lowest free number is used, skipping numbers kept unused', () async {
+      for (var i = 0; i < 3; i++) {
+        await repo.assignStudyId((await newVisit()).id);
+      }
+      await (db.delete(db.visits)..where((t) => t.studyId.isIn(['TEST-HUB-0001', 'TEST-HUB-0002']))).go();
+      await (db.delete(db.participants)..where((t) => t.serial.isIn([1, 2]))).go();
+      await SettingsStore(db).set(SettingKeys.keptUnusedSerials('TEST-HUB'), '1');
+      expect(await repo.assignStudyId((await newVisit()).id), 'TEST-HUB-0002');
+      expect(await repo.assignStudyId((await newVisit()).id), 'TEST-HUB-0004');
     });
 
     test('registered phones get IDs without the TEST- prefix', () async {
@@ -66,6 +70,36 @@ void main() {
       );
       expect(await repo.assignStudyId((await newVisit(real)).id), 'OTY-0001');
       expect(await repo.assignStudyId((await newVisit()).id), 'TEST-HUB-0001');
+    });
+
+    test('the dataset ID is one series across all hubs; each hub has its own study IDs', () async {
+      AppContext at(String site, {bool test = false}) => AppContext(
+        siteCode: site,
+        deviceId: 'd',
+        deviceModel: 'm',
+        androidVersion: 'a',
+        appVersion: 'v',
+        operatorId: 'o',
+        isTest: test,
+      );
+      final made = <(String, String?)>[];
+      for (final context in [at('HUB'), at('OTY'), at('HUB'), at('CHN'), at('HUB', test: true)]) {
+        final id = await repo.assignStudyId((await newVisit(context)).id);
+        made.add((id, (await repo.participant(id))!.datasetId));
+      }
+      expect(made, [
+        ('HUB-0001', 'AI4TB-0001'),
+        ('OTY-0001', 'AI4TB-0002'),
+        ('HUB-0002', 'AI4TB-0003'),
+        ('CHN-0001', 'AI4TB-0004'),
+        ('TEST-HUB-0001', 'TEST-AI4TB-0001'),
+      ]);
+
+      final oty = (await repo.participant('OTY-0001'))!;
+      await (db.delete(db.visits)..where((t) => t.studyId.equals(oty.studyId))).go();
+      await (db.delete(db.participants)..where((t) => t.studyId.equals(oty.studyId))).go();
+      final next = await repo.assignStudyId((await newVisit(at('CHN'))).id);
+      expect((next, (await repo.participant(next))!.datasetId), ('CHN-0002', 'AI4TB-0002'), reason: 'the gap is filled');
     });
   });
 

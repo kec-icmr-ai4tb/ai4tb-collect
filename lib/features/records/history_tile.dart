@@ -120,6 +120,11 @@ String peopleAndSettingsText(AppLocalizations l10n, AuditRow a) => switch (a.act
   AuditActions.testModeOn => l10n.historyTestModeOn,
   AuditActions.testModeOff => l10n.historyTestModeOff,
   AuditActions.testDataDeleted => l10n.historyTestDataDeleted(a.newValue ?? '0', a.note ?? '0'),
+  AuditActions.participantDeleted => l10n.historyParticipantDeleted(
+    [?a.target, ?a.oldValue].join(' · '),
+    a.newValue ?? '0',
+    a.note ?? '0',
+  ),
   AuditActions.deviceRegistered => l10n.historyDeviceRegistered(a.target ?? '', a.newValue ?? ''),
   AuditActions.exportCreated => l10n.historyExportCreated(a.target ?? '', a.newValue ?? ''),
   AuditActions.uploadDone when a.note == null || a.note!.startsWith('problems') => l10n.historyUpload(
