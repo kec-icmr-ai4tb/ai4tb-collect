@@ -8,15 +8,16 @@ import '../theme/app_theme.dart';
 /// its end state when Android's "Remove animations" setting is on, and looping
 /// ones never start then (widget tests run that way too).
 abstract final class Motion {
-  static const rise = Duration(milliseconds: 400);
-  static const stagger = Duration(milliseconds: 50);
-  static const pop = Duration(milliseconds: 300);
-  static const open = Duration(milliseconds: 350);
-  static const shake = Duration(milliseconds: 450);
+  static const rise = Duration(milliseconds: 240);
+  static const stagger = Duration(milliseconds: 20);
+  static const pop = Duration(milliseconds: 200);
+  static const open = Duration(milliseconds: 220);
+  static const shake = Duration(milliseconds: 350);
   static const glow = Duration(milliseconds: 1400);
-  static const tick = Duration(milliseconds: 450);
-  static const countUp = Duration(milliseconds: 800);
-  static const page = Duration(milliseconds: 300);
+  static const tick = Duration(milliseconds: 350);
+  static const celebrate = Duration(milliseconds: 700);
+  static const countUp = Duration(milliseconds: 400);
+  static const page = Duration(milliseconds: 200);
   static const breathe = Duration(milliseconds: 2400);
 
   static bool off(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -63,7 +64,7 @@ abstract class _OneShotState<T extends StatefulWidget> extends State<T> with Sin
 }
 
 /// Cards and list items appearing: fade in and move up 16 px. [index] staggers
-/// items by 50 ms (capped, so long lists don't keep the worker waiting).
+/// items by 20 ms (capped, so long lists don't keep the worker waiting).
 class Rise extends StatefulWidget {
   const Rise({super.key, this.index = 0, required this.child});
 
@@ -75,7 +76,7 @@ class Rise extends StatefulWidget {
 }
 
 class _RiseState extends _OneShotState<Rise> {
-  Duration get _delay => Motion.stagger * math.min(widget.index, 8);
+  Duration get _delay => Motion.stagger * math.min(widget.index, 5);
 
   @override
   Duration get duration => Motion.rise + _delay;
@@ -89,7 +90,7 @@ class _RiseState extends _OneShotState<Rise> {
     final t = CurvedAnimation(parent: controller, curve: Interval(start, 1, curve: Curves.easeOutCubic));
     return AnimatedBuilder(
       animation: t,
-      child: widget.child,
+      child: RepaintBoundary(child: widget.child),
       builder: (context, child) => Opacity(
         opacity: t.value,
         child: Transform.translate(offset: Offset(0, 16 * (1 - t.value)), child: child),
@@ -317,28 +318,143 @@ class _TickPainter extends CustomPainter {
     final r = size.shortestSide / 2;
     final c = size.center(Offset.zero);
     canvas.drawCircle(c, r * (0.6 + 0.4 * math.min(1, t * 2)), Paint()..color = color.withValues(alpha: math.min(1, t * 2)));
-    final tick = Path()
-      ..moveTo(c.dx - r * 0.42, c.dy + r * 0.02)
-      ..lineTo(c.dx - r * 0.12, c.dy + r * 0.32)
-      ..lineTo(c.dx + r * 0.45, c.dy - r * 0.3);
-    final drawn = Path();
-    final progress = ((t - 0.3) / 0.7).clamp(0.0, 1.0);
-    for (final m in tick.computeMetrics()) {
-      drawn.addPath(m.extractPath(0, m.length * progress), Offset.zero);
-    }
-    canvas.drawPath(
-      drawn,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 0.18
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
+    _paintTick(canvas, c, r, ((t - 0.3) / 0.7).clamp(0.0, 1.0));
   }
 
   @override
   bool shouldRepaint(_TickPainter old) => old.t != t || old.color != color;
+}
+
+/// The white tick on a disc of radius [r], drawn up to [progress] (0–1).
+void _paintTick(Canvas canvas, Offset c, double r, double progress) {
+  if (progress <= 0) return;
+  final tick = Path()
+    ..moveTo(c.dx - r * 0.42, c.dy + r * 0.02)
+    ..lineTo(c.dx - r * 0.12, c.dy + r * 0.32)
+    ..lineTo(c.dx + r * 0.45, c.dy - r * 0.3);
+  final drawn = Path();
+  for (final m in tick.computeMetrics()) {
+    drawn.addPath(m.extractPath(0, m.length * progress), Offset.zero);
+  }
+  canvas.drawPath(
+    drawn,
+    Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.18
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round,
+  );
+}
+
+/// A bigger success, once per unlock: the green disc pops in and gets its tick,
+/// rings ripple outwards, dots and plus signs burst out and stay, then [child] rises in below.
+class Celebrate extends StatefulWidget {
+  const Celebrate({super.key, required this.size, required this.child});
+
+  final double size;
+  final Widget child;
+
+  @override
+  State<Celebrate> createState() => _CelebrateState();
+}
+
+class _CelebrateState extends _OneShotState<Celebrate> {
+  @override
+  Duration get duration => Motion.celebrate;
+
+  @override
+  void onFirstShown() => controller.forward();
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: controller,
+    child: widget.child,
+    builder: (context, child) {
+      final text = const Interval(0.35, 0.7, curve: Curves.easeOutCubic).transform(controller.value);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RepaintBoundary(child: CustomPaint(size: Size.square(widget.size), painter: _CelebratePainter(controller.value))),
+          Opacity(
+            opacity: text,
+            child: Transform.translate(offset: Offset(0, 20 * (1 - text)), child: child),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _CelebratePainter extends CustomPainter {
+  _CelebratePainter(this.t);
+
+  final double t;
+
+  /// Angle (degrees, 0 = right, clockwise), distance (1 = edge), size, plus sign or dot, colour.
+  static const _bits = [
+    (-90.0, 0.92, 0.030, false, AppColors.glow),
+    (-45.0, 0.92, 0.046, true, AppColors.primary),
+    (0.0, 0.92, 0.030, false, AppColors.good),
+    (45.0, 0.92, 0.046, true, AppColors.glow),
+    (90.0, 0.92, 0.030, false, AppColors.primary),
+    (135.0, 0.92, 0.046, true, AppColors.good),
+    (180.0, 0.92, 0.030, false, AppColors.glow),
+    (225.0, 0.92, 0.046, true, AppColors.primary),
+  ];
+
+  static double _part(double t, double from, double to, [Curve curve = Curves.easeOutCubic]) =>
+      Interval(from, to, curve: curve).transform(t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final half = size.shortestSide / 2;
+    final c = size.center(Offset.zero);
+    final disc = half * 0.42;
+
+    canvas.drawCircle(c, half * 0.74 * _part(t, 0.16, 0.56), Paint()..color = AppColors.good.withValues(alpha: 0.07));
+    canvas.drawCircle(c, half * 0.57 * _part(t, 0.13, 0.49), Paint()..color = AppColors.good.withValues(alpha: 0.11));
+
+    for (final start in [0.22, 0.42]) {
+      final p = _part(t, start, start + 0.55);
+      if (p <= 0 || p >= 1) continue;
+      canvas.drawCircle(
+        c,
+        disc + (half - disc) * p,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = half * 0.03 * (1 - p) + 0.5
+          ..color = AppColors.good.withValues(alpha: 0.45 * (1 - p)),
+      );
+    }
+
+    canvas.drawCircle(c, disc * _part(t, 0.1, 0.42, Curves.easeOutBack), Paint()..color = AppColors.good);
+    _paintTick(canvas, c, disc, _part(t, 0.27, 0.55, Curves.easeInOutCubic));
+
+    for (final (i, (angle, distance, bit, plus, color)) in _bits.indexed) {
+      final start = 0.3 + 0.03 * (i % 2);
+      final out = _part(t, start, start + 0.45);
+      if (out <= 0) continue;
+      final at = c + Offset.fromDirection(angle * math.pi / 180, half * (0.45 + (distance - 0.45) * out));
+      final r = half * bit * _part(t, start, start + 0.5, Curves.easeOutBack);
+      final paint = Paint()..color = color;
+      if (plus) {
+        paint
+          ..strokeWidth = r * 0.55
+          ..strokeCap = StrokeCap.round;
+        final turn = (1 - out) * math.pi / 2;
+        for (final a in [turn, turn + math.pi / 2]) {
+          final arm = Offset.fromDirection(a, r);
+          canvas.drawLine(at - arm, at + arm, paint);
+        }
+      } else {
+        canvas.drawCircle(at, r, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CelebratePainter old) => old.t != t;
 }
 
 /// Home numbers: count from 0 (or the previous value) up to [value].

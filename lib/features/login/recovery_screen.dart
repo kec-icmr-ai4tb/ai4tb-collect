@@ -116,7 +116,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.loginUseRecovery), automaticallyImplyLeading: _step != _Step.newCode),
+      appBar: AppBar(title: Text(l10n.setupRecoveryTitle), automaticallyImplyLeading: _step != _Step.newCode),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),

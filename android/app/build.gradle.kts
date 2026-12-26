@@ -27,6 +27,11 @@ android {
     }
 
     buildTypes {
+        // The fast build for testing on the phone: compiled like a release, but screenshots,
+        // database backups and the pull tools still work. Never for real participants.
+        getByName("profile") {
+            isDebuggable = true
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.

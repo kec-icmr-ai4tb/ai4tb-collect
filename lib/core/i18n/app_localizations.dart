@@ -110,18 +110,6 @@ abstract class AppLocalizations {
   /// **'Cough recorder test'**
   String get prototypeTitle;
 
-  /// No description provided for @languageEnglish.
-  ///
-  /// In en, this message translates to:
-  /// **'EN'**
-  String get languageEnglish;
-
-  /// No description provided for @languageTamil.
-  ///
-  /// In en, this message translates to:
-  /// **'தமிழ்'**
-  String get languageTamil;
-
   /// No description provided for @deviceLine.
   ///
   /// In en, this message translates to:
@@ -1160,59 +1148,17 @@ abstract class AppLocalizations {
   /// **'X-ray files'**
   String get xrayFiles;
 
-  /// No description provided for @xrayChooseSourceFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'First choose what you will attach.'**
-  String get xrayChooseSourceFirst;
-
-  /// No description provided for @xrayTipsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'For a good photo'**
-  String get xrayTipsTitle;
-
-  /// No description provided for @xrayTipFill.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill the frame with the X-ray.'**
-  String get xrayTipFill;
-
-  /// No description provided for @xrayTipGlare.
-  ///
-  /// In en, this message translates to:
-  /// **'Avoid glare and reflections.'**
-  String get xrayTipGlare;
-
-  /// No description provided for @xrayTipSteady.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold the phone steady and straight in front of it.'**
-  String get xrayTipSteady;
-
-  /// No description provided for @xrayTipNoFilter.
-  ///
-  /// In en, this message translates to:
-  /// **'No filters, no zoom, no editing.'**
-  String get xrayTipNoFilter;
-
   /// No description provided for @xrayChooseFile.
   ///
   /// In en, this message translates to:
   /// **'Choose file'**
   String get xrayChooseFile;
 
-  /// No description provided for @xrayTakePhoto.
+  /// No description provided for @xrayFileHint.
   ///
   /// In en, this message translates to:
-  /// **'Take photo'**
-  String get xrayTakePhoto;
-
-  /// No description provided for @xrayChoosePhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose photo'**
-  String get xrayChoosePhoto;
+  /// **'Best: the original file from the hospital system (DICOM, PNG or JPEG).'**
+  String get xrayFileHint;
 
   /// No description provided for @xrayCopying.
   ///
@@ -2401,12 +2347,6 @@ abstract class AppLocalizations {
   /// **'X-ray · Pick the file on the phone'**
   String get picXrayFile;
 
-  /// No description provided for @picXrayPhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'X-ray · Photograph the film flat, with no glare and the whole film in the frame'**
-  String get picXrayPhoto;
-
   /// No description provided for @picWriteId.
   ///
   /// In en, this message translates to:
@@ -2424,6 +2364,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Setup · Welcome'**
   String get picWelcome;
+
+  /// No description provided for @picCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN screen · Form, cough recording and X-ray'**
+  String get picCollect;
 
   /// No description provided for @styleColours.
   ///
@@ -2694,18 +2640,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Forgot your PIN?'**
   String get loginForgot;
-
-  /// No description provided for @loginUseRecovery.
-  ///
-  /// In en, this message translates to:
-  /// **'Use recovery code'**
-  String get loginUseRecovery;
-
-  /// No description provided for @lockSwitch.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock the app'**
-  String get lockSwitch;
 
   /// No description provided for @recoveryEnter.
   ///
@@ -3223,12 +3157,6 @@ abstract class AppLocalizations {
   /// **'The app locks itself after 5 minutes without a touch, and when you come back after 1 minute or more in another app. It never locks during a recording.'**
   String get autoLockNote;
 
-  /// No description provided for @loginAutoLockNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The app locks itself after 5 idle minutes.'**
-  String get loginAutoLockNote;
-
   /// No description provided for @guideHeading.
   ///
   /// In en, this message translates to:
@@ -3607,12 +3535,6 @@ abstract class AppLocalizations {
   /// **'Permission · Microphone is off'**
   String get picMicOff;
 
-  /// No description provided for @picCameraOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Permission · Camera is off'**
-  String get picCameraOff;
-
   /// No description provided for @permissionTurnOn.
   ///
   /// In en, this message translates to:
@@ -3624,12 +3546,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open settings'**
   String get permissionOpenSettings;
-
-  /// No description provided for @cameraBlocked.
-  ///
-  /// In en, this message translates to:
-  /// **'The camera is off for this app. Open the phone\'s settings and allow the camera, then try again.'**
-  String get cameraBlocked;
 
   /// No description provided for @homeDataset.
   ///
@@ -4710,6 +4626,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dataset ID'**
   String get colDatasetId;
+
+  /// No description provided for @howToTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use this app'**
+  String get howToTitle;
+
+  /// No description provided for @howToIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Short moving pictures for each part of the work. You can look at them any time: nothing is recorded or changed here.'**
+  String get howToIntro;
+
+  /// No description provided for @howToPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pictures'**
+  String howToPictures(String count);
+
+  /// No description provided for @howToNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {topic}'**
+  String howToNext(String topic);
+
+  /// No description provided for @howToDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get howToDone;
+
+  /// No description provided for @howToVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'A visit, from start to finish'**
+  String get howToVisit;
+
+  /// No description provided for @howToStartLine.
+  ///
+  /// In en, this message translates to:
+  /// **'On Home, check that \"Working at\" shows the right hospital. Then tap Start new participant.'**
+  String get howToStartLine;
+
+  /// No description provided for @howToAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer the questions'**
+  String get howToAnswer;
+
+  /// No description provided for @howToAnswerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'One short page at a time. Every answer is saved at once. If you must stop, tap Save & exit and carry on later.'**
+  String get howToAnswerLine;
+
+  /// No description provided for @howToRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the cough'**
+  String get howToRecord;
+
+  /// No description provided for @howToRecordLine.
+  ///
+  /// In en, this message translates to:
+  /// **'First the sound of the quiet room, then 5 strong coughs. The app tells you if the recording is good.'**
+  String get howToRecordLine;
+
+  /// No description provided for @howToXrayAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the chest X-ray'**
+  String get howToXrayAdd;
+
+  /// No description provided for @howToXrayAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'If there is one, choose its file. The app keeps an exact copy.'**
+  String get howToXrayAddLine;
+
+  /// No description provided for @howToFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Check, finish, write the ID'**
+  String get howToFinish;
+
+  /// No description provided for @howToFinishLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the answers and tap Finish visit. Then write the study ID on the paper form.'**
+  String get howToFinishLine;
+
+  /// No description provided for @howToCough.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording the cough'**
+  String get howToCough;
+
+  /// No description provided for @howToSilence.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to record, then stay silent'**
+  String get howToSilence;
+
+  /// No description provided for @howToSilenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody speaks at first. The phone records only the sound of the room for a few seconds, before the coughs.'**
+  String get howToSilenceLine;
+
+  /// No description provided for @howToAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'When a recording is not good'**
+  String get howToAgain;
+
+  /// No description provided for @howToXray.
+  ///
+  /// In en, this message translates to:
+  /// **'The chest X-ray'**
+  String get howToXray;
+
+  /// No description provided for @howToXrayFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the X-ray file'**
+  String get howToXrayFile;
+
+  /// No description provided for @howToXrayFileLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the X-ray file to this phone, then tap Choose file and pick it. The app keeps an exact copy.'**
+  String get howToXrayFileLine;
+
+  /// No description provided for @howToXrayLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not received yet?'**
+  String get howToXrayLater;
+
+  /// No description provided for @howToXrayLaterLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose \"Taken, but not received yet\". When the file arrives, open the visit in Records, tap Amend and add it.'**
+  String get howToXrayLaterLine;
+
+  /// No description provided for @howToAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After the visit'**
+  String get howToAfter;
+
+  /// No description provided for @howToContinueLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A visit you stopped waits here. Open it to carry on where you left off.'**
+  String get howToContinueLine;
+
+  /// No description provided for @howToLabsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'When a report arrives, open the participant here and enter the result.'**
+  String get howToLabsLine;
+
+  /// No description provided for @howToRecordsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a visit by its study ID. To change a finished visit, tap Amend and give the reason.'**
+  String get howToRecordsLine;
+
+  /// No description provided for @howToUploadLine.
+  ///
+  /// In en, this message translates to:
+  /// **'When there is internet, tap Upload now. Finished visits are copied to the project\'s Google Drive, and nothing is deleted from the phone.'**
+  String get howToUploadLine;
 }
 
 class _AppLocalizationsDelegate

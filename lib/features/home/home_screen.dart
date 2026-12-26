@@ -10,7 +10,6 @@ import '../../core/context/app_context.dart';
 import '../../core/db/db_providers.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
-import '../../core/i18n/language_switch.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_icons.dart';
 import '../../core/ui/app_scaffold.dart';
@@ -178,6 +177,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   for (final (i, (route, icon, label, count)) in [
                     ('/export', AppIcons.named('export'), l10n.homeExport, notExported),
                     ('/upload', AppIcons.named('upload'), l10n.homeUpload, null),
+                    ('/how-to', AppIcons.named('how_to'), l10n.howToTitle, null),
                     ('/settings', AppIcons.named('settings'), l10n.settingsTitle, null),
                     ('/activity', AppIcons.named('activity'), l10n.activityTitle, null),
                   ].indexed)
@@ -202,8 +202,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// Blue header: the user's initials (tap to lock the app), greeting and name,
-/// site and date chips, language switch.
+/// Blue header: greeting, site and date chips.
 class _Header extends ConsumerWidget {
   const _Header();
 
@@ -211,7 +210,6 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final me = ref.watch(signedInWorkerProvider);
     final site = ref.watch(appContextProvider).value?.siteCode;
     final now = DateTime.now();
     final greeting = now.hour < 12
@@ -236,45 +234,17 @@ class _Header extends ConsumerWidget {
       ),
     );
     return Container(
+      key: const ValueKey('home_header'),
+      width: double.infinity,
       color: AppColors.primary,
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSizes.gutter, 14, 8, 18),
+          padding: const EdgeInsets.fromLTRB(AppSizes.gutter, 18, AppSizes.gutter, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  if (me != null)
-                    Tooltip(
-                      message: l10n.lockSwitch,
-                      child: Semantics(
-                        button: true,
-                        label: l10n.lockSwitch,
-                        child: InkResponse(
-                          key: const ValueKey('lock_switch'),
-                          onTap: () => ref.read(authProvider.notifier).lock(),
-                          radius: 30,
-                          child: Container(
-                            width: 50,
-                            height: 50,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.5),
-                            ),
-                            child: const Icon(Icons.lock_rounded, color: Colors.white, size: 24),
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(greeting, style: text.headlineSmall?.copyWith(color: Colors.white))),
-                  const LanguageSwitch(),
-                ],
-              ),
+              Text(greeting, style: text.headlineSmall?.copyWith(color: Colors.white)),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,

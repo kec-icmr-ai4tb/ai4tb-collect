@@ -88,7 +88,7 @@ Four layers: the door lock (PIN login and auto-lock), who holds which keys (role
 - Tests run on an in-memory database without encryption, so the encryption setup must be swappable.
 
 ### 3.4 Other protections
-- **Block screenshots and the recent-apps preview** app-wide with `FLAG_SECURE` on the Android window, set in `MainActivity.kt`.
+- **Block screenshots and the recent-apps preview** app-wide with `FLAG_SECURE` on the Android window, set in `MainActivity.kt`. Since 2026-12-24 this applies to release builds only; debug builds allow screenshots.
 - Release builds only: no debug logging of answers or identifiers.
 
 ### 3.5 Audit log additions

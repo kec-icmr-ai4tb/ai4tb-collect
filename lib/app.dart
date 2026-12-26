@@ -11,6 +11,7 @@ import 'features/dev/dev_tools_screen.dart';
 import 'features/dev/style_gallery_screen.dart';
 import 'features/export/export_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/how_to/how_to_screen.dart';
 import 'features/labs/lab_entry_screen.dart';
 import 'features/labs/labs_screen.dart';
 import 'features/labs/participant_labs_screen.dart';
@@ -100,6 +101,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'dataset', builder: (context, state) => const DatasetScreen()),
           GoRoute(path: 'export', builder: (context, state) => const ExportScreen()),
           GoRoute(path: 'upload', builder: (context, state) => const UploadScreen()),
+          GoRoute(
+            path: 'how-to',
+            builder: (context, state) => const HowToScreen(),
+            routes: [
+              GoRoute(path: ':topic', builder: (context, state) => HowToTopicScreen(id: state.pathParameters['topic']!)),
+            ],
+          ),
           GoRoute(path: 'activity', builder: (context, state) => const ActivityScreen()),
           GoRoute(
             path: 'settings',

@@ -1,5 +1,6 @@
 package icmr.ai4tb.app
 
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -10,9 +11,25 @@ class MainActivity : FlutterActivity() {
     private var fileSaver: FileSaver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // No screenshots, screen recording or recent-apps preview: screens show names and phone numbers.
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // Release builds: no screenshots, screen recording or recent-apps preview, as screens show hospital IDs.
+        // Test builds (debug and profile) allow them.
+        val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (!debuggable) {
+            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        }
         super.onCreate(savedInstanceState)
+        useFastestRefreshRate()
+    }
+
+    /** Some phones keep apps at 60 frames a second unless they ask for more. */
+    private fun useFastestRefreshRate() {
+        @Suppress("DEPRECATION")
+        val screen = windowManager.defaultDisplay
+        val current = screen.mode
+        val fastest = screen.supportedModes
+            .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+            .maxByOrNull { it.refreshRate } ?: return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

@@ -9,6 +9,7 @@ import 'package:ai4tb_collect/core/db/app_database.dart';
 import 'package:ai4tb_collect/core/db/audio_repository.dart';
 import 'package:ai4tb_collect/core/db/db_providers.dart';
 import 'package:ai4tb_collect/core/db/settings_store.dart';
+import 'package:ai4tb_collect/core/ui/illustrations.dart';
 import 'package:ai4tb_collect/core/db/visit_repository.dart';
 import 'package:ai4tb_collect/core/export/export_check.dart';
 import 'package:ai4tb_collect/core/forms/form_definition.dart';
@@ -185,9 +186,9 @@ Future<void> _registration(WidgetTester t, {String id = 'OPD-123'}) async {
   await _tap(t, 'Next');
 }
 
-Future<void> _demographics(WidgetTester t) async {
+Future<void> _demographics(WidgetTester t, {String sex = 'Male'}) async {
   await _type(t, 'age_years', '45');
-  await _choose(t, 'sex', 'Male');
+  await _choose(t, 'sex', sex);
   await _tap(t, 'Next');
 }
 
@@ -221,16 +222,18 @@ Future<void> _riskFactors(WidgetTester t) async {
   await _tap(t, 'Next');
 }
 
-Future<void> _toCoughStep(WidgetTester t, AppDatabase db, {List<int> Function(double)? samples}) async {
+Future<void> _toCoughStep(WidgetTester t, AppDatabase db, {List<int> Function(double)? samples, String sex = 'Male'}) async {
   await _start(t, db, samples: samples);
   await _eligibility(t);
   await _consent(t);
   await _registration(t);
-  await _demographics(t);
+  await _demographics(t, sex: sex);
   await _vitals(t);
   await _symptoms(t);
   await _riskFactors(t);
 }
+
+String _picture(WidgetTester t) => t.widget<IllustrationView>(find.byType(IllustrationView)).illustration.id;
 
 Future<void> _checklist(WidgetTester t) async {
   if (find.text('Skip guide').evaluate().isNotEmpty) await _tap(t, 'Skip guide');
@@ -374,6 +377,7 @@ void main() {
   testWidgets('a full visit: cough recording, X-ray, review, finish and lock', (t) async {
     await _toCoughStep(t, db);
     expect(find.text('Sit upright, mask off'), findsOneWidget, reason: 'the picture guide comes first');
+    expect(_picture(t), 'cough_sit', reason: 'a man for a male participant');
     await _tap(t, 'Skip guide');
     expect(find.text('Answer the questions above first, then record.'), findsOneWidget);
     await _checklist(t);
@@ -468,12 +472,17 @@ void main() {
   });
 
   testWidgets('failed recordings are kept, and after 3 tries one can be used with a reason', (t) async {
-    await _toCoughStep(t, db, samples: softCoughs);
+    await _toCoughStep(t, db, samples: softCoughs, sex: 'Female');
+    expect(_picture(t), 'cough_sit_woman', reason: 'a woman for a female participant');
+    await _tap(t, 'Show to participant');
+    expect(_picture(t), 'cough_sit_woman');
+    await _tap(t, 'Back');
     await _checklist(t);
 
     for (var attempt = 1; attempt <= 3; attempt++) {
       await _tapAndWaitForFiles(t, find.text('Tap to start'));
       expect(find.text('RETRY'), findsOneWidget);
+      expect(_picture(t), 'quality_too_quiet_woman');
       expect(find.text('This attempt is kept and marked "rejected".'), findsOneWidget);
       expect(find.text('Keep this recording'), findsNothing);
       expect(find.text('Use this recording anyway'), attempt < 3 ? findsNothing : findsOneWidget);
@@ -518,8 +527,7 @@ void main() {
     await _tap(t, 'Next');
 
     await _choose(t, 'xray_available', 'Yes');
-    expect(find.text('First choose what you will attach.'), findsOneWidget);
-    await _choose(t, 'xray_source', 'Original digital file (DICOM, PNG or JPEG)');
+    expect(find.text('What will you attach?'), findsNothing);
     await _choose(t, 'xray_view', 'PA (back to front)');
     expect(find.text('Attach the X-ray file.'), findsOneWidget);
 
@@ -594,9 +602,20 @@ void main() {
     await _close(t);
   });
 
-  testWidgets('the language switch works on every screen and is remembered', (t) async {
+  testWidgets('the language is changed in Settings only, applies everywhere and is remembered', (t) async {
     await _start(t, db);
+    expect(find.text('தமிழ்'), findsNothing, reason: 'no language switch in a visit');
+    await _tap(t, 'Save & exit');
+    expect(find.text('தமிழ்'), findsNothing, reason: 'no language switch on Home');
+    expect(t.getSize(find.byKey(const ValueKey('home_header'))).width, 1000, reason: 'the header fills the width');
+    await _tap(t, 'Settings');
     await _tap(t, 'தமிழ்');
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await _tap(t, 'முடிக்கப்படாத வருகையைத் தொடர்');
+    expect(find.text('முடிக்கப்படாத வருகைகள்'), findsOneWidget);
+    await t.tap(find.text('இன்னும் ஆய்வு எண் இல்லை'));
+    await t.pumpAndSettle();
     expect(find.text('படி 1 / 12'), findsOneWidget);
     expect(find.text('ஆய்வுக் குழு'), findsOneWidget);
     expect(find.text('சேமித்து வெளியேறு'), findsOneWidget);
@@ -604,12 +623,6 @@ void main() {
 
     await _tap(t, 'சேமித்து வெளியேறு');
     expect(find.text('புதிய பங்கேற்பாளரைத் தொடங்கு'), findsOneWidget);
-    await _tap(t, 'முடிக்கப்படாத வருகையைத் தொடர்');
-    expect(find.text('முடிக்கப்படாத வருகைகள்'), findsOneWidget);
-    await _tap(t, 'EN');
-    expect(find.text('Unfinished visits'), findsOneWidget);
-    await _tap(t, 'தமிழ்');
-
     expect(await loadSavedLanguage(SettingsStore(db)), 'ta');
     await _close(t);
   });

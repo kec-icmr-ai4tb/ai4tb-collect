@@ -4,22 +4,18 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/auth_controller.dart';
 import '../context/app_context.dart';
 import '../i18n/app_localizations.dart';
-import '../i18n/language_switch.dart';
 import '../theme/app_theme.dart';
 import 'motion.dart';
 
-/// The frame every screen uses: top bar with the language switch, and the red
+/// The frame every screen uses: top bar, and the red
 /// banner while entries are test data. While the login screen covers the app,
 /// Android's back button does nothing here.
 class AppScaffold extends ConsumerWidget {
-  const AppScaffold({super.key, required this.body, this.title, this.showBack = true, this.actions = const []});
+  const AppScaffold({super.key, required this.body, this.title, this.showBack = true});
 
   final Widget body;
   final Widget? title;
   final bool showBack;
-
-  /// Shown in the top bar before the language switch.
-  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,7 +28,6 @@ class AppScaffold extends ConsumerWidget {
           title: title,
           automaticallyImplyLeading: showBack,
           titleSpacing: showBack ? null : 4,
-          actions: [...actions, const LanguageSwitch()],
         ),
         body: SafeArea(
           child: Column(

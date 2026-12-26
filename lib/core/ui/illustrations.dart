@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import 'motion.dart';
+
+part 'people_motion.dart';
 
 /// Size of the canvas every illustration file is drawn on (see tool/illustrations/).
 const illustrationCanvas = Size(360, 260);
@@ -61,7 +66,7 @@ class Move {
   double progress(double seconds) => curve.transform(((seconds - start) / this.seconds).clamp(0.0, 1.0));
 }
 
-enum LoopKind { spin, pulse, burst, wobble, nudge, press }
+enum LoopKind { spin, pulse, wobble, nudge, press }
 
 /// A movement that repeats for as long as the picture is on screen. It never
 /// runs when animations are off.
@@ -71,15 +76,46 @@ class Loop {
   final LoopKind kind;
   final Offset pivot;
 
-  /// Must divide 12 evenly (the loop clock restarts every 12 s).
   final double seconds;
 
   /// Pixels for nudge, degrees for wobble.
   final double amount;
 }
 
+enum ActKind { rotate, moveX, moveY, scale, scaleY, lean, opacity }
+
+/// One movement of a body part: values at set times, eased in between. It repeats every
+/// [period] seconds, or plays once if that is infinite. Layers of the same person share
+/// the acts of the parts they hang on (an eyelid turns with the head, the head with the body).
+class Act {
+  const Act(this.kind, this.keys, {this.period = 12, this.pivot = Offset.zero});
+
+  /// Degrees for rotate and lean, canvas units for moveX and moveY.
+  final ActKind kind;
+
+  /// (seconds, value), in order of time.
+  final List<(double, double)> keys;
+  final double period;
+  final Offset pivot;
+
+  double at(double seconds) {
+    final t = period.isFinite ? seconds % period : seconds;
+    if (t <= keys.first.$1) return keys.first.$2;
+    for (var i = 1; i < keys.length; i++) {
+      final (end, value) = keys[i];
+      if (t > end) continue;
+      final (start, before) = keys[i - 1];
+      final x = (t - start) / (end - start);
+      return before + (value - before) * x * x * (3 - 2 * x);
+    }
+    return keys.last.$2;
+  }
+}
+
 class IllustrationLayer {
-  const IllustrationLayer(this.file, {this.offset = Offset.zero, this.move, this.loop});
+  const IllustrationLayer(this.file, {this.offset = Offset.zero, this.move, this.loop, this.acts = const [], this.box = canvasBox});
+
+  static const canvasBox = Rect.fromLTWH(0, 0, 360, 260);
 
   final String file;
 
@@ -88,87 +124,42 @@ class IllustrationLayer {
   final Move? move;
   final Loop? loop;
 
+  /// From the outermost (the whole person) to the innermost (this part).
+  final List<Act> acts;
+
+  /// The part of the canvas the file draws in. Small boxes keep the images small; larger
+  /// than the canvas for parts that move in from outside it.
+  final Rect box;
+
   String get asset => '$_root/$file';
 }
 
 class Illustration {
-  const Illustration(this.id, this.layers, {this.length = 2.6});
+  const Illustration(this.id, this.layers, {this.length = 2.6, this.still = 0});
 
   final String id;
   final List<IllustrationLayer> layers;
 
   /// Seconds until every one-off movement has finished.
   final double length;
+
+  /// The moment (seconds) shown when animations are off.
+  final double still;
+
+  bool get moves => layers.any((l) => l.loop != null || l.acts.any((a) => a.period.isFinite));
 }
 
 /// Every picture in the app. The files come from tool/illustrations/make_illustrations.dart.
 abstract final class Illustrations {
-  static const _tick = 'common/tick.svg';
-  static const _tickAt = Offset(300, 48);
+  /// The recording pictures, with a man and with a woman.
+  static final man = CoughPictures._(_Person.man);
+  static final woman = CoughPictures._(_Person.woman);
 
-  static const coughSit = Illustration('cough_sit', [
-    IllustrationLayer('cough/sit_base.svg'),
-    IllustrationLayer('cough/upright_arrow.svg', move: Move(start: 0.2, seconds: 0.8, wipeUp: (218, 58))),
-    IllustrationLayer(
-      'cough/sit_mask.svg',
-      move: Move(start: 0.7, seconds: 1.3, from: Offset.zero, toOpacity: 0, turns: 0.06, pivot: Offset(186, 58), curve: Curves.easeInOut),
-    ),
-    IllustrationLayer(_tick, move: Move.popIn(_tickAt, start: 2.1)),
-  ]);
+  /// The pictures for a participant: the woman if [sex] is "female", otherwise the man.
+  static CoughPictures forSex(String? sex) => sex == 'female' ? woman : man;
 
-  static const coughPhone = Illustration('cough_phone', [
-    IllustrationLayer('cough/bust_man.svg'),
-    IllustrationLayer('cough/hand_phone.svg', move: Move.slideIn(Offset(120, 0), start: 0.2, seconds: 1.1)),
-    IllustrationLayer('cough/measure.svg', move: Move.fadeIn(start: 1.3)),
-    IllustrationLayer(
-      'cough/mic_ring.svg',
-      move: Move.fadeIn(start: 1.3),
-      loop: Loop(LoopKind.pulse, pivot: Offset(230, 140)),
-    ),
-  ]);
-
-  static const coughQuiet = Illustration('cough_quiet', [
-    IllustrationLayer('cough/quiet_room.svg'),
-    IllustrationLayer('cough/fan_blades.svg', move: Move(seconds: 1.6, turns: -3, pivot: Offset(66, 96), curve: Curves.decelerate)),
-    IllustrationLayer('cough/talk_bubbles.svg', move: Move(start: 1.2, seconds: 0.4, toOpacity: 0)),
-    IllustrationLayer('common/slash.svg', move: Move.wipe(32, 100, start: 0.5)),
-    IllustrationLayer('common/slash.svg', offset: Offset(114, 0), move: Move.wipe(32, 100, start: 1.0)),
-    IllustrationLayer('common/slash.svg', offset: Offset(228, 0), move: Move.wipe(32, 100, start: 1.5)),
-    IllustrationLayer(_tick, offset: Offset(-120, 166), move: Move.popIn(_tickAt, start: 2.0)),
-  ]);
-
-  static const coughStrong = Illustration('cough_strong', length: 4.6, [
-    IllustrationLayer('cough/bust_man_cough.svg'),
-    IllustrationLayer('cough/hand_phone.svg'),
-    IllustrationLayer('cough/cough_arcs.svg', loop: Loop(LoopKind.burst, seconds: 1)),
-    IllustrationLayer('cough/dots.svg'),
-    IllustrationLayer('cough/dot_lit.svg', move: Move.popIn(_dotAt, start: 0.5)),
-    IllustrationLayer('cough/dot_lit.svg', offset: Offset(26, 0), move: Move.popIn(_dotAt, start: 1.3)),
-    IllustrationLayer('cough/dot_lit.svg', offset: Offset(52, 0), move: Move.popIn(_dotAt, start: 2.1)),
-    IllustrationLayer('cough/dot_lit.svg', offset: Offset(78, 0), move: Move.popIn(_dotAt, start: 2.9)),
-    IllustrationLayer('cough/dot_lit.svg', offset: Offset(104, 0), move: Move.popIn(_dotAt, start: 3.7)),
-  ]);
-  static const _dotAt = Offset(236, 206);
-
-  static const tooLoud = Illustration('quality_too_loud', [
-    IllustrationLayer('cough/bust_man_cough.svg'),
-    IllustrationLayer('cough/hand_phone.svg', move: Move(start: 0.4, seconds: 1.2, from: Offset(-50, 0), curve: Curves.easeInOut)),
-    IllustrationLayer('cough/arrow_away.svg', move: Move.fadeIn(start: 0.2), loop: Loop(LoopKind.nudge, amount: 8)),
-  ]);
-
-  static const tooQuiet = Illustration('quality_too_quiet', [
-    IllustrationLayer('cough/bust_man_cough.svg'),
-    IllustrationLayer('cough/hand_phone.svg', move: Move(start: 0.4, seconds: 1.2, from: Offset(70, 0), curve: Curves.easeInOut)),
-    IllustrationLayer('cough/arrow_closer.svg', move: Move.fadeIn(start: 0.2), loop: Loop(LoopKind.nudge, amount: -8)),
-  ]);
-
-  static const noise = Illustration('quality_noise', [
-    IllustrationLayer('cough/quiet_room.svg'),
-    IllustrationLayer('cough/fan_blades.svg', loop: Loop(LoopKind.spin, pivot: Offset(66, 96), seconds: 0.75)),
-    IllustrationLayer('cough/talk_bubbles.svg', loop: Loop(LoopKind.wobble, pivot: Offset(180, 84), amount: 6, seconds: 0.75)),
-  ]);
-
-  static const silence = Illustration('silence', [IllustrationLayer('cough/stay_quiet.svg')]);
+  static final coughQuiet = _coughQuiet();
+  static final noise = _noise();
 
   static const xrayFile = Illustration('xray_pick_file', [
     IllustrationLayer('xray/file_list.svg'),
@@ -176,25 +167,26 @@ abstract final class Illustrations {
       'xray/pointing_hand.svg',
       move: Move.slideIn(Offset(30, 70), start: 0.2, seconds: 0.8),
       loop: Loop(LoopKind.press, pivot: Offset(192, 141), seconds: 1.5),
+      box: Rect.fromLTRB(168, 137, 236, 285),
     ),
   ]);
 
-  static const xrayPhoto = Illustration('xray_photo_film', [
-    IllustrationLayer('xray/light_box.svg'),
-    IllustrationLayer('xray/phone_hands.svg', move: Move.slideIn(Offset(0, 60), start: 0.2, seconds: 1.0)),
-    IllustrationLayer('xray/frame_corners.svg', move: Move.popIn(Offset(180, 188), start: 1.2)),
-    IllustrationLayer(_tick, offset: Offset(0, 10), move: Move.popIn(_tickAt, start: 1.8)),
+  static final writeId = _writeId();
+  static final homeStart = _homeStart();
+  static final welcome = _welcome();
+
+  static const collect = Illustration('login_collect', length: 3.2, [
+    IllustrationLayer('scenes/collect_back.svg'),
+    IllustrationLayer('scenes/collect_film.svg', move: Move(start: 0.4, seconds: 0.9, from: Offset(-104, -4))),
+    IllustrationLayer('scenes/collect_phone.svg', move: Move(start: 0.4, seconds: 0.9, from: Offset(100, -26))),
+    IllustrationLayer('scenes/collect_clipboard.svg'),
+    IllustrationLayer(_box, move: Move.popIn(_boxAt, start: 1.5)),
+    IllustrationLayer(_box, offset: Offset(0, 22), move: Move.popIn(_boxAt, start: 1.9)),
+    IllustrationLayer(_box, offset: Offset(0, 44), move: Move.popIn(_boxAt, start: 2.3)),
+    IllustrationLayer('scenes/collect_ring.svg', move: Move.fadeIn(start: 2.7), loop: Loop(LoopKind.pulse, pivot: Offset(83.7, 195.2), seconds: 2)),
   ]);
-
-  static const writeId = Illustration('finish_write_id', [
-    IllustrationLayer('scenes/write_id_base.svg'),
-    IllustrationLayer('scenes/write_id_text.svg', move: Move.wipe(154, 220, start: 0.3, seconds: 1.6, curve: Curves.linear)),
-    IllustrationLayer('scenes/write_id_hand.svg', move: Move(start: 0.3, seconds: 1.6, from: Offset(-58, 0), curve: Curves.linear)),
-  ]);
-
-  static const homeStart = Illustration('home_start', [IllustrationLayer('scenes/start_participant.svg')]);
-
-  static const welcome = Illustration('setup_welcome', [IllustrationLayer('scenes/welcome.svg')]);
+  static const _box = 'scenes/collect_tick.svg';
+  static const _boxAt = Offset(145, 145);
 
   static const allDone = Illustration('empty_unfinished', [
     IllustrationLayer('empty/all_done.svg'),
@@ -212,34 +204,30 @@ abstract final class Illustrations {
 
   static const micOff = Illustration('permission_mic', [IllustrationLayer('permission/mic_off.svg')]);
 
-  static const cameraOff = Illustration('permission_camera', [IllustrationLayer('permission/camera_off.svg')]);
-
-  static const all = [
-    coughSit,
-    coughPhone,
+  static final all = [
+    ...man.all,
+    ...woman.all,
     coughQuiet,
-    coughStrong,
-    tooLoud,
-    tooQuiet,
     noise,
-    silence,
     xrayFile,
-    xrayPhoto,
     writeId,
     homeStart,
     welcome,
+    collect,
     allDone,
     noRecords,
     noLabsPending,
     nothingToExport,
     micOff,
-    cameraOff,
   ];
 }
 
 /// Shows an [Illustration] at the full available width, playing its movements
 /// once (and its loops for as long as it is visible). Change [playKey] to play
 /// it again.
+///
+/// Each layer is drawn once into an image. A frame then only paints those images in
+/// their new places: nothing is rebuilt or laid out, so moving pictures stay cheap.
 class IllustrationView extends StatefulWidget {
   const IllustrationView(this.illustration, {super.key, this.playKey, this.semanticLabel});
 
@@ -251,149 +239,270 @@ class IllustrationView extends StatefulWidget {
   State<IllustrationView> createState() => _IllustrationViewState();
 }
 
-class _IllustrationViewState extends State<IllustrationView> with TickerProviderStateMixin {
-  late final AnimationController _once = AnimationController(
-    vsync: this,
-    duration: Duration(milliseconds: (widget.illustration.length * 1000).round()),
-  );
-  late final AnimationController _loop = AnimationController(vsync: this, duration: const Duration(seconds: 1));
-  bool _off = false;
+class _IllustrationViewState extends State<IllustrationView> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker = createTicker(_tick);
+  final _seconds = ValueNotifier<double>(0);
 
-  bool get _hasLoops => widget.illustration.layers.any((l) => l.loop != null);
+  /// The picture on screen: it stays until the files of the next one are loaded.
+  late Illustration _shown = widget.illustration;
+
+  /// The loaded files, and their images at the size they are shown.
+  Map<String, PictureInfo> _pictures = const {};
+  Map<String, ui.Image> _images = const {};
+  double _scale = 0;
+  bool _off = false;
+  int _loads = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _off = Motion.off(context);
-    if (_off) {
-      _once.value = 1;
-      _loop.stop();
-    } else {
-      if (_once.isDismissed) _once.forward();
-      if (_hasLoops && !_loop.isAnimating) _loop.repeat(period: const Duration(seconds: 12));
+    final off = Motion.off(context);
+    final first = _loads == 0;
+    if (!first && off == _off) return;
+    _off = off;
+    if (first) {
+      unawaited(_load());
+    } else if (_pictures.isNotEmpty) {
+      _play();
     }
   }
 
   @override
   void didUpdateWidget(IllustrationView old) {
     super.didUpdateWidget(old);
-    if (old.playKey != widget.playKey && !_off) _once.forward(from: 0);
+    if (old.illustration.id != widget.illustration.id) {
+      unawaited(_load());
+    } else if (old.playKey != widget.playKey && _pictures.isNotEmpty) {
+      _play();
+    }
+  }
+
+  /// Movements start once the files are loaded; otherwise the first ones would be over
+  /// before anything is drawn (e.g. while the app is still opening).
+  Future<void> _load() async {
+    final load = ++_loads;
+    final next = widget.illustration;
+    final layers = {for (final layer in next.layers) layer.file: layer};
+    final loaded = <String, PictureInfo>{};
+    await Future.wait([
+      for (final MapEntry(key: file, value: layer) in layers.entries)
+        vg
+            .loadPicture(SvgAssetLoader(layer.asset), context, clipViewbox: false)
+            .then<void>((picture) => loaded[file] = picture)
+            .catchError((Object e) => debugPrint('Picture $file: $e')),
+    ]);
+    if (!mounted || load != _loads) {
+      for (final picture in loaded.values) {
+        picture.picture.dispose();
+      }
+      return;
+    }
+    _ticker.stop();
+    setState(() {
+      _release();
+      _pictures = loaded;
+      _shown = next;
+      _seconds.value = 0;
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted && load == _loads) _play();
+  }
+
+  void _play() {
+    _ticker.stop();
+    _seconds.value = 0;
+    if (!_off) unawaited(_ticker.start());
+  }
+
+  void _tick(Duration elapsed) {
+    _seconds.value = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    if (!_shown.moves && _seconds.value > _shown.length) _ticker.stop();
+  }
+
+  void _release() {
+    for (final image in _images.values) {
+      image.dispose();
+    }
+    for (final picture in _pictures.values) {
+      picture.picture.dispose();
+    }
+    _images = const {};
+    _pictures = const {};
+    _scale = 0;
+  }
+
+  /// Draws the files into images for [scale] physical pixels per canvas unit.
+  void _draw(double scale) {
+    if (_pictures.isEmpty || scale == _scale || scale <= 0) return;
+    for (final image in _images.values) {
+      image.dispose();
+    }
+    _scale = scale;
+    _images = {
+      for (final layer in {for (final l in _shown.layers) l.file: l}.values)
+        if (_pictures[layer.file] case final info?) layer.file: _image(info.picture, layer.box, scale),
+    };
+  }
+
+  static ui.Image _image(ui.Picture picture, Rect box, double scale) {
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..scale(scale)
+      ..translate(-box.left, -box.top)
+      ..drawPicture(picture);
+    final moved = recorder.endRecording();
+    final image = moved.toImageSync((box.width * scale).ceil(), (box.height * scale).ceil());
+    moved.dispose();
+    return image;
   }
 
   @override
   void dispose() {
-    _once.dispose();
-    _loop.dispose();
+    _ticker.dispose();
+    _seconds.dispose();
+    _release();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    final label = widget.semanticLabel;
     final picture = AspectRatio(
       aspectRatio: illustrationCanvas.aspectRatio,
       child: LayoutBuilder(
         builder: (context, box) {
-          final k = box.maxWidth / illustrationCanvas.width;
-          return ClipRect(
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_once, _loop]),
-              builder: (context, _) {
-                final seconds = _once.value * widget.illustration.length;
-                final loopSeconds = _loop.value * 12;
-                return Stack(
-                  children: [
-                    for (final layer in widget.illustration.layers) _layer(layer, k, seconds, loopSeconds),
-                  ],
-                );
-              },
-            ),
+          _draw(box.maxWidth / illustrationCanvas.width * ratio);
+          return CustomPaint(
+            size: Size.infinite,
+            painter: IllustrationPainter(_shown, _images, _scale, _seconds, still: _off),
           );
         },
       ),
     );
-    final label = widget.semanticLabel;
-    return label == null ? ExcludeSemantics(child: picture) : Semantics(image: true, label: label, child: picture);
-  }
-
-  Widget _layer(IllustrationLayer layer, double k, double seconds, double loopSeconds) {
-    Widget child = SvgPicture.asset(
-      layer.asset,
-      width: illustrationCanvas.width * k,
-      height: illustrationCanvas.height * k,
-      clipBehavior: Clip.none,
+    return RepaintBoundary(
+      child: label == null ? ExcludeSemantics(child: picture) : Semantics(image: true, label: label, child: picture),
     );
-    final move = layer.move;
-    var offset = layer.offset;
-    if (move != null) {
-      final t = move.progress(seconds);
-      offset += move.from * (1 - t);
-      final scale = move.fromScale + (1 - move.fromScale) * t;
-      final opacity = move.fromOpacity + (move.toOpacity - move.fromOpacity) * t;
-      if (move.wipeX != null || move.wipeUp != null) child = ClipRect(clipper: _Wipe(move, t, k), child: child);
-      if (scale != 1 || move.turns != 0) {
-        child = Transform(
-          origin: move.pivot * k,
-          transform: Matrix4.identity()
-            ..rotateZ(move.turns * 2 * math.pi * t)
-            ..scaleByDouble(scale, scale, 1, 1),
-          child: child,
+  }
+}
+
+/// Paints the layers of an [Illustration] as they are at [seconds].
+class IllustrationPainter extends CustomPainter {
+  IllustrationPainter(this.illustration, this.images, this.imageScale, this.seconds, {required this.still}) : super(repaint: seconds);
+
+  final Illustration illustration;
+  final Map<String, ui.Image> images;
+  final double imageScale;
+  final ValueNotifier<double> seconds;
+
+  /// Animations are off: one-off movements are finished, loops do not run.
+  final bool still;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..scale(size.width / illustrationCanvas.width);
+    for (final layer in illustration.layers) {
+      final image = images[layer.file];
+      if (image == null) continue;
+      canvas.save();
+      final opacity = _place(canvas, layer);
+      if (opacity > 0.004) {
+        final paint = Paint()
+          ..filterQuality = FilterQuality.low
+          ..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0));
+        canvas.drawImageRect(
+          image,
+          Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+          layer.box.topLeft & Size(image.width / imageScale, image.height / imageScale),
+          paint,
         );
       }
-      if (opacity < 1) child = Opacity(opacity: opacity.clamp(0.0, 1.0), child: child);
+      canvas.restore();
     }
-    final loop = layer.loop;
-    if (loop != null && !_off) child = _looped(loop, child, k, loopSeconds);
-    return Positioned(left: offset.dx * k, top: offset.dy * k, child: child);
   }
 
-  Widget _looped(Loop loop, Widget child, double k, double seconds) {
-    final phase = (seconds % loop.seconds) / loop.seconds;
+  /// Moves the canvas to where [layer] is now; returns its opacity (0 = not visible).
+  double _place(Canvas canvas, IllustrationLayer layer) {
+    var opacity = 1.0;
+    final now = still ? illustration.still : seconds.value;
+    for (final act in layer.acts) {
+      final v = act.at(now);
+      switch (act.kind) {
+        case ActKind.rotate:
+          if (v != 0) _around(canvas, act.pivot, () => canvas.rotate(v * math.pi / 180));
+        case ActKind.moveX:
+          canvas.translate(v, 0);
+        case ActKind.moveY:
+          canvas.translate(0, v);
+        case ActKind.scale:
+          if (v < 0.02) return 0;
+          _around(canvas, act.pivot, () => canvas.scale(v));
+        case ActKind.scaleY:
+          if (v < 0.02) return 0;
+          _around(canvas, act.pivot, () => canvas.scale(1, v));
+        case ActKind.lean:
+          if (v != 0) _around(canvas, act.pivot, () => canvas.skew(-math.tan(v * math.pi / 180), 0));
+        case ActKind.opacity:
+          opacity *= v;
+      }
+    }
+    canvas.translate(layer.offset.dx, layer.offset.dy);
+    final loop = layer.loop;
+    if (loop != null && !still) opacity *= _loop(canvas, loop);
+    final move = layer.move;
+    if (move != null) {
+      final t = still ? 1.0 : move.progress(seconds.value);
+      if (t == 0 && (move.wipeX != null || move.wipeUp != null)) return 0;
+      opacity *= move.fromOpacity + (move.toOpacity - move.fromOpacity) * t;
+      canvas.translate(move.from.dx * (1 - t), move.from.dy * (1 - t));
+      final scale = move.fromScale + (1 - move.fromScale) * t;
+      if (scale != 1 || move.turns != 0) {
+        _around(canvas, move.pivot, () {
+          canvas
+            ..rotate(move.turns * 2 * math.pi * t)
+            ..scale(scale);
+        });
+      }
+      if (move.wipeX case (final a, final b)?) canvas.clipRect(Rect.fromLTRB(-360, -260, a + (b - a) * t, 520));
+      if (move.wipeUp case (final a, final b)?) canvas.clipRect(Rect.fromLTRB(-360, a + (b - a) * t, 720, 520));
+    }
+    return opacity;
+  }
+
+  double _loop(Canvas canvas, Loop loop) {
+    final phase = (seconds.value % loop.seconds) / loop.seconds;
     final wave = math.sin(phase * 2 * math.pi);
     switch (loop.kind) {
       case LoopKind.spin:
-        return Transform.rotate(angle: phase * 2 * math.pi, origin: _centreOffset(loop.pivot, k), child: child);
+        _around(canvas, loop.pivot, () => canvas.rotate(phase * 2 * math.pi));
       case LoopKind.pulse:
-        return Opacity(
-          opacity: 1 - phase,
-          child: Transform.scale(scale: 0.7 + 1.3 * phase, origin: _centreOffset(loop.pivot, k), child: child),
-        );
-      case LoopKind.burst:
-        return Opacity(
-          opacity: math.sin(phase * math.pi),
-          child: Transform.translate(offset: Offset((phase * 14 - 6) * k, 0), child: child),
-        );
+        _around(canvas, loop.pivot, () => canvas.scale(0.7 + 1.3 * phase));
+        return 1 - phase;
       case LoopKind.wobble:
-        return Transform.rotate(angle: wave * loop.amount * math.pi / 180, origin: _centreOffset(loop.pivot, k), child: child);
+        _around(canvas, loop.pivot, () => canvas.rotate(wave * loop.amount * math.pi / 180));
       case LoopKind.nudge:
-        return Transform.translate(offset: Offset((wave + 1) / 2 * loop.amount * k, 0), child: child);
+        canvas.translate((wave + 1) / 2 * loop.amount, 0);
       case LoopKind.press:
         final press = phase < 0.2 ? math.sin(phase / 0.2 * math.pi) : 0.0;
-        return Transform.scale(scale: 1 - 0.06 * press, origin: _centreOffset(loop.pivot, k), child: child);
+        _around(canvas, loop.pivot, () => canvas.scale(1 - 0.06 * press));
     }
+    return 1;
   }
 
-  /// Transform.rotate/scale take their origin relative to the child's centre.
-  Offset _centreOffset(Offset pivot, double k) =>
-      Offset(pivot.dx * k - illustrationCanvas.width * k / 2, pivot.dy * k - illustrationCanvas.height * k / 2);
-}
-
-class _Wipe extends CustomClipper<Rect> {
-  _Wipe(this.move, this.t, this.k);
-
-  final Move move;
-  final double t;
-  final double k;
-
-  @override
-  Rect getClip(Size size) {
-    final x = move.wipeX;
-    if (x != null) return Rect.fromLTRB(-size.width, -size.height, (x.$1 + (x.$2 - x.$1) * t) * k, size.height * 2);
-    final y = move.wipeUp!;
-    return Rect.fromLTRB(-size.width, (y.$1 + (y.$2 - y.$1) * t) * k, size.width * 2, size.height * 2);
+  static void _around(Canvas canvas, Offset pivot, VoidCallback turn) {
+    canvas.translate(pivot.dx, pivot.dy);
+    turn();
+    canvas.translate(-pivot.dx, -pivot.dy);
   }
 
   @override
-  bool shouldReclip(_Wipe old) => old.t != t || old.k != k;
+  bool shouldRepaint(IllustrationPainter oldDelegate) =>
+      oldDelegate.illustration.id != illustration.id || !identical(oldDelegate.images, images) || oldDelegate.still != still;
+
+  @override
+  bool shouldRebuildSemantics(IllustrationPainter oldDelegate) => false;
 }
 
 /// A rounded card holding an illustration on the light blue wash used across the app.

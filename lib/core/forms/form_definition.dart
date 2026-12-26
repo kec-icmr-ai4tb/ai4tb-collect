@@ -321,7 +321,7 @@ abstract final class QuestionRoles {
   /// X-ray step: "yes" means a file must be attached.
   static const xrayAvailable = 'xray_available';
 
-  /// X-ray step: where the file comes from (`digital_file`, `film_photo`, `screen_photo`).
+  /// X-ray step: names the source codes of the stored files. No longer asked: every new file is a `digital_file`.
   static const xraySource = 'xray_source';
 
   /// Registration: the hospital's own patient ID (an identifier; unique per site).

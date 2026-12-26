@@ -3,11 +3,34 @@ import 'dart:convert';
 import 'package:ai4tb_collect/core/auth/pin_hasher.dart';
 import 'package:ai4tb_collect/core/auth/recovery_code.dart';
 import 'package:ai4tb_collect/core/db/worker_repository.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 String _hex(List<int> bytes) => bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
+/// The plain, slow way, straight from RFC 8018.
+List<int> _reference(List<int> password, List<int> salt, int iterations) {
+  final hmac = Hmac(sha256, password);
+  var u = hmac.convert([...salt, 0, 0, 0, 1]).bytes;
+  final result = [...u];
+  for (var i = 1; i < iterations; i++) {
+    u = hmac.convert(u).bytes;
+    for (var j = 0; j < 32; j++) {
+      result[j] ^= u[j];
+    }
+  }
+  return result;
+}
+
 void main() {
+  test('the fast hash gives the same result as the plain one, so stored PINs keep working', () {
+    for (var n = 0; n < 60; n++) {
+      final password = [for (var i = 0; i < n * 2; i++) (i * 73 + n * 151) & 255];
+      final salt = [for (var i = 0; i < 16; i++) (i * 199 + n * 37) & 255];
+      expect(pbkdf2Sha256(password, salt, 1 + n * 3), _reference(password, salt, 1 + n * 3), reason: 'case $n');
+    }
+  });
+
   test('PBKDF2-HMAC-SHA256 matches the published test vectors (RFC 7914 §11)', () {
     expect(
       _hex(pbkdf2Sha256(utf8.encode('password'), utf8.encode('salt'), 1)),

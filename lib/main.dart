@@ -45,7 +45,9 @@ Future<AppDatabase> _openDatabase() async {
   sqlite3.tempDirectory = (await getTemporaryDirectory()).path;
   final encryptedExists = File(p.join(dir, '$encryptedDatabaseName.sqlite')).existsSync();
   final key = await databaseKey(const SecureKeyStore(), encryptedDatabaseExists: encryptedExists);
-  await Isolate.run(() => encryptExistingDatabase(directory: dir, key: key));
+  if (File(p.join(dir, '$plainDatabaseName.sqlite')).existsSync()) {
+    await Isolate.run(() => encryptExistingDatabase(directory: dir, key: key));
+  }
   return AppDatabase(openEncryptedDatabase(key));
 }
 

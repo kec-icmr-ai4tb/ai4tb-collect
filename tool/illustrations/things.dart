@@ -1,48 +1,5 @@
 part of 'parts.dart';
 
-// ---------------------------------------------------------------- more people
-
-enum StandingArm { down, wave, phone }
-
-/// A health worker standing, facing right, in a white coat. Origin = base of
-/// the neck; floor at y = 250.
-String standingWorker({
-  required Skin skin,
-  required String headSvg,
-  required Outfit outfit,
-  String? backHair,
-  StandingArm arm = StandingArm.down,
-  bool stethoscope = false,
-}) {
-  final legs = _bottom(outfit);
-  final inner = outfit == Outfit.coatSalwar ? salwarLavender : shirtBlue;
-  final b = StringBuffer();
-  if (backHair != null) b.write(backHair);
-  b
-    ..write(path('M-16 100 L4 100 L1 236 L-13 236 Z', legs.shade))
-    ..write(g(_shoe(), x: -14))
-    ..write(path('M-6 100 L14 100 C14 150 12 200 10 236 L-4 236 C-6 200 -7 150 -6 100 Z', legs.base))
-    ..write(_shoe())
-    ..write(path('M-14 2 C-25 6 -29.4 28 -28.4 56 C-28 90 -26 140 -24 172 L-10 172 L-6 4 Z', coatWhite.shade))
-    ..write(path('M-6 1 L9 1 C15 8 19 18 20 30 L21 96 L8 96 L4 10 Z', inner.base))
-    ..write(path('M-12 1 C-22.6 4.6 -26.6 26 -25.8 54 C-25.4 90 -23.6 140 -22 172 L22 172 C22 140 22.4 100 22.6 80 '
-        'C22.6 60 21.6 40 19.6 26 L12 40 L6 6 Z', coatWhite.base))
-    ..write(path('M-12 1 C-22.6 4.6 -26.6 26 -25.8 54 C-25.4 90 -23.6 140 -22 172 L-14 172 C-16 130 -18.4 90 -18.6 50 '
-        'C-18.4 26 -14 8 -6 2.6 Z', coatWhite.shade))
-    ..write(path('M6 6 L12 40 L19.6 26 C19 20 17 12 13 6 L9 2 Z', coatWhite.shade))
-    ..write(rect(6, 112, 14, 3, coatWhite.shade, r: 1.5))
-    ..write(g(headSvg, x: 2, y: seatedHeadY))
-    ..write(path('M-12 1 C-8 -1.6 -2 -2 2 -1.4 L8 14 L4 16 Z', coatWhite.shade, opacity: 0.8))
-    ..write(idBadge());
-  if (stethoscope) b.write(_stethoscope());
-  b.write(switch (arm) {
-    StandingArm.down => _armDown(skin),
-    StandingArm.wave => _armWave(skin),
-    StandingArm.phone => _armPhone(skin),
-  });
-  return b.toString();
-}
-
 /// ID card on a lanyard, for a worker drawn with the neck base at (0, 0).
 String idBadge() =>
     line('M0 2 L10 50 M9 2 L13 50', '#0B4F8A', 1.6) +
@@ -61,26 +18,6 @@ String _shoe() =>
     path('M-4 230 L10 230 L11 237 C18 238 26 240.6 29 244.6 C30 246.6 29 249.6 26 249.6 L-5 249.6 C-6 244 -6 237 -4 230 Z', shoeDark) +
     rect(-6, 248, 36, 3.4, '#14171C', r: 1.6);
 
-String _armDown(Skin skin) {
-  const shape = 'M-13 12 C-14 0 6 -2 8.6 12 L10 92 C10 98 -2 99 -3 92 L-12 50 Z';
-  return g(path(shape, coatWhite.shade), x: -2.4, y: 1.6) +
-      path(shape, coatWhite.base) +
-      path('M-3 89 L10 89 L10 94 L-2.6 94 Z', coatWhite.shade) +
-      path('M-2.4 93 C-4 100 -3 110 2 114 C6 116 10 112 10.6 106 L10.4 93 Z', skin.base) +
-      line('M3 104 L4 111 M6.6 103 L7.4 110', skin.shade, 1);
-}
-
-String _armWave(Skin skin) {
-  const upper = 'M-13 12 C-14 0 6 -2 8.6 12 L40 26 C40 34 32 38 28 34 Z';
-  const fore = 'M28 34 C26 26 36 22 40 28 L62 -6 C58 -12 50 -12 48 -6 Z';
-  return g(path(upper, coatWhite.shade), x: -2.4, y: 1.6) +
-      path(upper, coatWhite.base) +
-      path(fore, coatWhite.base) +
-      line('M30 30 C33 28 36 28 38 30', coatWhite.shade, 1.6) +
-      path('M48 -6 C51 -10 59 -10 62 -6 L60.6 -2 C57 -5 52 -5 47.4 -2 Z', '#8FB8E0') +
-      g(_openPalm(skin), x: 55, y: -7, rotate: 22);
-}
-
 /// An open palm facing the viewer, fingers up, wrist at (0, 0).
 String _openPalm(Skin skin) =>
     path('M-8 0 C-9 -8 -9 -16 -7.4 -22 L7.6 -22 C9 -16 9 -8 8 0 Z', skin.base) +
@@ -91,19 +28,6 @@ String _openPalm(Skin skin) =>
     path('M-7.6 -10 C-11 -12 -14.6 -16 -15.6 -20 C-16.2 -22.4 -13.8 -24 -12 -22.4 C-10 -20.4 -8 -18 -6.4 -16.6 Z', skin.base) +
     line('M-3.4 -21 L-3.4 -30 M1.4 -21 L1.4 -32 M6 -20 L6.4 -28', skin.shade, 0.9) +
     path('M-6 -6 C-2 -4 3 -4 6 -6 C4 -2 -2 -1.6 -6 -6 Z', skin.shade, opacity: 0.6);
-
-String _armPhone(Skin skin) {
-  const upper = 'M-13 12 C-14 0 6 -2 8.6 12 L8 58 C4 64 -6 64 -8 58 Z';
-  const fore = 'M-8 58 C-8 50 4 48 8 54 L34 46 L36 60 Z';
-  return g(path(upper, coatWhite.shade), x: -2.4, y: 1.6) +
-      path(upper, coatWhite.base) +
-      path(fore, coatWhite.base) +
-      path('M31 45.4 L37 44 L38.4 59 L33.4 60 Z', '#8FB8E0') +
-      g(rect(-6, -32, 18, 34, phoneBody, r: 4) + rect(-4, -29, 14, 28, '#3A4757', r: 2), x: 44, y: 50, rotate: 18) +
-      path('M34 46 C38 42 46 42 48 48 C49 54 46 60 40 61 L36 60 Z', skin.base) +
-      path('M40 47 C42 43 47 42 49 44 L48 50 Z', skin.base) +
-      line('M42 52 L47 51 M42 56 L46.6 55', skin.shade, 1);
-}
 
 /// Seated arms holding a phone at the lap, screen toward the face. Use as
 /// `hands` with `armOnKnee: false`.
@@ -168,27 +92,23 @@ String speechBubble(String fill, {bool tailRight = false}) =>
     circle(7, 0, 2.2, '#FFFFFF');
 
 /// A chest X-ray film (front view); top-left at (0, 0), [w] x [h].
-String xrayFilm({double w = 80, double h = 96}) => rect(0, 0, w, h, '#1C2430', r: 3) +
+String xrayFilm({double w = 80, double h = 96}) =>
+    rect(0, 0, w, h, '#1C2430', r: 3) +
     g(
       path('M38 14 C30 14 22 22 16 36 C10 52 10 72 14 84 C22 88 32 86 36 80 C38 60 38 32 38 14 Z', '#6D7F93') +
           path('M42 14 C50 14 58 22 64 36 C70 52 70 72 66 84 C58 88 48 86 44 80 C42 60 42 32 42 14 Z', '#6D7F93') +
           rect(37.6, 8, 4.8, 80, '#C9D3DE', r: 2.4) +
-          line('M37 26 C28 26 20 30 15 38 M37 36 C28 36 19 41 13.6 50 M37 46 C28 46 19 52 13 61 M37 56 C29 56 20 62 14 71 '
-              'M43 26 C52 26 60 30 65 38 M43 36 C52 36 61 41 66.4 50 M43 46 C52 46 61 52 67 61 M43 56 C51 56 60 62 66 71',
-              '#D7E0EA', 2.2, opacity: 0.85) +
+          line(
+            'M37 26 C28 26 20 30 15 38 M37 36 C28 36 19 41 13.6 50 M37 46 C28 46 19 52 13 61 M37 56 C29 56 20 62 14 71 '
+                'M43 26 C52 26 60 30 65 38 M43 36 C52 36 61 41 66.4 50 M43 46 C52 46 61 52 67 61 M43 56 C51 56 60 62 66 71',
+            '#D7E0EA',
+            2.2,
+            opacity: 0.85,
+          ) +
           path('M30 68 C34 62 44 60 50 66 C52 74 46 80 38 80 C32 80 28 76 30 68 Z', '#A9B7C6', opacity: 0.8) +
           line('M14 10 C22 6 30 8 36 12 M66 10 C58 6 50 8 44 12', '#D7E0EA', 2.4),
       s: w / 80,
     );
-
-/// A wall light box (X-ray viewer) with a film on it; top-left at (0, 0), 150 x 126.
-String lightBox() =>
-    rect(0, 0, 150, 126, '#B8C6D4', r: 8) +
-    rect(7, 7, 136, 104, '#F7FBFF', r: 4) +
-    g(xrayFilm(w: 76, h: 92), x: 37, y: 13) +
-    rect(64, 4, 22, 9, steelDark, r: 2) +
-    rect(10, 114, 130, 6, steel, r: 3) +
-    circle(130, 117, 2.4, '#7FD39A');
 
 /// A clipboard with a paper form; top-left at (0, 0), 128 x 168. The study-ID box
 /// is at (22, 40)–(106, 66).
@@ -210,22 +130,41 @@ String clipboard() {
 }
 
 /// Handwriting in the study-ID box of [clipboard]: a scribble, not real letters.
-String handwriting() =>
-    line('M30 54 c3 -9 7 -9 8 0 s5 8 8 0 s5 -9 8 0 s5 8 8 0 s5 -9 8 0 s5 8 8 0 s5 -8 8 0', '#0B4F8A', 2.4);
+String handwriting() => line('M30 54 c3 -9 7 -9 8 0 s5 8 8 0 s5 -9 8 0 s5 8 8 0 s5 -9 8 0 s5 8 8 0 s5 -8 8 0', '#0B4F8A', 2.4);
 
-/// A right hand writing with a pen, nib at (0, 0); the arm comes from the bottom right in a white coat.
-String penHand(Skin skin) =>
-    path('M58 -16 L160 24 L160 100 L64 24 Z', coatWhite.base) +
-    path('M64 24 L160 100 L160 112 L62 30 Z', coatWhite.shade) +
-    path('M47 -12 L60 -17 L68 20 L54 24 Z', '#8FB8E0') +
-    path('M1 -16 C-1 -23 5 -27 10 -23 L15 -18 C11 -14 6 -12 1 -16 Z', skin.shade) +
-    g(rect(-3.5, -50, 7, 50, '#0B4F8A', r: 3.5) + rect(-3.5, -50, 7, 10, '#083B68', r: 3) + path('M-3.5 -1 L3.5 -1 L0 7 Z', '#E8D7B8') +
-        path('M-0.9 4.4 L0.9 4.4 L0 7 Z', eyeDark), y: -7, rotate: 28) +
-    path('M5 -5 C9 -13 15 -21 24 -25 C35 -30 47 -22 51 -8 L57 14 L31 23 C22 21 12 16 8 9 C4 5 2 -1 5 -5 Z', skin.base) +
-    ellipse(7.4, -6.6, 2.2, 3, '#E5BC9F', rotate: 30) +
-    line('M8 -2.6 C14 -11 21 -17 29 -19.6', skin.shade, 1.2) +
-    line('M12 8 C18 6 22 8 24 12 M17 14.6 C23 12.6 27 14.6 29 18.6', skin.shade, 1.2) +
-    path('M40 -10 C46 -4 50 6 52 16 L57 14 L51 -8 C49 -14 45 -18 40 -20 Z', skin.shade, opacity: 0.55);
+/// A right hand writing with a pen, nib at (0, 0); the arm comes from the right in a white coat.
+/// The index finger lies along the pen, the thumb across it, the other fingers are curled under.
+String penHand(Skin skin) {
+  String curled(String d, double width) => line(d, skin.shade, width + 2) + line(d, skin.base, width);
+  final pen = g(
+    path('M-1 -3 L1 -3 L0.4 0 L-0.4 0 Z', eyeDark) +
+        path('M-3.6 -11 L3.6 -11 L1 -2.6 L-1 -2.6 Z', '#E8D7B8') +
+        rect(-3.8, -92, 7.6, 82, '#0B4F8A', r: 2) +
+        rect(-3.8, -92, 2.4, 82, '#2F76B5', r: 1.2) +
+        rect(-4.4, -94, 8.8, 26, '#083B68', r: 3) +
+        rect(2.6, -90, 2.6, 19, '#9DB8D3', r: 1.3),
+    rotate: 45,
+  );
+  return path('M94 -34 L240 -6 L240 88 L88 18 Z', coatWhite.base) +
+      path('M89 8 L240 66 L240 88 L88 18 Z', coatWhite.shade) +
+      curled('M58 13 L40.6 12.6', 8.6) +
+      curled('M56 5 L33.6 4', 9.6) +
+      curled('M52 -4 L27.4 -5.4', 10.2) +
+      path('M36 -47 C46 -56 60 -55 72 -47 C81 -41 89 -36 98 -33 L92 16 C84 20 75 21.4 66 20.4 C56 19.4 49 14 46 6 C42 -2 38 -8 34 -12 L24 -20 Z', skin.base) +
+      path('M92 16 C84 20 75 21.4 66 20.4 C58 19.6 52 16 48.4 10.4 C58 14 78 12 93.4 4 Z', skin.shade, opacity: 0.6) +
+      line('M15.4 -28.6 L33.4 -46.2 C38.6 -51 45 -51.6 52 -49.4', skin.base, 11) +
+      path('M11.4 -28.8 C11.2 -32 14.4 -35.4 17.6 -35 C19 -33 17.6 -30 15.4 -28 C13.8 -26.8 11.8 -27 11.4 -28.8 Z', _nail) +
+      line('M27.6 -47.2 C28.8 -46.4 29.8 -45.4 30.6 -44.2', skin.shade, 1.2) +
+      pen +
+      path('M70 -37 C58 -34 46 -29.4 36 -27.4 C31 -26.6 25 -27 20.6 -25.8 C15.4 -24.2 13.4 -20 14.8 -16.6 C16.4 -13 21 -12.2 26 -12.4 '
+          'C36 -12.6 44 -10 52 -4 L72 -4 Z', skin.base) +
+      line('M66 -35.8 C56 -33.4 46 -29.4 36 -27.4 C31 -26.6 25 -27 20.6 -25.8', skin.shade, 1.4) +
+      path('M20 -12.6 C36 -13.6 45 -10.6 52 -4 C45 -8.4 37 -9.8 26 -10.2 Z', skin.shade) +
+      line('M34 -0.4 L45 0.2 M42 8.7 L51 9.4', skin.shade, 1.2) +
+      path('M15.4 -19.8 C15.8 -23 19 -24.6 23.6 -24.4 C25.4 -22.6 25 -19.6 23 -18.4 C20 -17.4 16.4 -17.4 15.4 -19.8 Z', _nail) +
+      line('M34.6 -24 C35.6 -22.6 36 -21 35.8 -19.4', skin.shade, 1.1) +
+      path('M92 -37 L102.4 -35 L97 24 L86 19 Z', '#8FB8E0');
+}
 
 /// A phone seen from the front, upright; top-left at (0, 0), 70 x 130.
 String phoneUpright({String screen = phoneScreen}) =>
@@ -259,35 +198,23 @@ String phoneFileList() {
   return b.toString();
 }
 
-/// A pointing hand (index finger up, tip at (0, 0)) with a white-coat sleeve below.
+/// The back of a right hand pointing up, fingertip at (0, 0), with a white-coat sleeve below:
+/// the thumb is tucked in on the left, the other fingers are folded away behind their knuckles.
 String pointingHand(Skin skin) =>
-    path('M-16 44 L16 44 L26 130 L-26 130 Z', coatWhite.base) +
-    path('M-16 44 L-6 44 L-12 130 L-26 130 Z', coatWhite.shade) +
-    path('M-17 36 L17 36 L17 46 L-17 46 Z', '#8FB8E0') +
-    path('M-4.4 2 C-4.4 -2.4 4.4 -2.4 4.4 2 L5 20 C10 17 17 19 18 25 C19.6 23 24 24 24 29 L22 38 L-16 38 '
-        'C-19 32 -19 24 -13 20 C-11 18.6 -7.6 18.6 -5 20.4 Z', skin.base) +
-    ellipse(0, 3, 2.4, 3, '#E5BC9F') +
-    line('M5 21 L5.4 32 M11.6 21 L12 32 M18 26 L18 33 M-5 21 C-9 21 -12 23 -12 27', skin.shade, 1.1);
-
-/// Two hands holding a phone sideways, screen toward the viewer; the screen
-/// shows [screenContent] in a 120 x 76 box. Phone top-left at (0, 0), 148 x 96.
-String phoneInTwoHands(Skin skin, String screenContent) =>
-    path('M-34 66 L-6 54 L6 130 L-44 140 Z', coatWhite.base) +
-    path('M182 66 L154 54 L142 130 L192 140 Z', coatWhite.base) +
-    path('M-36 66 L-6 54 L-3 63 L-33 75 Z', '#8FB8E0') +
-    path('M184 66 L154 54 L151 63 L181 75 Z', '#8FB8E0') +
-    path('M-16 22 C-10 14 4 14 10 22 L12 64 C4 70 -10 70 -16 62 Z', skin.base) +
-    path('M164 22 C158 14 144 14 138 22 L136 64 C144 70 158 70 164 62 Z', skin.base) +
-    rect(0, 0, 148, 96, phoneBody, r: 12) +
-    rect(14, 10, 120, 76, '#0E1520', r: 4) +
-    g(screenContent, x: 14, y: 10) +
-    path('M2 54 C0 48 4 42 10 44 L22 52 C24 58 20 62 14 60 Z', skin.base) +
-    path('M146 54 C148 48 144 42 138 44 L126 52 C124 58 128 62 134 60 Z', skin.base) +
-    ellipse(19.4, 54.4, 2.4, 2.8, '#E5BC9F') +
-    ellipse(128.6, 54.4, 2.4, 2.8, '#E5BC9F');
-
-/// Camera frame corners inside a 120 x 76 screen.
-String frameCorners() => line('M30 6 H20 V16 M90 6 H100 V16 M30 70 H20 V60 M90 70 H100 V60', '#F4B740', 3);
+    path('M-8 88 L29 88 L40 140 L-20 140 Z', coatWhite.base) +
+    path('M20 88 L29 88 L40 140 L27 140 Z', coatWhite.shade) +
+    path('M-1 74 C-10 69 -16.6 60 -17.2 50 C-17.6 44 -16.4 37.4 -12.8 36 C-9 34.8 -6.8 38 -6.8 42 C-6.8 47 -4 50 0 53 Z', skin.shade) +
+    path('M-1 74 C-10 69 -16 60 -16.6 50 C-17 44.4 -15.8 38.6 -12.8 37.4 C-9.8 36.4 -8.2 39 -8.2 42.6 C-8.2 48 -6 52 -2 55 Z', skin.base) +
+    path('M-14.6 41.4 C-13.8 38.6 -10.8 38.4 -10.4 41 C-10.2 43.4 -10.8 45.6 -12 46.4 C-13.8 46.6 -15 44 -14.6 41.4 Z', _nail) +
+    path('M-5 5.4 C-5 -1.8 5 -1.8 5 5.4 C5 10 5.6 14 5.8 18 C6 23 6.2 28 6.6 33.6 C8 28.8 16.4 28.6 18 35 '
+        'C20 31.6 26.6 32.8 27.6 39 C30 36.6 35.4 39 35.6 45 C36.4 55 33 64 28 71 C25.4 75.4 25 82 25.4 92 L-4.4 92 '
+        'C-4 82 -5 76 -7 69 C-9.4 60 -8.2 50 -7 42 C-6.2 35 -6 28 -5.8 20 C-5.6 14 -5 10 -5 5.4 Z', skin.base) +
+    path('M35.6 47 C36 56 33 64 28 71 C25.4 75.4 25 82 25.4 92 L17 92 C17 81 19 74 23.6 67.6 C29 60.6 33.4 55 35.6 47 Z', skin.shade, opacity: 0.5) +
+    line('M6.6 33.6 C7 38 7 41 6.6 44 M18 35 C18.6 39 18.4 42 17.8 45 M27.6 39 C28.2 42.4 28 45 27.4 47.6', skin.shade, 1.4) +
+    line('M9.6 37.4 Q12.4 35.6 15 37.6 M20.6 40.4 Q23 39 25.2 41 M29.8 45 Q31.8 44 33.4 45.8', skin.shade, 1.1) +
+    path('M-3.2 4.6 C-3.2 0.8 3.2 0.8 3.2 4.6 L3 8.4 C2 10.2 -2 10.2 -3 8.4 Z', _nail) +
+    line('M-2.6 15.4 Q0 14.2 2.6 15.4 M-3 26 Q0 24.4 3 26 M-2.6 28 Q0 26.8 2.6 28', skin.shade, 1.1) +
+    rect(-10, 84, 41, 9.4, '#8FB8E0', r: 2);
 
 // ---------------------------------------------------------------- small layers
 
@@ -298,9 +225,7 @@ String tickBadge({double r = 18}) =>
 String slash(double r) => line('M${_n(-r * 0.7)} ${_n(-r * 0.7)} L${_n(r * 0.7)} ${_n(r * 0.7)}', '#B3261E', 6);
 
 String coughArcs() =>
-    line('M0 -8 Q6 0 0 8', '#0B4F8A', 3.4) +
-    line('M10 -16 Q20 0 10 16', '#0B4F8A', 3.4) +
-    line('M20 -24 Q34 0 20 24', '#0B4F8A', 3.4);
+    line('M0 -8 Q6 0 0 8', '#0B4F8A', 3.4) + line('M10 -16 Q20 0 10 16', '#0B4F8A', 3.4) + line('M20 -24 Q34 0 20 24', '#0B4F8A', 3.4);
 
 String ring(double r) => '<circle cx="0" cy="0" r="${_n(r)}" fill="none" stroke="#F4B740" stroke-width="2.6"/>';
 
@@ -316,6 +241,56 @@ String arrow(double length, {bool left = false}) => left
 String dot(String fill) => circle(0, 0, 8, fill);
 
 String disc(double r) => '<circle cx="0" cy="0" r="${_n(r)}" fill="#FFFFFF" stroke="#C9D6E3" stroke-width="2"/>';
+
+// ---------------------------------------------------------------- the PIN screen
+
+/// A pair of lungs, about 60 x 56, centred on (0, 0).
+String lungs(String fill, String airway) {
+  const lobe = 'M-5 -8 C-9 -19 -17 -17 -21 -7 C-27 6 -29 18 -26 25 C-24 29 -17 27 -11 23 C-6 20 -5 17 -5 11 Z';
+  return path(lobe, fill) +
+      g(path(lobe, fill), flip: true) +
+      line('M0 -28 V-12 L-12 0 M0 -12 L12 0', airway, 3.6) +
+      line('M-12 0 L-18 6 M-12 0 L-12 10 M12 0 L18 6 M12 0 L12 10', '#FFFFFF', 1.8, opacity: 0.75);
+}
+
+/// A form on a blue board with lungs at the top and three empty boxes;
+/// top-left at (0, 0), 128 x 168. The boxes are at x = 22, y = 92, 114 and 136.
+String collectClipboard() {
+  final b = StringBuffer()
+    ..write(rect(0, 0, 128, 168, '#0B4F8A', r: 12))
+    ..write(rect(9, 14, 110, 145, '#FFFFFF', r: 6))
+    ..write(rect(38, -6, 52, 18, '#AEBCCB', r: 6))
+    ..write(rect(52, -11, 24, 10, steel, r: 5))
+    ..write(g(lungs('#E58A94', '#0B4F8A'), x: 64, y: 52));
+  for (var i = 0; i < 3; i++) {
+    final y = 92.0 + i * 22;
+    b
+      ..write('<rect x="22" y="${_n(y)}" width="14" height="14" rx="4" fill="#FFFFFF" stroke="#B4C5D6" stroke-width="1.8"/>')
+      ..write(rect(45, y + 4, 58 - i * 9.0, 6, '#DCE5EE', r: 3));
+  }
+  return b.toString();
+}
+
+/// A ticked box that covers one box of [collectClipboard]; centre at (0, 0).
+String tickedBox() => rect(-8, -8, 16, 16, '#1B6E34', r: 4.6) + line('M-4 0.4 L-1.2 3.2 L4.2 -3', '#FFFFFF', 2.4);
+
+/// A phone recording a cough: a sound wave above a round microphone button
+/// (button centre at (35, 94)); top-left at (0, 0), 70 x 130.
+String phoneRecording() {
+  const heights = [6.0, 12.0, 30.0, 20.0, 9.0, 26.0, 36.0, 16.0, 7.0];
+  final b = StringBuffer(phoneUpright(screen: '#FFFFFF'))..write(rect(20, 20, 30, 4.6, '#C9D6E3', r: 2.3));
+  for (final (i, h) in heights.indexed) {
+    b.write(rect(11.6 + i * 5.4, 52 - h / 2, 3.4, h, i == 2 || i == 3 || i == 5 || i == 6 ? '#0B4F8A' : '#8FB8E0', r: 1.7));
+  }
+  b
+    ..write(circle(35, 94, 14, '#0B4F8A'))
+    ..write(rect(32, 85.6, 6, 10.4, '#FFFFFF', r: 3))
+    ..write(line('M29.4 93 C29.4 100.6 40.6 100.6 40.6 93 M35 99 V102', '#FFFFFF', 1.8));
+  return b.toString();
+}
+
+/// An X-ray film with a pale edge; top-left at (0, 0), 92 x 110.
+String framedFilm() => rect(0, 0, 92, 110, '#FFFFFF', r: 8) + g(xrayFilm(w: 80, h: 98), x: 6, y: 6);
 
 // ---------------------------------------------------------------- empty states and permissions
 
@@ -334,7 +309,10 @@ String emptyFolder() =>
     path('M10 30 C10 24 14 20 20 20 L62 20 L74 32 L150 32 C156 32 160 36 160 42 L160 120 L10 120 Z', '#D9A441') +
     rect(18, 38, 134, 70, '#FFFFFF', r: 4) +
     rect(26, 48, 70, 5, '#DCE5EE', r: 2.5) +
-    path('M4 56 C4 50 8 46 14 46 L168 46 C174 46 176 50 175 56 L166 124 C165 128 162 130 158 130 L14 130 C10 130 7 128 7 124 Z', '#F0C05A') +
+    path(
+      'M4 56 C4 50 8 46 14 46 L168 46 C174 46 176 50 175 56 L166 124 C165 128 162 130 158 130 L14 130 C10 130 7 128 7 124 Z',
+      '#F0C05A',
+    ) +
     path('M7 110 L175 110 L172 124 C171 128 168 130 164 130 L14 130 C10 130 7 128 7 124 Z', '#D9A441') +
     g(
       '<circle cx="0" cy="0" r="24" fill="#EAF2FA" fill-opacity="0.7" stroke="#4A5868" stroke-width="7"/>'
@@ -380,12 +358,9 @@ String micOff() =>
     line('M-36 0 C-36 30 36 30 36 0 M0 30 V52 M-22 54 H22', '#4A5868', 7) +
     line('M-52 -62 L52 54', '#B3261E', 9);
 
-/// A camera with a red slash: the app may not use the camera.
-String cameraOff() =>
-    rect(-62, -34, 124, 82, '#4A5868', r: 14) +
-    rect(-26, -48, 52, 18, '#4A5868', r: 6) +
-    circle(0, 8, 28, '#2B3442') +
-    circle(0, 8, 19, '#6E9FD0') +
-    circle(-6, 2, 6, '#D6E8F8') +
-    circle(42, -20, 5, '#F4D27A') +
-    line('M-70 -54 L70 66', '#B3261E', 9);
+/// A loudspeaker, centred on (0, 0). Its sound is drawn with [speakerWaves].
+String speaker() =>
+    rect(-19, -8, 12, 16, '#5B7086', r: 3) +
+    path('M-10 -7 L3 -17 C4.6 -18 6 -17.2 6 -15.4 L6 15.4 C6 17.2 4.6 18 3 17 L-10 7 Z', '#40566E');
+
+String speakerWaves() => line('M12 -7 Q17 0 12 7', '#5B9BD5', 3.6) + line('M18.6 -13 Q27.4 0 18.6 13', '#5B9BD5', 3.6);

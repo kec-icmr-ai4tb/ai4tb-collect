@@ -84,7 +84,7 @@ void main() {
       expect(tests.choices.map((c) => c.value), ['cbnaat', 'truenat', 'afb_smear', 'culture', 'chest_xray', 'none']);
       expect(tests.siteDefaults['HUB'], ['cbnaat', 'afb_smear', 'culture', 'chest_xray']);
       expect(tests.siteDefaults['OTY'], ['cbnaat', 'truenat', 'afb_smear', 'culture', 'chest_xray']);
-      expect(tests.addedIn, form.version);
+      expect(tests.addedIn, '1.3.0-draft');
     });
 
     test('ticking tests: stored in form order, "None of these yet" clears the others', () {
@@ -112,7 +112,7 @@ void main() {
     });
 
     test('optional details are folded under "More"; the must-have questions stay required', () {
-      for (final key in ['respiratory_rate', 'spo2', 'occupation', 'residence', 'chest_pain', 'alcohol', 'tb_contact', 'xray_place']) {
+      for (final key in ['respiratory_rate', 'spo2', 'chest_pain', 'alcohol', 'tb_contact', 'xray_place']) {
         expect(q(key).more, isTrue, reason: key);
         expect(q(key).required, isFalse, reason: key);
       }
@@ -120,12 +120,12 @@ void main() {
         'cohort', 'consent_written', 'consent_audio_storage', 'age_years', 'sex', 'height_cm', 'weight_kg',
         'temperature_f', 'heart_rate', 'cough', 'cough_days', 'haemoptysis', 'fever', 'night_sweats', 'weight_loss',
         'prev_tb_treatment', 'on_tb_treatment', 'on_tb_treatment_days', 'diabetes', 'hiv_status', 'xray_available',
-        'xray_source', 'smoked_7d', 'prev_tb_site', 'tests_planned',
+        'smoked_7d', 'prev_tb_site', 'tests_planned',
       ]) {
         expect(q(key).required, isTrue, reason: key);
         expect(q(key).more, isFalse, reason: key);
       }
-      for (final key in ['education', 'ses_category', 'other_symptoms']) {
+      for (final key in ['education', 'ses_category', 'other_symptoms', 'occupation', 'residence', 'xray_source']) {
         expect(q(key).isRetired, isTrue, reason: key);
       }
     });
@@ -135,6 +135,8 @@ void main() {
       expect(q('smoked_7d').notAskedIn('1.3.0-draft'), isFalse);
       expect(q('education').notAskedIn('1.2.0-draft'), isFalse);
       expect(q('education').notAskedIn('1.3.0-draft'), isTrue);
+      expect(q('residence').notAskedIn('1.3.0-draft'), isFalse);
+      expect(q('residence').notAskedIn('1.4.0-draft'), isTrue);
       expect(compareFormVersions('1.10.0-draft', '1.9.0'), 1);
       expect(compareFormVersions('1.2.0-draft', '1.2.0'), 0);
     });
@@ -146,6 +148,9 @@ void main() {
       expect(FormLogic.visitExportValue(q('prev_tb_site'), null, shown: false, savedWith: '1.3.0-draft'), 'not_applicable');
       expect(FormLogic.visitExportValue(q('education'), 'primary', shown: true, savedWith: '1.2.0-draft'), 'primary');
       expect(FormLogic.visitExportValue(q('education'), null, shown: true, savedWith: '1.3.0-draft'), 'not_asked');
+      expect(FormLogic.visitExportValue(q('occupation'), 'office', shown: true, savedWith: '1.3.0-draft'), 'office');
+      expect(FormLogic.visitExportValue(q('occupation'), null, shown: true, savedWith: '1.3.0-draft'), 'not_answered');
+      expect(FormLogic.visitExportValue(q('occupation'), null, shown: true, savedWith: '1.4.0-draft'), 'not_asked');
     });
 
     test('a finished old visit does not count new questions as missing', () {
@@ -278,7 +283,8 @@ void main() {
     test('X-ray details are asked only when it is available', () {
       expect(logic.visibility({'xray_available': 'no'})['xray_date'], isFalse);
       expect(logic.visibility({'xray_available': 'pending'})['xray_date'], isTrue);
-      expect(logic.visibility({'xray_available': 'pending'})['xray_source'], isFalse);
+      expect(logic.visibility({'xray_available': 'yes'})['xray_source'], isFalse);
+      expect(logic.visibility({'xray_available': 'yes'}, historical: true)['xray_source'], isTrue);
       expect(logic.visibility({'xray_available': 'yes'})['xray_view'], isTrue);
     });
 

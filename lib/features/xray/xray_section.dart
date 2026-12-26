@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -16,7 +14,6 @@ import '../../core/db/test_data_cleaner.dart';
 import '../../core/db/xray_repository.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/i18n/app_localizations.dart';
-import '../../core/ui/empty_state.dart';
 import '../../core/ui/illustrations.dart';
 import '../../core/storage/media_dirs.dart';
 import '../../core/theme/app_theme.dart';
@@ -27,35 +24,26 @@ import '../visit/widgets/question_tile.dart';
 import '../visit/widgets/visit_parts.dart';
 import 'xray_import.dart';
 
-abstract final class XraySources {
-  static const digitalFile = 'digital_file';
-  static const filmPhoto = 'film_photo';
-  static const screenPhoto = 'screen_photo';
-}
+/// What new files are stored as. Earlier entries may also hold `film_photo` or `screen_photo`.
+const xrayDigitalFile = 'digital_file';
 
 /// A picked file, before it is copied.
 typedef PickedFile = ({String path, String name});
 
-/// Opens the phone's file and camera pickers. Behind a class so tests can replace it.
+/// Opens the phone's file picker. Behind a class so tests can replace it.
 class XrayPicker {
   const XrayPicker();
 
-  Future<PickedFile?> chooseFile({bool imagesOnly = false}) async {
-    final file = await FilePicker.pickFile(type: imagesOnly ? FileType.image : FileType.any);
+  Future<PickedFile?> chooseFile() async {
+    final file = await FilePicker.pickFile();
     final path = file?.path;
     return file == null || path == null ? null : (path: path, name: file.name);
-  }
-
-  /// The camera app's own full-resolution photo, without resizing or recompression.
-  Future<PickedFile?> takePhoto() async {
-    final photo = await ImagePicker().pickImage(source: ImageSource.camera, requestFullMetadata: true);
-    return photo == null ? null : (path: photo.path, name: photo.name);
   }
 }
 
 final xrayPickerProvider = Provider<XrayPicker>((ref) => const XrayPicker());
 
-/// The X-ray file part of the X-ray step: attach buttons and the files attached so far.
+/// The X-ray file part of the X-ray step: the attach button and the files attached so far.
 class XraySection extends ConsumerStatefulWidget {
   const XraySection({super.key, required this.state});
 
@@ -69,25 +57,12 @@ class _XraySectionState extends ConsumerState<XraySection> {
   bool _copying = false;
   String? _error;
 
-  /// The phone refused the camera to this app; it must be allowed in the phone's settings.
-  bool _cameraBlocked = false;
-
   Question? get _sourceQuestion => widget.state.form.questionWithRole(QuestionRoles.xraySource);
 
-  String? get _source => switch (_sourceQuestion) {
-    final q? => widget.state.values[q.key],
-    null => null,
-  };
-
-  Future<void> _attach(Future<PickedFile?> Function() pick) async {
-    setState(() {
-      _error = null;
-      _cameraBlocked = false;
-    });
-    final source = _source;
-    if (source == null) return;
+  Future<void> _attach() async {
+    setState(() => _error = null);
     try {
-      final picked = await withoutAutoLock(ref, 'xray_picker', pick);
+      final picked = await withoutAutoLock(ref, 'xray_picker', ref.read(xrayPickerProvider).chooseFile);
       if (picked == null || !mounted) return;
       setState(() => _copying = true);
       final importer = XrayImporter(ref.read(xrayRepositoryProvider), await ref.read(mediaDirsProvider.future));
@@ -97,13 +72,13 @@ class _XraySectionState extends ConsumerState<XraySection> {
         source: File(picked.path),
         originalName: picked.name,
         visit: visit,
-        sourceType: source,
+        sourceType: xrayDigitalFile,
         formVersion: widget.state.form.version,
         operatorId: appContext.operatorId,
         audit: auditStampFor(visit, appContext, ref.read(amendReasonProvider(visit.id))),
       );
     } on PlatformException catch (e) {
-      if (mounted) setState(() => e.code == 'camera_access_denied' ? _cameraBlocked = true : _error = e.message ?? e.code);
+      if (mounted) setState(() => _error = e.message ?? e.code);
     } catch (e) {
       if (mounted) setState(() => _error = e is XrayCopyException ? e.message : '$e');
     } finally {
@@ -115,10 +90,7 @@ class _XraySectionState extends ConsumerState<XraySection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final picker = ref.read(xrayPickerProvider);
-    final source = _source;
     final files = widget.state.xrays;
-    final isPhoto = source == XraySources.filmPhoto || source == XraySources.screenPhoto;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,55 +104,20 @@ class _XraySectionState extends ConsumerState<XraySection> {
             actionLabel: l10n.dismiss,
             onTap: () => setState(() => _error = null),
           ),
-        if (_cameraBlocked)
-          EmptyState(
-            picture: Illustrations.cameraOff,
-            message: l10n.cameraBlocked,
-            action: l10n.permissionOpenSettings,
-            actionIcon: Icons.settings_rounded,
-            onAction: () async {
-              setState(() => _cameraBlocked = false);
-              await openAppSettings();
-            },
-          ),
-        if (source == null)
-          InfoBox(children: [Text(l10n.xrayChooseSourceFirst, style: theme.textTheme.bodyMedium)])
-        else if (_copying) ...[
+        if (_copying) ...[
           const Center(child: CircularProgressIndicator()),
           const SizedBox(height: 8),
           Text(l10n.xrayCopying, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
-        ] else if (isPhoto) ...[
-          IllustrationCard(child: IllustrationView(Illustrations.xrayPhoto, semanticLabel: l10n.picXrayPhoto)),
-          const SizedBox(height: 12),
-          InfoBox(
-            children: [
-              Text(l10n.xrayTipsTitle, style: theme.textTheme.titleMedium),
-              TipLine(icon: Icons.crop_free, text: l10n.xrayTipFill),
-              TipLine(icon: Icons.wb_sunny_outlined, text: l10n.xrayTipGlare),
-              TipLine(icon: Icons.pan_tool_outlined, text: l10n.xrayTipSteady),
-              TipLine(icon: Icons.filter_none, text: l10n.xrayTipNoFilter),
-            ],
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () => _attach(picker.takePhoto),
-            icon: const Icon(Icons.photo_camera),
-            label: Text(l10n.xrayTakePhoto),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => _attach(() => picker.chooseFile(imagesOnly: true)),
-            icon: const Icon(Icons.photo_library_outlined),
-            label: Text(l10n.xrayChoosePhoto),
-          ),
         ] else ...[
           IllustrationCard(child: IllustrationView(Illustrations.xrayFile, semanticLabel: l10n.picXrayFile)),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => _attach(picker.chooseFile),
+            onPressed: _attach,
             icon: const Icon(Icons.upload_file_rounded),
             label: Text(l10n.xrayChooseFile),
           ),
+          const SizedBox(height: 8),
+          Text(l10n.xrayFileHint, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
         ],
         const SizedBox(height: 16),
         for (final f in files)

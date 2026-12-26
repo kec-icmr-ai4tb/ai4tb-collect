@@ -7,6 +7,7 @@ import '../../../core/audio/audio_providers.dart';
 import '../../../core/audio/cough_quality.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/db/audio_repository.dart';
+import '../../../core/forms/form_definition.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/storage/media_dirs.dart';
 import '../../../core/theme/app_theme.dart';
@@ -101,6 +102,8 @@ class _CoughStepSectionState extends ConsumerState<CoughStepSection> {
     final solicited = [for (final a in attempts) if (a.type == AttemptType.solicited) a];
     final pending = solicited.where((a) => a.status == AttemptStatus.pending).lastOrNull;
     final used = attemptInUse(attempts, AttemptType.solicited);
+    final sexKey = s.form.questionWithRole(QuestionRoles.sex)?.key;
+    final pictures = Illustrations.forSex(sexKey == null ? null : s.values[sexKey]);
     final guideOpen = _guide ?? solicited.isEmpty;
     String secs(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
@@ -119,11 +122,12 @@ class _CoughStepSectionState extends ConsumerState<CoughStepSection> {
     if (cough.busy) {
       main = LiveRecording(state: cough, onStop: controller.stop);
     } else if (guideOpen) {
-      main = CoughGuide(onDone: () => setState(() => _guide = false));
+      main = CoughGuide(pictures: pictures, onDone: () => setState(() => _guide = false));
     } else if (pending != null) {
       main = _ResultCard(
         visitId: widget.visitId,
         attempt: pending,
+        pictures: pictures,
         solicitedCount: solicited.length,
         maxAttempts: settings.maxAttempts,
       );
@@ -240,12 +244,12 @@ class QualityBadge extends StatelessWidget {
 }
 
 /// What a result means in plain words, and which picture shows the fix.
-({String title, String message, Illustration? picture}) _explain(AppLocalizations l10n, AudioAttemptRow a) {
+({String title, String message, Illustration? picture}) _explain(AppLocalizations l10n, AudioAttemptRow a, CoughPictures pictures) {
   final flags = _flags(a);
   if (flags.contains(QualityFlags.formatInvalid)) return (title: l10n.resFormatTitle, message: l10n.resFormatMsg, picture: null);
-  if (flags.contains(QualityFlags.clipping)) return (title: l10n.resLoudTitle, message: l10n.resLoudMsg, picture: Illustrations.tooLoud);
-  if (flags.contains(QualityFlags.tooQuiet)) return (title: l10n.resQuietTitle, message: l10n.resQuietMsg, picture: Illustrations.tooQuiet);
-  if (flags.contains(QualityFlags.fewCoughs)) return (title: l10n.resFewTitle, message: l10n.resFewMsg, picture: Illustrations.coughStrong);
+  if (flags.contains(QualityFlags.clipping)) return (title: l10n.resLoudTitle, message: l10n.resLoudMsg, picture: pictures.tooLoud);
+  if (flags.contains(QualityFlags.tooQuiet)) return (title: l10n.resQuietTitle, message: l10n.resQuietMsg, picture: pictures.tooQuiet);
+  if (flags.contains(QualityFlags.fewCoughs)) return (title: l10n.resFewTitle, message: l10n.resFewMsg, picture: pictures.strong);
   if (flags.contains(QualityFlags.noisy)) return (title: l10n.resNoisyTitle, message: l10n.resNoisyMsg, picture: Illustrations.noise);
   return (title: l10n.resGoodTitle, message: l10n.resGoodMsg, picture: null);
 }
@@ -256,12 +260,14 @@ class _ResultCard extends ConsumerWidget {
   const _ResultCard({
     required this.visitId,
     required this.attempt,
+    required this.pictures,
     required this.solicitedCount,
     required this.maxAttempts,
   });
 
   final String visitId;
   final AudioAttemptRow attempt;
+  final CoughPictures pictures;
   final int solicitedCount;
   final int maxAttempts;
 
@@ -277,7 +283,7 @@ class _ResultCard extends ConsumerWidget {
       'check' => (l10n.verdictCheck, AppColors.warning, AppColors.warningSoft, Icons.priority_high_rounded),
       _ => (l10n.verdictRetry, AppColors.bad, AppColors.badSoft, Icons.close_rounded),
     };
-    final why = _explain(l10n, attempt);
+    final why = _explain(l10n, attempt, pictures);
     final coughs = attempt.coughCount ?? 0;
 
     Future<void> useFlagged() async {

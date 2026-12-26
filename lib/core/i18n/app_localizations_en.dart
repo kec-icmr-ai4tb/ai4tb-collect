@@ -16,12 +16,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prototypeTitle => 'Cough recorder test';
 
   @override
-  String get languageEnglish => 'EN';
-
-  @override
-  String get languageTamil => 'தமிழ்';
-
-  @override
   String deviceLine(String manufacturer, String model, String version) {
     return 'Phone: $manufacturer $model · Android $version';
   }
@@ -628,32 +622,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xrayFiles => 'X-ray files';
 
   @override
-  String get xrayChooseSourceFirst => 'First choose what you will attach.';
-
-  @override
-  String get xrayTipsTitle => 'For a good photo';
-
-  @override
-  String get xrayTipFill => 'Fill the frame with the X-ray.';
-
-  @override
-  String get xrayTipGlare => 'Avoid glare and reflections.';
-
-  @override
-  String get xrayTipSteady =>
-      'Hold the phone steady and straight in front of it.';
-
-  @override
-  String get xrayTipNoFilter => 'No filters, no zoom, no editing.';
-
-  @override
   String get xrayChooseFile => 'Choose file';
 
   @override
-  String get xrayTakePhoto => 'Take photo';
-
-  @override
-  String get xrayChoosePhoto => 'Choose photo';
+  String get xrayFileHint =>
+      'Best: the original file from the hospital system (DICOM, PNG or JPEG).';
 
   @override
   String get xrayCopying => 'Copying the file…';
@@ -1410,10 +1383,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get picXrayFile => 'X-ray · Pick the file on the phone';
 
   @override
-  String get picXrayPhoto =>
-      'X-ray · Photograph the film flat, with no glare and the whole film in the frame';
-
-  @override
   String get picWriteId => 'Finish · Write the study ID on the paper form';
 
   @override
@@ -1421,6 +1390,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get picWelcome => 'Setup · Welcome';
+
+  @override
+  String get picCollect => 'PIN screen · Form, cough recording and X-ray';
 
   @override
   String get styleColours => 'Colours';
@@ -1571,12 +1543,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginForgot => 'Forgot your PIN?';
-
-  @override
-  String get loginUseRecovery => 'Use recovery code';
-
-  @override
-  String get lockSwitch => 'Lock the app';
 
   @override
   String get recoveryEnter =>
@@ -1889,9 +1855,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app locks itself after 5 minutes without a touch, and when you come back after 1 minute or more in another app. It never locks during a recording.';
 
   @override
-  String get loginAutoLockNote => 'The app locks itself after 5 idle minutes.';
-
-  @override
   String get guideHeading => 'How to record';
 
   @override
@@ -2099,17 +2062,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get picMicOff => 'Permission · Microphone is off';
 
   @override
-  String get picCameraOff => 'Permission · Camera is off';
-
-  @override
   String get permissionTurnOn => 'Turn on';
 
   @override
   String get permissionOpenSettings => 'Open settings';
-
-  @override
-  String get cameraBlocked =>
-      'The camera is off for this app. Open the phone\'s settings and allow the camera, then try again.';
 
   @override
   String get homeDataset => 'Dataset';
@@ -2831,4 +2787,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colDatasetId => 'Dataset ID';
+
+  @override
+  String get howToTitle => 'How to use this app';
+
+  @override
+  String get howToIntro =>
+      'Short moving pictures for each part of the work. You can look at them any time: nothing is recorded or changed here.';
+
+  @override
+  String howToPictures(String count) {
+    return '$count pictures';
+  }
+
+  @override
+  String howToNext(String topic) {
+    return 'Next: $topic';
+  }
+
+  @override
+  String get howToDone => 'Done';
+
+  @override
+  String get howToVisit => 'A visit, from start to finish';
+
+  @override
+  String get howToStartLine =>
+      'On Home, check that \"Working at\" shows the right hospital. Then tap Start new participant.';
+
+  @override
+  String get howToAnswer => 'Answer the questions';
+
+  @override
+  String get howToAnswerLine =>
+      'One short page at a time. Every answer is saved at once. If you must stop, tap Save & exit and carry on later.';
+
+  @override
+  String get howToRecord => 'Record the cough';
+
+  @override
+  String get howToRecordLine =>
+      'First the sound of the quiet room, then 5 strong coughs. The app tells you if the recording is good.';
+
+  @override
+  String get howToXrayAdd => 'Add the chest X-ray';
+
+  @override
+  String get howToXrayAddLine =>
+      'If there is one, choose its file. The app keeps an exact copy.';
+
+  @override
+  String get howToFinish => 'Check, finish, write the ID';
+
+  @override
+  String get howToFinishLine =>
+      'Check the answers and tap Finish visit. Then write the study ID on the paper form.';
+
+  @override
+  String get howToCough => 'Recording the cough';
+
+  @override
+  String get howToSilence => 'Tap to record, then stay silent';
+
+  @override
+  String get howToSilenceLine =>
+      'Nobody speaks at first. The phone records only the sound of the room for a few seconds, before the coughs.';
+
+  @override
+  String get howToAgain => 'When a recording is not good';
+
+  @override
+  String get howToXray => 'The chest X-ray';
+
+  @override
+  String get howToXrayFile => 'Choose the X-ray file';
+
+  @override
+  String get howToXrayFileLine =>
+      'Copy the X-ray file to this phone, then tap Choose file and pick it. The app keeps an exact copy.';
+
+  @override
+  String get howToXrayLater => 'Not received yet?';
+
+  @override
+  String get howToXrayLaterLine =>
+      'Choose \"Taken, but not received yet\". When the file arrives, open the visit in Records, tap Amend and add it.';
+
+  @override
+  String get howToAfter => 'After the visit';
+
+  @override
+  String get howToContinueLine =>
+      'A visit you stopped waits here. Open it to carry on where you left off.';
+
+  @override
+  String get howToLabsLine =>
+      'When a report arrives, open the participant here and enter the result.';
+
+  @override
+  String get howToRecordsLine =>
+      'Find a visit by its study ID. To change a finished visit, tap Amend and give the reason.';
+
+  @override
+  String get howToUploadLine =>
+      'When there is internet, tap Upload now. Finished visits are copied to the project\'s Google Drive, and nothing is deleted from the phone.';
 }

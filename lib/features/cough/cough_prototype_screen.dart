@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/audio_providers.dart';
 import '../../core/i18n/app_localizations.dart';
-import '../../core/i18n/language_switch.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/message_banner.dart';
 import 'cough_prototype_controller.dart';
@@ -22,10 +21,7 @@ class CoughPrototypeScreen extends ConsumerWidget {
     final caps = s.capabilities;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.prototypeTitle),
-        actions: const [LanguageSwitch()],
-      ),
+      appBar: AppBar(title: Text(l10n.prototypeTitle)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSizes.gutter),

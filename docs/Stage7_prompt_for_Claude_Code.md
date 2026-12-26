@@ -11,7 +11,7 @@ We start field testing soon at three hubs: HUB (GEMC Perundurai), OTY (Ooty) and
   - Add a migration from the current schema, with an upgrade test.
   - Visits and lab entries saved under older form versions must still open, display and export.
   - Never delete stored values. Questions we stop asking keep their old answers in the database.
-
+   
 ## Part A: Hospital patient ID (replaces Nikshay ID and phone number)
 The hospital will give us a patient ID for every participant.
 1. **What to ask.** The Registration step asks only "Hospital patient ID (given by the doctor)". It is required.

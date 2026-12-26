@@ -16,12 +16,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get prototypeTitle => 'இருமல் பதிவு சோதனை';
 
   @override
-  String get languageEnglish => 'EN';
-
-  @override
-  String get languageTamil => 'தமிழ்';
-
-  @override
   String deviceLine(String manufacturer, String model, String version) {
     return 'கைபேசி: $manufacturer $model · Android $version';
   }
@@ -632,33 +626,11 @@ class AppLocalizationsTa extends AppLocalizations {
   String get xrayFiles => 'எக்ஸ்-ரே கோப்புகள்';
 
   @override
-  String get xrayChooseSourceFirst =>
-      'முதலில் எதை இணைக்கப் போகிறீர்கள் எனத் தேர்வு செய்யவும்.';
-
-  @override
-  String get xrayTipsTitle => 'நல்ல புகைப்படத்துக்கு';
-
-  @override
-  String get xrayTipFill => 'எக்ஸ்-ரே முழுப் படத்தையும் நிரப்பட்டும்.';
-
-  @override
-  String get xrayTipGlare =>
-      'ஒளிக்கூச்சம் மற்றும் பிரதிபலிப்பைத் தவிர்க்கவும்.';
-
-  @override
-  String get xrayTipSteady => 'தொலைபேசியை அசையாமல், நேராக எதிரே பிடிக்கவும்.';
-
-  @override
-  String get xrayTipNoFilter => 'ஃபில்டர், ஜூம், திருத்தம் எதுவும் வேண்டாம்.';
-
-  @override
   String get xrayChooseFile => 'கோப்பைத் தேர்வு செய்';
 
   @override
-  String get xrayTakePhoto => 'புகைப்படம் எடு';
-
-  @override
-  String get xrayChoosePhoto => 'புகைப்படத்தைத் தேர்வு செய்';
+  String get xrayFileHint =>
+      'சிறந்தது: மருத்துவமனை அமைப்பிலிருந்து வரும் அசல் கோப்பு (DICOM, PNG அல்லது JPEG).';
 
   @override
   String get xrayCopying => 'கோப்பு நகலெடுக்கப்படுகிறது…';
@@ -1410,10 +1382,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get picXrayFile => 'எக்ஸ்-ரே · கைபேசியில் கோப்பைத் தேர்ந்தெடுங்கள்';
 
   @override
-  String get picXrayPhoto =>
-      'எக்ஸ்-ரே · படச்சுருளை நேராக, ஒளிக்கூச்சம் இல்லாமல், முழுவதும் சட்டத்துக்குள் வருமாறு படம் எடுங்கள்';
-
-  @override
   String get picWriteId =>
       'நிறைவு · ஆய்வு எண்ணைக் காகிதப் படிவத்தில் எழுதுங்கள்';
 
@@ -1422,6 +1390,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get picWelcome => 'அமைப்பு · வரவேற்பு';
+
+  @override
+  String get picCollect => 'PIN திரை · படிவம், இருமல் பதிவு மற்றும் எக்ஸ்-ரே';
 
   @override
   String get styleColours => 'நிறங்கள்';
@@ -1573,12 +1544,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get loginForgot => 'PIN மறந்துவிட்டதா?';
-
-  @override
-  String get loginUseRecovery => 'மீட்புக் குறியீட்டைப் பயன்படுத்து';
-
-  @override
-  String get lockSwitch => 'செயலியைப் பூட்டு';
 
   @override
   String get recoveryEnter =>
@@ -1894,10 +1859,6 @@ class AppLocalizationsTa extends AppLocalizations {
       '5 நிமிடங்கள் தொடாமல் இருந்தால், அல்லது வேறு செயலியில் 1 நிமிடம் அல்லது அதற்கு மேல் இருந்து திரும்பினால், செயலி தானாகப் பூட்டிக்கொள்ளும். பதிவின்போது ஒருபோதும் பூட்டாது.';
 
   @override
-  String get loginAutoLockNote =>
-      '5 நிமிடங்கள் பயன்படுத்தாவிட்டால் செயலி தானாகப் பூட்டிக்கொள்ளும்.';
-
-  @override
   String get guideHeading => 'பதிவு செய்வது எப்படி';
 
   @override
@@ -2108,17 +2069,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get picMicOff => 'அனுமதி · மைக் அணைக்கப்பட்டுள்ளது';
 
   @override
-  String get picCameraOff => 'அனுமதி · கேமரா அணைக்கப்பட்டுள்ளது';
-
-  @override
   String get permissionTurnOn => 'இயக்கு';
 
   @override
   String get permissionOpenSettings => 'அமைப்புகளைத் திற';
-
-  @override
-  String get cameraBlocked =>
-      'இந்தச் செயலிக்குக் கேமரா அணைக்கப்பட்டுள்ளது. தொலைபேசி அமைப்புகளைத் திறந்து கேமராவை அனுமதித்து, மீண்டும் முயலவும்.';
 
   @override
   String get homeDataset => 'தரவுத்தொகுப்பு';
@@ -2849,4 +2803,108 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get colDatasetId => 'தரவுத்தொகுப்பு எண்';
+
+  @override
+  String get howToTitle => 'இந்தச் செயலியைப் பயன்படுத்தும் முறை';
+
+  @override
+  String get howToIntro =>
+      'வேலையின் ஒவ்வொரு பகுதிக்கும் சிறிய அசையும் படங்கள். எப்போது வேண்டுமானாலும் பார்க்கலாம்: இங்கே எதுவும் பதிவாகாது, எதுவும் மாறாது.';
+
+  @override
+  String howToPictures(String count) {
+    return '$count படங்கள்';
+  }
+
+  @override
+  String howToNext(String topic) {
+    return 'அடுத்து: $topic';
+  }
+
+  @override
+  String get howToDone => 'முடிந்தது';
+
+  @override
+  String get howToVisit => 'ஒரு வருகை, தொடக்கம் முதல் நிறைவு வரை';
+
+  @override
+  String get howToStartLine =>
+      'முகப்பில் \"பணியிடம்\" சரியான மருத்துவமனையைக் காட்டுகிறதா என்று பாருங்கள். பிறகு \"புதிய பங்கேற்பாளரைத் தொடங்கு\" அழுத்துங்கள்.';
+
+  @override
+  String get howToAnswer => 'கேள்விகளுக்குப் பதிலளியுங்கள்';
+
+  @override
+  String get howToAnswerLine =>
+      'ஒரு நேரத்தில் ஒரு சிறிய பக்கம். ஒவ்வொரு பதிலும் உடனே சேமிக்கப்படும். நிறுத்த வேண்டுமானால் \"சேமித்து வெளியேறு\" அழுத்தி, பிறகு தொடருங்கள்.';
+
+  @override
+  String get howToRecord => 'இருமலைப் பதிவு செய்யுங்கள்';
+
+  @override
+  String get howToRecordLine =>
+      'முதலில் அமைதியான அறையின் ஒலி, பிறகு 5 பலமான இருமல்கள். பதிவு நன்றாக உள்ளதா என்று செயலி சொல்லும்.';
+
+  @override
+  String get howToXrayAdd => 'மார்பு எக்ஸ்-ரேயைச் சேருங்கள்';
+
+  @override
+  String get howToXrayAddLine =>
+      'எக்ஸ்-ரே இருந்தால், அதன் கோப்பைத் தேர்வு செய்யுங்கள். செயலி அதன் சரியான நகலை வைத்திருக்கும்.';
+
+  @override
+  String get howToFinish => 'சரிபார்த்து, நிறைவு செய்து, எண்ணை எழுதுங்கள்';
+
+  @override
+  String get howToFinishLine =>
+      'பதில்களைச் சரிபார்த்து \"வருகையை நிறைவு செய்\" அழுத்துங்கள். பிறகு ஆய்வு எண்ணைக் காகிதப் படிவத்தில் எழுதுங்கள்.';
+
+  @override
+  String get howToCough => 'இருமலைப் பதிவு செய்தல்';
+
+  @override
+  String get howToSilence => 'பதிவைத் தொடங்கி, அமைதியாக இருங்கள்';
+
+  @override
+  String get howToSilenceLine =>
+      'முதலில் யாரும் பேசக் கூடாது. இருமலுக்கு முன், சில வினாடிகள் அறையின் ஒலி மட்டுமே பதிவாகும்.';
+
+  @override
+  String get howToAgain => 'பதிவு சரியாக இல்லாதபோது';
+
+  @override
+  String get howToXray => 'மார்பு எக்ஸ்-ரே';
+
+  @override
+  String get howToXrayFile => 'எக்ஸ்-ரே கோப்பைத் தேர்வு செய்யுங்கள்';
+
+  @override
+  String get howToXrayFileLine =>
+      'எக்ஸ்-ரே கோப்பை இந்தக் கைபேசியில் நகலெடுத்து, \"கோப்பைத் தேர்வு செய்\" அழுத்தி அதைத் தேர்ந்தெடுங்கள். செயலி அதன் சரியான நகலை வைத்திருக்கும்.';
+
+  @override
+  String get howToXrayLater => 'இன்னும் கிடைக்கவில்லையா?';
+
+  @override
+  String get howToXrayLaterLine =>
+      '\"எடுக்கப்பட்டது, ஆனால் இன்னும் கிடைக்கவில்லை\" என்பதைத் தேர்வு செய்யுங்கள். கோப்பு வந்ததும், பதிவுகளில் அந்த வருகையைத் திறந்து, \"திருத்தம்\" அழுத்தி அதைச் சேருங்கள்.';
+
+  @override
+  String get howToAfter => 'வருகைக்குப் பிறகு';
+
+  @override
+  String get howToContinueLine =>
+      'நீங்கள் நிறுத்திய வருகை இங்கே காத்திருக்கும். அதைத் திறந்து விட்ட இடத்திலிருந்து தொடருங்கள்.';
+
+  @override
+  String get howToLabsLine =>
+      'அறிக்கை வந்ததும், இங்கே பங்கேற்பாளரைத் திறந்து முடிவைப் பதிவு செய்யுங்கள்.';
+
+  @override
+  String get howToRecordsLine =>
+      'ஆய்வு எண் மூலம் வருகையைத் தேடுங்கள். நிறைவு செய்த வருகையை மாற்ற, \"திருத்தம்\" அழுத்தி காரணத்தைக் கொடுங்கள்.';
+
+  @override
+  String get howToUploadLine =>
+      'இணையம் இருக்கும்போது \"இப்போது பதிவேற்றவும்\" அழுத்துங்கள். நிறைவு செய்த வருகைகள் திட்டத்தின் Google Drive-க்கு நகலெடுக்கப்படும்; கைபேசியிலிருந்து எதுவும் நீக்கப்படாது.';
 }

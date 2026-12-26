@@ -22,7 +22,7 @@ AI work happens later, outside this app, using the dataset it produces.
 - **Places:** Hub (RTS Sanatorium / GEMC / DTC, Perundurai–Erode), Validation Site B (GMCH Ooty), Validation Site C (RGGGH Chennai).
 - **Device:** one project-owned Android phone per site (to be bought). Development and testing on the developer's personal Android 16 phone.
 - **Connectivity:** often poor or none. The app must work fully offline.
-- **Language:** Tamil and English, switchable at any time.
+- **Language:** Tamil and English, changed in Settings.
 
 ## 3. Non-negotiable rules (dataset quality)
 
@@ -55,8 +55,8 @@ Home shows simple counts: today's participants, incomplete visits, reports waiti
 **One phone for all three hospitals (Stage 7, 2026-12-22):** Home shows "Working at: <hospital>" with **Change** (any worker; logged). Every new visit first asks "This patient is at <hospital>. Right?". The visit keeps that site and its study ID starts with it. The tests done at each hospital are set in Settings (and for the first hospital in the setup wizard).
 
 **One user (Thiyagu, 2026-12-23; replaces the Worker/Admin roles of Stage 5):** the app is used by one person, so there is no list of people and no roles.
-- One 4-digit PIN opens the app. It starts as 0000 and can be changed in Settings. The app locks itself after 5 idle minutes. Five wrong PINs lock it for a while, and a recovery code covers a forgotten PIN.
-- The PIN screen just says "Welcome" (no name), with the PIN pad in the middle of the screen. Home's top bar shows the greeting only.
+- One 4-digit PIN opens the app. It starts as 0000 and can be changed in Settings. The app locks itself after 5 idle minutes. Five wrong PINs lock it for a while, and "Forgot your PIN?" asks for the recovery code.
+- The PIN screen shows the app logo and name, centred (no hospital), and says "Welcome" (no name), with a picture (form with lungs, phone recording a cough, chest X-ray) above it and the PIN pad at the bottom of the screen. Home's top bar shows the greeting only; there is no lock button, the app locks itself.
 - Everything is open once unlocked: data collection, labs, records, exclude, export, upload, Settings and the activity log.
 - A first-time setup wizard asks for the user's name (kept as the phone's user, not shown on screen), registers the device, and shows the one-time recovery code.
 
@@ -69,7 +69,7 @@ One section per screen. A progress bar shows "Step 3 of 9". **Save & exit** is a
 | 1 | Eligibility & group | Cohort: A Confirmed TB / B Presumptive TB / C Non-TB respiratory disease / D Healthy control. For C: condition (COPD, asthma, pneumonia, bronchitis, NTM, other). Recruitment source (OPD, DTC referral, ward, community volunteer, patient attendant, other). |
 | 2 | Consent | Written informed consent obtained (must be Yes to continue). Consent form serial number. Consent given by: self / legally authorised representative / thumb impression with witness. Separate yes/no: consent to store cough audio; consent to future research use. **[CONFIRM wording with IEC]** |
 | 3 | Registration | **Hospital patient ID (given by the doctor)**, typed twice (the two must match). Trimmed and stored in capitals; letters, digits, `/` and `-` only. Stored in the protected identifiers table only. The same hospital ID can't be registered twice at the same hospital on this phone (test and real data are checked separately): the app offers to open the existing record instead. The study ID (section 9) is made when Next is pressed, and shown large from step 4 on. Nikshay ID and contact phone are no longer asked (Stage 7); old values stay in the table. **[CONFIRM which identifiers the IEC allows]** |
-| 4 | Demographics | Age (years), sex (male/female/other), occupation (category list), residence (urban/rural/tribal), education level, socioeconomic status **[CONFIRM scale, e.g. modified Kuppuswamy]**. |
+| 4 | Demographics | Age (years), sex (male/female/other). Occupation and residence are no longer asked (visit form `1.4.0-draft`, Thiyagu, 2026-12-24: ask only what is needed); education and socioeconomic status stopped in Stage 7. Old answers are kept and exported. |
 | 5 | Vitals & body | Height (cm), weight (kg), BMI (auto-calculated, shown, not typed), temperature **[CONFIRM °C or °F, one only]**, heart rate (/min), respiratory rate (/min), SpO₂ % (optional). |
 | 6 | Symptoms | Each Yes/No/Don't know: cough; cough duration (days); productive cough; haemoptysis; fever (+ days); night sweats; unintentional weight loss; chest pain; breathlessness; fatigue; loss of appetite. One optional free-text "other symptoms" field. |
 | 7 | Risk factors & history | Smoking (never/former/current; if current or former, type: cigarette/bidi/other); alcohol (never/former/current); diabetes; HIV status (positive/negative/unknown/declined); previous TB treatment (+ year, completed?); close TB contact (household/other/none/don't know); known COPD; known asthma. **Currently on anti-TB treatment? If yes, days since start** (essential for Cohort A, because treatment changes cough). |
@@ -116,16 +116,10 @@ The on-device check is a simple v1 quality gate. The proposal's full Cough Activ
 ## 7. Chest X-ray
 
 - **Available?** Yes / No / Pending (taken but not yet received).
-- **Source (in order of preference):**
-  1. original digital file exported from the hospital system (DICOM preferred, or PNG/JPEG export)
-  2. photo of the X-ray film on a light box
-  3. photo of a screen
-
-  Always record which one was used.
+- **Source:** the original digital file from the hospital system, copied to the phone and chosen with "Choose file" (DICOM preferred, or PNG/JPEG export). No photos of films or screens (Thiyagu, 2026-12-26: X-rays are uploaded digitally). Each file is stored with source `digital_file`; the question "What will you attach?" is no longer asked (visit form `1.5.0-draft`). Older entries may hold `film_photo` or `screen_photo`; those files are kept.
 - **Details:** X-ray date, view (PA / AP / lateral), place taken.
 - The app copies the original file **byte for byte**, with no resizing or recompression, and stores a SHA-256 checksum.
-- For phone photos: guidance overlay (fill the frame, avoid glare), full resolution, no filters.
-- **Privacy warning:** DICOM files and photos can contain the patient's name. The app marks every X-ray file as `may_contain_identifiers`. De-identification happens in the export/processing pipeline before data reaches the research dataset. **[CONFIRM approach with PI]**
+- **Privacy warning:** X-ray files can contain the patient's name. The app marks every X-ray file as `may_contain_identifiers`. De-identification happens in the export/processing pipeline before data reaches the research dataset. **[CONFIRM approach with PI]**
 - **Radiologist read** (entered later with lab results): normal / abnormal suggestive of TB / abnormal other / not read.
 
 ## 8. Lab results and final diagnosis (follow-up)
@@ -222,7 +216,7 @@ export_<site>_<date>/
 - Colour is never the only signal: icons and words too (✓ Good / ⚠ Check / ✕ Retry).
 - High contrast that is readable outdoors. Light theme by default.
 - Confirm before anything destructive ("Discard this attempt?").
-- The language switch (EN | தமிழ்) is always visible in the top bar.
+- The language (English or தமிழ்) is chosen in the setup wizard and changed only in Settings; other screens have no language switch (Thiyagu, 2026-12-24).
 - Works one-handed in portrait. Landscape is not needed.
 - Auto-lock after 5 minutes idle (PIN to return). The visit stays saved.
 - Clear empty states and plain error messages ("Microphone permission is off. Tap here to turn it on.").
@@ -230,7 +224,8 @@ export_<site>_<date>/
   - A friendly, modern look with one rounded icon set and bundled Noto Sans / Noto Sans Tamil fonts.
   - Finished-looking flat-vector illustrations of Indian people, with no words inside pictures.
   - Short animations (150–400 ms) that never slow the worker down and switch off with Android's "Remove animations" setting.
-  - An animated picture guide for the cough recording, with a "show to participant" view.
+  - An animated picture guide for the cough recording, with a "show to participant" view. It shows a woman if the participant's sex is Female, otherwise a man.
+  - "How to use this app" on Home: the same moving pictures, by topic, to learn the app at any time.
   - No vibration or sounds while recording.
 
 ## 12. Languages
@@ -254,7 +249,7 @@ All worker-facing and participant-facing text comes from translation files (Engl
   - local database: `drift` (SQLite), encrypted with SQLCipher when hardening (Stage 5)
   - audio: `record` (WAV encoder, 44100 Hz, 1 channel, 16-bit PCM; autoGain/echoCancel/noiseSuppress false; Android audio source unprocessed with fallback). If `record` can't guarantee unprocessed PCM WAV, write a small Android platform channel using `AudioRecord` instead.
   - playback: `just_audio` or `audioplayers`
-  - files: `file_picker`, `image_picker` (full resolution, no compression), `path_provider`
+  - files: `file_picker` (no compression), `path_provider`
   - other: `permission_handler`, `crypto` (SHA-256), `archive` (ZIP), `share_plus`, `device_info_plus`, `package_info_plus`, `uuid`
   - translations: `flutter_localizations` + `intl` (ARB files: `app_en.arb`, `app_ta.arb`)
 - Form engine: questions defined in `assets/forms/visit_form_v1.json` (keys, labels EN/TA, type, choices, units, ranges, required, show-if rules). Screens are generated from it.
@@ -273,7 +268,7 @@ Each stage ends with the app running on the test phone and a short checklist the
 | Stage | Build | Done when |
 |---|---|---|
 | 1 | Project setup + **cough recorder prototype**: record 10 s, play back, save WAV, show file header info and level meter; ambient sample. | WAV copied to the PC shows 44,100 Hz, 16-bit, mono, PCM (e.g. in Audacity or a script). Quiet and loud coughs keep their real loudness difference (no auto gain). |
-| 2 | Local database, form engine from JSON, Tamil/English switch, steps 1–7 of the visit, auto-save, resume. | A full test participant can be entered, closed mid-way and resumed. Language switch works on every screen. |
+| 2 | Local database, form engine from JSON, Tamil/English switch, steps 1–7 of the visit, auto-save, resume. | A full test participant can be entered, closed mid-way and resumed. Every screen works in both languages. |
 | 3 | Full cough step with quality check and retries; X-ray step; review and finish screens. | A complete visit finishes; rejected attempts are kept; X-ray original bytes unchanged (checksum matches). |
 | 4 | Records list, lab results entry, final classification, **export ZIP**. | The export opens on the PC with the structure in section 10; no identifiers inside; checksums verify. |
 | 5 | Workers + PIN login (Worker/Admin roles), setup wizard, Settings, device registration, test mode, auto-lock, database encryption, screenshot block, and the **design upgrade** (new look, illustrations, animations, cough picture guide). Built in parts 5a–5e, see [STAGE5_PLAN.md](STAGE5_PLAN.md). | Test-mode data is excluded from export; changes appear in the audit log; workers can't reach admin actions; the database file can't be read without the key; every screen uses the new look. |
@@ -286,7 +281,7 @@ Each stage ends with the app running on the test phone and a short checklist the
 2. Which identifiers the IEC allows on the phone (hospital no., phone, Nikshay ID).
 3. Temperature unit; socioeconomic scale; site codes.
 4. Maximum cough retries; what to do when a participant can't produce 3 coughs.
-5. X-ray de-identification approach; whether phone photos of films are acceptable.
+5. X-ray de-identification approach.
 6. Final reference classification rules.
 7. Approved cloud/server destination for real data.
 8. Tamil translation reviewer.

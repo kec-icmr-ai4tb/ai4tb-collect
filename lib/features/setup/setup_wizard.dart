@@ -10,7 +10,6 @@ import '../../core/db/db_providers.dart';
 import '../../core/db/phone_settings_repository.dart';
 import '../../core/db/worker_repository.dart';
 import '../../core/i18n/app_localizations.dart';
-import '../../core/i18n/language_switch.dart';
 import '../../core/i18n/locale_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/illustrations.dart';
@@ -126,12 +125,10 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 12, 0),
-              child: Row(
-                children: [
-                  Expanded(child: Text(l10n.setupTitle, style: text.titleMedium?.copyWith(color: AppColors.primary))),
-                  const LanguageSwitch(onLight: true),
-                ],
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(l10n.setupTitle, style: text.titleMedium?.copyWith(color: AppColors.primary)),
               ),
             ),
             Padding(

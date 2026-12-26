@@ -5,6 +5,7 @@ import '../../core/auth/auth_controller.dart';
 import '../../core/auth/auto_lock.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/ui/motion.dart';
 import '../setup/setup_wizard.dart';
 import 'login_screen.dart';
 
@@ -42,7 +43,15 @@ class AuthGate extends ConsumerWidget {
               child: TickerMode(enabled: signedIn, child: child),
             ),
           ),
-          ?cover,
+          // Locking covers the app at once; unlocking fades the cover away.
+          Positioned.fill(
+            child: AnimatedSwitcher(
+              duration: Duration.zero,
+              reverseDuration: Motion.off(context) ? Duration.zero : Motion.page,
+              layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
+              child: cover ?? const SizedBox.shrink(key: ValueKey('uncovered')),
+            ),
+          ),
         ],
       ),
     );
@@ -57,9 +66,7 @@ class _Own extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Positioned.fill(
-    child: HeroControllerScope.none(
-      child: Navigator(onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => child)),
-    ),
+  Widget build(BuildContext context) => HeroControllerScope.none(
+    child: Navigator(onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => child)),
   );
 }

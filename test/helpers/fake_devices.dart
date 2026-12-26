@@ -86,15 +86,12 @@ class FakeMic extends MicAccess {
   Future<MicPermission> request() async => MicPermission.granted;
 }
 
-/// Returns [file] whenever a file or photo is picked.
+/// Returns [file] whenever a file is picked.
 class FakeXrayPicker extends XrayPicker {
   const FakeXrayPicker(this.file);
 
   final File file;
 
   @override
-  Future<PickedFile?> chooseFile({bool imagesOnly = false}) async => (path: file.path, name: 'scan.DCM');
-
-  @override
-  Future<PickedFile?> takePhoto() async => (path: file.path, name: 'photo.jpg');
+  Future<PickedFile?> chooseFile() async => (path: file.path, name: 'scan.DCM');
 }

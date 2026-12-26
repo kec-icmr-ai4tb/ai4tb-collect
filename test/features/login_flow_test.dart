@@ -15,7 +15,11 @@ import 'package:ai4tb_collect/core/forms/form_definition.dart';
 import 'package:ai4tb_collect/core/forms/form_providers.dart';
 import 'package:ai4tb_collect/core/i18n/locale_controller.dart';
 import 'package:ai4tb_collect/core/storage/media_dirs.dart';
+import 'package:ai4tb_collect/core/ui/illustrations.dart';
+import 'package:ai4tb_collect/core/ui/motion.dart';
+import 'package:ai4tb_collect/features/login/login_screen.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,8 +59,8 @@ Future<void> _waitFor(WidgetTester t, Finder finder) async {
   expect(finder, findsWidgets);
 }
 
-Future<void> _start(WidgetTester t, AppDatabase db, {AuthState? signedIn}) async {
-  t.view.physicalSize = const Size(1000, 4000);
+Future<void> _start(WidgetTester t, AppDatabase db, {AuthState? signedIn, Size size = const Size(1000, 4000)}) async {
+  t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   turnOffAnimations(t);
@@ -107,6 +111,15 @@ Future<WorkerRow> _setUpPhone(WidgetTester t, AppDatabase db) async {
   });
   return admin;
 }
+
+/// The app's own font, so texts wrap as they do on a phone.
+Future<void> _loadAppFont(WidgetTester t) => t.runAsync(() async {
+  final font = FontLoader('NotoSans');
+  for (final weight in ['Regular', 'SemiBold', 'Bold', 'ExtraBold']) {
+    font.addFont(Future.value(ByteData.sublistView(File('assets/fonts/noto_sans/NotoSans-$weight.ttf').readAsBytesSync())));
+  }
+  await font.load();
+});
 
 /// Another app comes to the front, the way Android reports it, step by step.
 void _goAway(WidgetTester t) {
@@ -181,25 +194,28 @@ void main() {
     expect(check, isA<PinOk>());
   });
 
-  testWidgets('opening the app asks for the one PIN; every task is on Home; Lock locks; wrong PINs lock out', (t) async {
+  testWidgets('opening the app asks for the one PIN; every task is on Home; locking returns to it; wrong PINs lock out', (t) async {
     await _setUpPhone(t, db);
     await _start(t, db);
     expect(find.text('Welcome'), findsOneWidget);
     expect(find.text('Thiyagu', findRichText: true), findsNothing, reason: 'the name is not shown');
     expect(find.text('Enter your 4-digit PIN'), findsOneWidget);
-    expect(find.text('Use recovery code'), findsOneWidget);
+    expect(find.textContaining('Perundurai'), findsNothing, reason: 'the hospital is not shown');
+    expect(find.text('தமிழ்'), findsNothing, reason: 'the language is changed in Settings only');
+    expect(find.textContaining('recovery code'), findsNothing, reason: 'only asked for after "Forgot your PIN?"');
 
     await _pin(t, '9999');
     await _waitFor(t, find.text('Wrong PIN · 4 tries left'));
     await _pin(t, '0000');
     await _waitFor(t, find.text('Start new participant'));
     expect(find.textContaining('Thiyagu', findRichText: true), findsNothing, reason: 'Home does not show the name');
-    for (final task in ['Export dataset', 'Upload to Google Drive', 'Settings', 'Activity log']) {
+    for (final task in ['Export dataset', 'Upload to Google Drive', 'How to use this app', 'Settings', 'Activity log']) {
       await t.scrollUntilVisible(find.text(task), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text(task), findsOneWidget, reason: task);
     }
 
-    await t.tap(find.byKey(const ValueKey('lock_switch')));
+    expect(find.byIcon(Icons.lock_rounded), findsNothing, reason: 'no lock button on Home');
+    ProviderScope.containerOf(t.element(find.byType(Scaffold).first)).read(authProvider.notifier).lock();
     await t.pumpAndSettle();
     expect(find.text('Welcome'), findsOneWidget);
     for (var i = 0; i < 5; i++) {
@@ -210,6 +226,107 @@ void main() {
     await _waitFor(t, find.textContaining('Too many wrong PINs'));
     expect(await _actions(db), containsAll([AuditActions.login, AuditActions.lockedOut]));
     expect((await (db.select(db.workers)..where((w) => w.id.equals('W-01'))).getSingle()).lockedUntil, isNotNull);
+  });
+
+  for (final (name, size, scale, picture) in [
+    ('a tall phone', const Size(437, 975), 1.0, true as bool?),
+    ('a small phone', const Size(360, 640), 1.0, false),
+    ('a large font', const Size(437, 975), 1.6, null),
+  ]) {
+    testWidgets('the PIN screen fits on $name; the picture shows only when there is space', (t) async {
+      await _setUpPhone(t, db);
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await _start(t, db, size: size);
+      expect(t.takeException(), isNull);
+      if (picture != null) expect(find.byType(IllustrationView), picture ? findsOneWidget : findsNothing);
+      final title = t.getRect(find.text('AI4TB Collect'));
+      final welcome = t.getRect(find.text('Welcome'));
+      expect(welcome.top, greaterThan(title.bottom));
+      final mark = t.getRect(find.byKey(const ValueKey('app_mark')));
+      expect((mark.left + title.right) / 2, closeTo(size.width / 2, 1), reason: 'logo and name are centred');
+      if (picture == true) {
+        final drawn = t.getRect(find.byType(IllustrationView));
+        expect(drawn.top, greaterThan(title.bottom));
+        expect(drawn.bottom, lessThan(welcome.top));
+      }
+    });
+  }
+
+  for (final (name, size, scale) in [
+    ('a tall phone', const Size(437, 975), 1.0),
+    ('a small phone with a large font', const Size(360, 640), 1.6),
+  ]) {
+    testWidgets('after the right PIN the welcome plays in the middle of the screen, then Home opens: $name', (t) async {
+      await _loadAppFont(t);
+      await _setUpPhone(t, db);
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await _start(t, db, size: size);
+      t.platformDispatcher.clearAccessibilityFeaturesTestValue();
+      await t.pump();
+      for (final d in '0000'.split('')) {
+        await t.ensureVisible(find.byKey(ValueKey('pin_key_$d')));
+        await t.tap(find.byKey(ValueKey('pin_key_$d')));
+        await t.pump();
+      }
+      for (var i = 0; i < 100 && find.byType(Celebrate).evaluate().isEmpty; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await t.pump();
+      }
+      for (var ms = 0; ms < 700; ms += 100) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      final welcome = t.getRect(find.byType(Celebrate));
+      expect(find.textContaining('locks itself'), findsNothing);
+      expect(welcome.center.dx, closeTo(size.width / 2, 1));
+      expect(welcome.center.dy, closeTo(size.height / 2, 1));
+      expect(welcome.top, greaterThan(t.getRect(find.text('AI4TB Collect').last).bottom));
+      expect(t.takeException(), isNull);
+      turnOffAnimations(t);
+      await t.pump(const Duration(milliseconds: 400));
+      await _waitFor(t, find.byKey(const ValueKey('home_header')));
+    });
+  }
+
+  testWidgets('locking covers the app in the very first frame, with animations on', (t) async {
+    final admin = await _setUpPhone(t, db);
+    await _start(t, db, signedIn: SignedIn(admin));
+    t.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    await t.pump();
+    ProviderScope.containerOf(t.element(find.byType(Scaffold).first)).read(authProvider.notifier).lock();
+    await t.pump();
+    final login = find.byType(LoginScreen);
+    expect(login, findsOneWidget);
+    for (final fade in t.widgetList<FadeTransition>(find.ancestor(of: login, matching: find.byType(FadeTransition)))) {
+      expect(fade.opacity.value, 1);
+    }
+    expect(find.byKey(const ValueKey('home_header')), findsNothing);
+    turnOffAnimations(t);
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('"Forgot your PIN?" asks for the recovery code, then a new PIN opens the app', (t) async {
+    await _setUpPhone(t, db);
+    await _start(t, db);
+    await _tap(t, 'Forgot your PIN?');
+    expect(find.text('Recovery code'), findsOneWidget);
+
+    await t.enterText(find.byKey(const ValueKey('recovery_input')), 'ABCD-EFGH-JKMN');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Check code'));
+    await _waitFor(t, find.byKey(const ValueKey('pin_key_0')));
+    await _pin(t, '2468');
+    for (final d in '2468'.split('')) {
+      await t.tap(find.byKey(ValueKey('pin_key_$d')));
+      await t.pump();
+    }
+    await _waitFor(t, find.text('I have written it down'));
+    await _tap(t, 'I have written it down');
+    await t.tap(find.text('Continue'));
+    await _waitFor(t, find.text('Start new participant'));
+    final check = await t.runAsync(() => WorkerRepository(db, hasher: fastHasher).checkPin('W-01', '2468', adminStamp));
+    expect(check, isA<PinOk>());
   });
 
   testWidgets('Settings has no people; the PIN is changed and test mode turned off; both show in the activity log', (t) async {

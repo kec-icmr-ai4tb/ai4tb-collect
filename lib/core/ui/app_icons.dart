@@ -114,6 +114,7 @@ abstract final class AppIcons {
     'upload': Symbols.cloud_upload_rounded,
     'settings': Symbols.settings_rounded,
     'activity': Symbols.manage_history_rounded,
+    'how_to': Symbols.play_lesson_rounded,
     'people': Symbols.groups_rounded,
     'lock': Symbols.lock_rounded,
     'switch_person': Symbols.switch_account_rounded,

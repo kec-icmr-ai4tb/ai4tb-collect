@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,12 +12,10 @@ import '../../core/db/audit_repository.dart';
 import '../../core/db/db_providers.dart';
 import '../../core/db/worker_repository.dart';
 import '../../core/i18n/app_localizations.dart';
-import '../../core/i18n/language_switch.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/ui/app_icons.dart';
+import '../../core/ui/app_mark.dart';
+import '../../core/ui/illustrations.dart';
 import '../../core/ui/motion.dart';
 import '../../core/ui/pin_pad.dart';
-import 'people_widgets.dart';
 import 'recovery_screen.dart';
 
 /// The app's one user: the person created in the setup wizard.
@@ -42,6 +41,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  static const _welcomeTime = Duration(milliseconds: 800);
+
   String? _lockChecked;
   bool _checking = false;
   String? _message;
@@ -96,7 +97,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         if (Motion.off(context)) {
           ref.read(authProvider.notifier).signIn(worker);
         } else {
-          await Future<void>.delayed(const Duration(milliseconds: 900));
+          await Future<void>.delayed(_welcomeTime);
           if (mounted) ref.read(authProvider.notifier).signIn(worker);
         }
       case PinWrong(:final triesLeft):
@@ -124,42 +125,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final user = ref.watch(appUserProvider).value;
-    final site = ref.watch(appContextProvider).value?.siteCode;
     if (user != null && _lockChecked != user.id) {
       _lockChecked = user.id;
       WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _startLock(user.lockedUntil) : null);
     }
 
-    const headerHeight = 52.0;
-    final header = SizedBox(
-      height: headerHeight,
+    final header = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(16)),
-            child: Icon(AppIcons.named('step_cough'), color: Colors.white, size: 32),
-          ),
+          const AppMark(key: ValueKey('app_mark')),
           const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.appTitle, style: text.titleLarge),
-                if (site != null) Text(siteName(l10n, site), style: text.bodySmall),
-              ],
-            ),
-          ),
-          const LanguageSwitch(onLight: true),
+          Flexible(child: Text(l10n.appTitle, style: text.titleLarge)),
         ],
       ),
     );
 
     final Widget content;
-    if (_welcome != null) {
-      content = const _Welcome();
-    } else if (user != null) {
+    if (user != null) {
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -173,17 +157,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             resetKey: _reset,
             message: _lockedUntil != null
                 ? l10n.loginLockedFor(_wait(_lockedUntil!))
-                : _checking
-                ? l10n.loginChecking
                 : _message ?? l10n.loginEnterPin('${WorkerRoles.pinLength}'),
             messageIsError: _lockedUntil != null || (_error && !_checking),
             onComplete: (pin) => _check(user, pin),
           ),
-          Text(l10n.loginForgot, textAlign: TextAlign.center, style: text.bodySmall),
-          TextButton.icon(
+          TextButton(
+            key: const ValueKey('forgot_pin'),
             onPressed: _checking ? null : () => _useRecoveryCode(user),
-            icon: const Icon(Icons.key_rounded),
-            label: Text(l10n.loginUseRecovery),
+            child: Text(l10n.loginForgot),
           ),
         ],
       );
@@ -191,26 +172,51 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       content = const SizedBox.shrink();
     }
 
-    return Scaffold(
+    final pinScreen = Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: box.maxHeight - 44),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  header,
-                  content,
-                  const SizedBox(height: headerHeight),
-                ],
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    header,
+                    Expanded(child: user == null ? const SizedBox.shrink() : const _Picture()),
+                    content,
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
+    );
+    return Stack(
+      children: [
+        ExcludeSemantics(
+          excluding: _welcome != null,
+          child: TickerMode(enabled: _welcome == null, child: pinScreen),
+        ),
+        if (_welcome != null) TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: Motion.off(context) ? Duration.zero : Motion.page,
+          curve: Curves.easeOut,
+          builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
+          child: Scaffold(
+            body: SizedBox.expand(
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: Center(child: _Welcome())),
+                  SafeArea(child: Padding(padding: const EdgeInsets.all(20), child: header)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -221,6 +227,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
+/// The picture in the space left above the PIN pad; left out when there is little space
+/// (small phone, large font). Positioned, so it never makes the screen taller.
+class _Picture extends StatelessWidget {
+  const _Picture();
+
+  static const _margin = 16.0;
+  static const _minHeight = 110.0;
+  static const _maxHeight = 290.0;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final height = math.min(box.maxHeight - 2 * _margin, _maxHeight);
+            if (height < _minHeight) return const SizedBox.shrink();
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: height),
+                child: const IllustrationView(Illustrations.collect),
+              ),
+            );
+          },
+        ),
+      ),
+    ],
+  );
+}
+
+/// Shown for a moment after the right PIN, in the middle of the whole screen.
 class _Welcome extends StatelessWidget {
   const _Welcome();
 
@@ -228,18 +265,12 @@ class _Welcome extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    return Column(
-      children: [
-        const DrawTick(size: 112),
-        const SizedBox(height: 18),
-        Text(l10n.loginWelcomeTitle, textAlign: TextAlign.center, style: text.headlineMedium),
-        const SizedBox(height: 8),
-        Text(
-          l10n.loginAutoLockNote,
-          textAlign: TextAlign.center,
-          style: text.bodyMedium?.copyWith(color: AppColors.inkSoft),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Celebrate(
+        size: math.min(330, MediaQuery.sizeOf(context).height * 0.36 / MediaQuery.textScalerOf(context).scale(1)),
+        child: Text(l10n.loginWelcomeTitle, textAlign: TextAlign.center, style: text.headlineMedium),
+      ),
     );
   }
 }

@@ -43,7 +43,7 @@ class StyleGalleryScreen extends StatelessWidget {
   }
 }
 
-String pictureTitle(AppLocalizations l10n, Illustration picture) => switch (picture.id) {
+String pictureTitle(AppLocalizations l10n, Illustration picture) => switch (picture.id.replaceFirst('_woman', '')) {
   'cough_sit' => l10n.picCoughSit,
   'cough_phone' => l10n.picCoughPhone,
   'cough_quiet' => l10n.picCoughQuiet,
@@ -53,16 +53,15 @@ String pictureTitle(AppLocalizations l10n, Illustration picture) => switch (pict
   'quality_noise' => l10n.picNoise,
   'silence' => l10n.picSilence,
   'xray_pick_file' => l10n.picXrayFile,
-  'xray_photo_film' => l10n.picXrayPhoto,
   'finish_write_id' => l10n.picWriteId,
   'home_start' => l10n.picHomeStart,
   'setup_welcome' => l10n.picWelcome,
+  'login_collect' => l10n.picCollect,
   'empty_unfinished' => l10n.picEmptyUnfinished,
   'empty_records' => l10n.picEmptyRecords,
   'empty_labs' => l10n.picEmptyLabs,
   'empty_export' => l10n.picEmptyExport,
   'permission_mic' => l10n.picMicOff,
-  'permission_camera' => l10n.picCameraOff,
   _ => picture.id,
 };
 

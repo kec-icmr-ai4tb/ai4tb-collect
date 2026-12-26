@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/quick_page_transition.dart';
+
 abstract final class AppColors {
   static const primary = Color(0xFF0B4F8A);
   static const primaryDark = Color(0xFF083B68);
@@ -91,6 +93,8 @@ ThemeData buildAppTheme() {
 
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.ground,
+    splashFactory: InkRipple.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: QuickPageTransitionsBuilder()}),
     textTheme: text,
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.primary,
