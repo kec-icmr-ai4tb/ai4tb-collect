@@ -402,6 +402,16 @@ Thiyagu asked (2026-11-19) to build all of Stage 5 before installing, instead of
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
+**README for everyone, with a download button (Thiyagu, 2026-12-26):** [README.md](../README.md) is rewritten in plain language: only the basics, in English (Thiyagu): banner, download button, 3 install steps, the Home, recording and finish pages, and the moving man and woman; the developer notes are folded at the end. The pictures in `docs/readme/` come from the real screens, drawn on the PC with invented participants: `flutter test tool/readme/make_readme_pictures.dart` makes them again (run it after changing how the app looks). Android only: an iPhone version needs a Mac, a paid Apple account and a new cough recorder.
+
+**Install from GitHub (Thiyagu, 2026-12-26):** the README button downloads `AI4TB-Collect.apk` from the newest GitHub release (the file must always have exactly this name).
+- Release builds are signed with the project's permanent key, kept outside the project in `C:/dev/ai4tb_keys/` with its password; a copy of `key.properties` sits in `android/` (ignored by git). Without it a release build is not signed. **Thiyagu must keep a copy of that folder elsewhere:** if the key is lost, installed apps can never be updated.
+- Build: `flutter build apk --release --target-platform android-arm,android-arm64`, rename to `AI4TB-Collect.apk`, attach to a new release `vX.Y.Z`. Raise `version:` in pubspec.yaml each time (also the number after `+`).
+- The phone has a build signed with the old debug key, so it needs one uninstall first (erases its data; export first). Later versions install over it.
+- Google Drive upload does not work in the release build until an Android client with package `icmr.ai4tb.app` and SHA-1 `F7:4D:D5:97:5C:01:A1:3B:12:E8:ED:01:D6:2B:A9:2E:71:A5:01:62` is added in Google Cloud.
+- From 2027 Google will require app makers outside the Play Store to verify who they are (no date for India yet): register before then.
+- `flutter run --release` and the pull tools: use profile builds for testing on the phone as before, but they cannot be installed over the GitHub version (different key).
+
 **Moving people, woman/man in the recording pictures, how-to pages, new hands, X-ray as a digital file only (Thiyagu, 2026-12-26):** built, `flutter analyze` no issues, `flutter test` 255 passing; profile build installed 2026-12-26 12:00 over the old app (backup in `C:/dev/ai4tb_backups/2026-12-26/`, checksums matched, data unchanged). Waiting for the phone check: the X-ray step goes straight from "available: Yes" to Choose file, with no photo option; the pointing and writing hands; the cough guide shows a woman after choosing Female and the man after Male; the people blink and move; Home → How to use this app; the app still feels fast.
 
 **Fast start and PIN picture animation (Thiyagu, 2026-12-24):** profile build installed 11:00; the opening time is not measured yet (the phone was locked). Check: no black screen on opening, the opening time (`am start -W`, was 3.3–3.7 s), and the phone and X-ray sliding out from behind the clipboard.
