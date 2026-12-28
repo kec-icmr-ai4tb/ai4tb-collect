@@ -30,6 +30,12 @@ class DevToolsScreen extends StatelessWidget {
             icon: const Icon(Icons.palette_rounded),
             label: Text(l10n.devStyleGallery),
           ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/dev/scan-test'),
+            icon: const Icon(Icons.document_scanner_rounded),
+            label: Text(l10n.devScanTest),
+          ),
         ],
       ),
     );

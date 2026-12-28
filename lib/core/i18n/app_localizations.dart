@@ -734,12 +734,6 @@ abstract class AppLocalizations {
   /// **'Back to home'**
   String get backToHome;
 
-  /// No description provided for @newParticipant.
-  ///
-  /// In en, this message translates to:
-  /// **'New participant'**
-  String get newParticipant;
-
   /// No description provided for @unfinishedTitle.
   ///
   /// In en, this message translates to:
@@ -788,95 +782,11 @@ abstract class AppLocalizations {
   /// **'This visit could not be found.'**
   String get visitNotFound;
 
-  /// No description provided for @coughPrepTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Before you record'**
-  String get coughPrepTitle;
-
-  /// No description provided for @coughPrepDistance.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold the phone 15–20 cm from the mouth, microphone facing the participant.'**
-  String get coughPrepDistance;
-
-  /// No description provided for @coughPrepSeated.
-  ///
-  /// In en, this message translates to:
-  /// **'The participant sits upright.'**
-  String get coughPrepSeated;
-
-  /// No description provided for @coughPrepMask.
-  ///
-  /// In en, this message translates to:
-  /// **'Mask removed.'**
-  String get coughPrepMask;
-
-  /// No description provided for @coughPrepQuiet.
-  ///
-  /// In en, this message translates to:
-  /// **'Quiet room: fan or AC off if possible, no one talking.'**
-  String get coughPrepQuiet;
-
   /// No description provided for @coughAnswerFirst.
   ///
   /// In en, this message translates to:
   /// **'Answer the questions above first, then record.'**
   String get coughAnswerFirst;
-
-  /// No description provided for @ambientSection.
-  ///
-  /// In en, this message translates to:
-  /// **'1 · Quiet-room sample ({seconds} s)'**
-  String ambientSection(String seconds);
-
-  /// No description provided for @ambientSectionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask everyone to stay quiet. No talking or coughing.'**
-  String get ambientSectionHint;
-
-  /// No description provided for @recordAmbientSeconds.
-  ///
-  /// In en, this message translates to:
-  /// **'Record quiet sample ({seconds} s)'**
-  String recordAmbientSeconds(String seconds);
-
-  /// No description provided for @ambientRecorded.
-  ///
-  /// In en, this message translates to:
-  /// **'✓ Quiet-room sample recorded'**
-  String get ambientRecorded;
-
-  /// No description provided for @ambientNoisy.
-  ///
-  /// In en, this message translates to:
-  /// **'⚠ The room is noisy. Make it quieter if you can, then record the sample again.'**
-  String get ambientNoisy;
-
-  /// No description provided for @recordAmbientAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Record quiet sample again'**
-  String get recordAmbientAgain;
-
-  /// No description provided for @coughSection.
-  ///
-  /// In en, this message translates to:
-  /// **'2 · Cough recording ({seconds} s)'**
-  String coughSection(String seconds);
-
-  /// No description provided for @coughSectionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask the participant to cough 5 times, strongly.'**
-  String get coughSectionHint;
-
-  /// No description provided for @recordCoughSeconds.
-  ///
-  /// In en, this message translates to:
-  /// **'Record cough ({seconds} s)'**
-  String recordCoughSeconds(String seconds);
 
   /// No description provided for @attemptNumber.
   ///
@@ -1087,12 +997,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recorded at'**
   String get labelRecordedAt;
-
-  /// No description provided for @labelSourceType.
-  ///
-  /// In en, this message translates to:
-  /// **'Source'**
-  String get labelSourceType;
 
   /// No description provided for @deleteTestItem.
   ///
@@ -1970,18 +1874,6 @@ abstract class AppLocalizations {
   /// **'Lab tests'**
   String get labTestsTitle;
 
-  /// No description provided for @labTestsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No lab tests entered yet.'**
-  String get labTestsEmpty;
-
-  /// No description provided for @labAddTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a lab test'**
-  String get labAddTest;
-
   /// No description provided for @labHistoryEmpty.
   ///
   /// In en, this message translates to:
@@ -1994,35 +1886,11 @@ abstract class AppLocalizations {
   /// **'This lab entry could not be found. Go back and open it again.'**
   String get labNotFound;
 
-  /// No description provided for @labSaveNewTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Save this entry?'**
-  String get labSaveNewTitle;
-
-  /// No description provided for @labSaveNewBody.
-  ///
-  /// In en, this message translates to:
-  /// **'After saving, any change needs a reason and is kept in the change history.'**
-  String get labSaveNewBody;
-
-  /// No description provided for @labSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get labSave;
-
   /// No description provided for @labNewTest.
   ///
   /// In en, this message translates to:
   /// **'New lab test'**
   String get labNewTest;
-
-  /// No description provided for @labChangeTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Change lab test'**
-  String get labChangeTest;
 
   /// No description provided for @labReasonWrongParticipant.
   ///
@@ -4800,6 +4668,257 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When there is internet, tap Upload now. Finished visits are copied to the project\'s Google Drive, and nothing is deleted from the phone.'**
   String get howToUploadLine;
+
+  /// No description provided for @devScanTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Report scan test'**
+  String get devScanTest;
+
+  /// No description provided for @scanTestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks how well the app reads lab reports. Nothing is saved to any participant, and the photo is deleted afterwards. Cover the patient\'s name and hospital number first.'**
+  String get scanTestHint;
+
+  /// No description provided for @scanTestWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Which test is the report about?'**
+  String get scanTestWhich;
+
+  /// No description provided for @scanTestWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'How is the result written?'**
+  String get scanTestWriting;
+
+  /// No description provided for @scanPrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed'**
+  String get scanPrinted;
+
+  /// No description provided for @scanHandwritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwritten'**
+  String get scanHandwritten;
+
+  /// No description provided for @scanTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get scanTakePhoto;
+
+  /// No description provided for @scanReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the report…'**
+  String get scanReading;
+
+  /// No description provided for @scanUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning needs Android 8 or newer. On this phone, results are entered by hand.'**
+  String get scanUnsupported;
+
+  /// No description provided for @scanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The report could not be read ({error})'**
+  String scanFailed(String error);
+
+  /// No description provided for @scanCameraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission is off.'**
+  String get scanCameraOff;
+
+  /// No description provided for @scanCameraError.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera could not start ({error})'**
+  String scanCameraError(String error);
+
+  /// No description provided for @scanCameraHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lay the report flat in good light. Fit it inside the frame.'**
+  String get scanCameraHint;
+
+  /// No description provided for @scanLightOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Light on'**
+  String get scanLightOn;
+
+  /// No description provided for @scanLightOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Light off'**
+  String get scanLightOff;
+
+  /// No description provided for @scanCropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the report'**
+  String get scanCropTitle;
+
+  /// No description provided for @scanCropHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the four dots to the corners of the report.'**
+  String get scanCropHint;
+
+  /// No description provided for @scanReadReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Read report'**
+  String get scanReadReport;
+
+  /// No description provided for @scanCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Does this match?'**
+  String get scanCheckTitle;
+
+  /// No description provided for @scanCheckHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare each answer with the paper. To correct one, tap the right answer. Pinch the photo to zoom in.'**
+  String get scanCheckHint;
+
+  /// No description provided for @scanFromScan.
+  ///
+  /// In en, this message translates to:
+  /// **'From the scan – please check'**
+  String get scanFromScan;
+
+  /// No description provided for @scanChangedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in by you'**
+  String get scanChangedByYou;
+
+  /// No description provided for @scanNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found – please fill in'**
+  String get scanNotRead;
+
+  /// No description provided for @scanUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'Not clear – please fill in'**
+  String get scanUnclear;
+
+  /// No description provided for @scanMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'It matches'**
+  String get scanMatches;
+
+  /// No description provided for @scanReadText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text the app read'**
+  String get scanReadText;
+
+  /// No description provided for @scanNothingRead.
+  ///
+  /// In en, this message translates to:
+  /// **'No text was found.'**
+  String get scanNothingRead;
+
+  /// No description provided for @scanNoticeWrongTest.
+  ///
+  /// In en, this message translates to:
+  /// **'This report seems to be about another test. Nothing was filled in.'**
+  String get scanNoticeWrongTest;
+
+  /// No description provided for @scanNoticeTestNotNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'The name of the test was not found. Check that this is the right report.'**
+  String get scanNoticeTestNotNamed;
+
+  /// No description provided for @scanNoticeTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'The report says \"trace\". The form has no answer for this yet.'**
+  String get scanNoticeTrace;
+
+  /// No description provided for @scanNoticeRifIndeterminate.
+  ///
+  /// In en, this message translates to:
+  /// **'The report says rifampicin \"indeterminate\". The form has no answer for this yet.'**
+  String get scanNoticeRifIndeterminate;
+
+  /// No description provided for @scanNoticeCultureType.
+  ///
+  /// In en, this message translates to:
+  /// **'The culture is positive, but the type (TB or NTM) was not clear.'**
+  String get scanNoticeCultureType;
+
+  /// No description provided for @scanNoticeOtherSample.
+  ///
+  /// In en, this message translates to:
+  /// **'The sample is not sputum or BAL.'**
+  String get scanNoticeOtherSample;
+
+  /// No description provided for @scanFieldResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get scanFieldResult;
+
+  /// No description provided for @scanFieldRif.
+  ///
+  /// In en, this message translates to:
+  /// **'Rifampicin'**
+  String get scanFieldRif;
+
+  /// No description provided for @scanFieldGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade'**
+  String get scanFieldGrade;
+
+  /// No description provided for @scanFieldSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample'**
+  String get scanFieldSample;
+
+  /// No description provided for @scanFieldDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get scanFieldDate;
+
+  /// No description provided for @scanTallyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{writing}: {count} scanned'**
+  String scanTallyTitle(String writing, String count);
+
+  /// No description provided for @scanTallyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{field}: {correct} right, {empty} left empty, {wrong} wrong'**
+  String scanTallyLine(
+    String field,
+    String correct,
+    String empty,
+    String wrong,
+  );
+
+  /// No description provided for @scanTallyClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Start counting again'**
+  String get scanTallyClear;
 }
 
 class _AppLocalizationsDelegate

@@ -4,6 +4,7 @@ Flutter Android app for collecting a TB research dataset (cough audio, symptoms,
 
 ## Read first
 - At the start of every session, read `docs/PROGRESS.md` (current status, known issues, decisions, next step). Update it at the end of every stage and before every git commit.
+- Finished stages in full: `docs/HISTORY.md` (look things up only when needed). Stage plans: `docs/plans/`. When a stage is finished and checked, move its details from PROGRESS.md to HISTORY.md.
 - Full requirements: `docs/APP_BRIEF.md`. Read it before starting any work, and follow it. If something in it is unclear or impossible, ask instead of guessing.
 
 ## Working with the user

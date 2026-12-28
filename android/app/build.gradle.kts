@@ -32,6 +32,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // The report reader only runs on 64-bit phones (reportScanSupportProvider), so its large files are left out for 32-bit ones.
+    packaging {
+        jniLibs {
+            excludes += listOf("libopencv_java4.so", "libonnxruntime.so", "libonnxruntime4j_jni.so").map { "lib/armeabi-v7a/$it" }
+        }
+    }
+
     signingConfigs {
         if (keyFile.exists()) {
             create("release") {
@@ -51,7 +58,15 @@ android {
         }
         release {
             signingConfig = signingConfigs.findByName("release")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+}
+
+// Emulators need the x86_64 files; phones never do.
+androidComponents {
+    listOf("release", "profile").forEach { type ->
+        onVariants(selector().withBuildType(type)) { it.packaging.jniLibs.excludes.add("lib/x86_64/**") }
     }
 }
 

@@ -67,6 +67,16 @@ flutter test tool/readme/make_readme_pictures.dart   # make the pictures on this
 
 Requirements: [docs/APP_BRIEF.md](docs/APP_BRIEF.md). Status and decisions: [docs/PROGRESS.md](docs/PROGRESS.md).
 
+| Folder | What is in it |
+|---|---|
+| `lib/core/` | The parts every screen shares: database, questions, sound, export, upload, scanning, texts |
+| `lib/features/` | The screens, one folder each |
+| `assets/` | Question files, pictures and fonts that go into the app |
+| `android/` | The Android side: the cough recorder and app settings |
+| `test/` | Automatic tests, in the same folders as `lib/` |
+| `tool/` | Helper programs for the PC; not part of the app |
+| `docs/` | Requirements, status and history; stage plans in `docs/plans/` |
+
 `android/gradle.properties` makes Gradle use IPv4. Without this, downloads time out on the development PC's network.
 
 </details>

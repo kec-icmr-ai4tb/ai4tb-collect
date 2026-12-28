@@ -1,6 +1,6 @@
 # Stage 6 plan: dataset view, cloud upload, natural cough
 
-Started 2026-11-21. Adds to [APP_BRIEF.md](APP_BRIEF.md) §10 and §15; where they differ, this plan is newer. Built in parts, each with the usual end-of-part routine (CLAUDE.md).
+Started 2026-11-21. Adds to [APP_BRIEF.md](../APP_BRIEF.md) §10 and §15; where they differ, this plan is newer. Built in parts, each with the usual end-of-part routine (CLAUDE.md).
 
 | Part | What | Status |
 |---|---|---|

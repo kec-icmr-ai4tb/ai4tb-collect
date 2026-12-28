@@ -1,8 +1,8 @@
 # Stage 5 plan: people, security and the new look
 
-Agreed with Thiyagu on 2026-11-18. Build it in the order of section 6, one part at a time, with the usual end-of-part routine (CLAUDE.md). This plan adds to [APP_BRIEF.md](APP_BRIEF.md); where they differ, this plan is newer.
+Agreed with Thiyagu on 2026-11-18. Build it in the order of section 6, one part at a time, with the usual end-of-part routine (CLAUDE.md). This plan adds to [APP_BRIEF.md](../APP_BRIEF.md); where they differ, this plan is newer.
 
-Visual reference: the clickable preview at https://claude.ai/artifact/TuH8ydFXGtiUH78tGNVDF6. Its source is in [design/preview/](design/preview/): one `.dc.html` file per screen, HTML with inline SVG and CSS animations. Thiyagu liked the preview, with one exception: **the people in the pictures looked unfinished** (section 4.4).
+Visual reference: the clickable preview at https://claude.ai/artifact/TuH8ydFXGtiUH78tGNVDF6. Its source is in `design/preview/` (removed 2026-12-28, still in the git history): one `.dc.html` file per screen, HTML with inline SVG and CSS animations. Thiyagu liked the preview, with one exception: **the people in the pictures looked unfinished** (section 4.4).
 
 ---
 
@@ -162,7 +162,7 @@ Use the `flutter_animate` package for these if it is maintained and works with F
 
 ### 4.4 Illustrations (people)
 
-**Feedback from Thiyagu:** the people in the preview looked unfinished. They must look clear and complete, at least as good as [design/reference/seated_person_style_reference.png](design/reference/seated_person_style_reference.png). That image is a style reference only and must not be shipped (its licence is unknown).
+**Feedback from Thiyagu:** the people in the preview looked unfinished. They must look clear and complete, at least as good as `design/reference/seated_person_style_reference.png` (removed 2026-12-28, still in the git history). That image is a style reference only and must not be shipped (its licence is unknown).
 
 Requirements for every person picture:
 - **A clean, finished flat-vector style.** Full body where the pose needs it, correct proportions, and two-tone shading on skin, clothes and hair.
@@ -176,7 +176,7 @@ Requirements for every person picture:
 
 How to get them:
 1. First look for free illustrations whose licence clearly allows use in this app (public domain / CC0, or a licence allowing app use without paid licensing) that match the requirements.
-   - Record every source and licence in `docs/design/ILLUSTRATION_SOURCES.md`.
+   - Record every source and licence in `docs/ILLUSTRATION_SOURCES.md`.
    - Avoid stock sites that need paid licences or attribution inside the app, unless Thiyagu and the PI approve.
    - Ready-made packs rarely have the exact poses needed (phone held one hand-span from the mouth, coughing toward the phone, X-ray film photo).
 2. Otherwise, **draw them as custom SVG files** in the reference style, under `assets/illustrations/` (for example `people/participant_seated.svg`, `cough/phone_distance_*.svg`).

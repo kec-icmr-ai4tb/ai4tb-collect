@@ -54,13 +54,14 @@ app.*.map.json
 /exports_from_phone/
 *.zip
 
-# Participant and clinical data
-data/
-dataset/
-datasets/
-patient_data/
-participant_data/
-clinical_records/
+# Participant and clinical data. The leading slash means the top of the project only:
+# without it, "dataset/" also hid the app code in lib/features/dataset/.
+/data/
+/dataset/
+/datasets/
+/patient_data/
+/participant_data/
+/clinical_records/
 
 # Audio recordings
 *.wav

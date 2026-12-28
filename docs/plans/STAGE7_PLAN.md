@@ -1,6 +1,6 @@
 # Stage 7 plan: field-ready changes
 
-Written 2026-12-22 from [Stage7_prompt_for_Claude_Code.md](Stage7_prompt_for_Claude_Code.md), after reading [PROGRESS.md](PROGRESS.md), [APP_BRIEF.md](APP_BRIEF.md) and the current code.
+Written 2026-12-22 from `Stage7_prompt_for_Claude_Code.md` (removed 2026-12-28, still in the git history), after reading [PROGRESS.md](../PROGRESS.md), [APP_BRIEF.md](../APP_BRIEF.md) and the current code.
 **Status: approved by Thiyagu on 2026-12-22, with the decisions below. Parts A–E built on 2026-12-22 and checked on the PC (`flutter analyze`: no issues; `flutter test`: 231 passing). Not installed on the phone and not committed yet, waiting for Thiyagu.**
 
 ## Decisions (Thiyagu, 2026-12-22)

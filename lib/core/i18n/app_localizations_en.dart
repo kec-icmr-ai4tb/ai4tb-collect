@@ -378,9 +378,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backToHome => 'Back to home';
 
   @override
-  String get newParticipant => 'New participant';
-
-  @override
   String get unfinishedTitle => 'Unfinished visits';
 
   @override
@@ -412,63 +409,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get visitNotFound => 'This visit could not be found.';
 
   @override
-  String get coughPrepTitle => 'Before you record';
-
-  @override
-  String get coughPrepDistance =>
-      'Hold the phone 15–20 cm from the mouth, microphone facing the participant.';
-
-  @override
-  String get coughPrepSeated => 'The participant sits upright.';
-
-  @override
-  String get coughPrepMask => 'Mask removed.';
-
-  @override
-  String get coughPrepQuiet =>
-      'Quiet room: fan or AC off if possible, no one talking.';
-
-  @override
   String get coughAnswerFirst =>
       'Answer the questions above first, then record.';
-
-  @override
-  String ambientSection(String seconds) {
-    return '1 · Quiet-room sample ($seconds s)';
-  }
-
-  @override
-  String get ambientSectionHint =>
-      'Ask everyone to stay quiet. No talking or coughing.';
-
-  @override
-  String recordAmbientSeconds(String seconds) {
-    return 'Record quiet sample ($seconds s)';
-  }
-
-  @override
-  String get ambientRecorded => '✓ Quiet-room sample recorded';
-
-  @override
-  String get ambientNoisy =>
-      '⚠ The room is noisy. Make it quieter if you can, then record the sample again.';
-
-  @override
-  String get recordAmbientAgain => 'Record quiet sample again';
-
-  @override
-  String coughSection(String seconds) {
-    return '2 · Cough recording ($seconds s)';
-  }
-
-  @override
-  String get coughSectionHint =>
-      'Ask the participant to cough 5 times, strongly.';
-
-  @override
-  String recordCoughSeconds(String seconds) {
-    return 'Record cough ($seconds s)';
-  }
 
   @override
   String attemptNumber(String number) {
@@ -586,9 +528,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelRecordedAt => 'Recorded at';
-
-  @override
-  String get labelSourceType => 'Source';
 
   @override
   String get deleteTestItem => 'Delete (test data)';
@@ -1138,12 +1077,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labTestsTitle => 'Lab tests';
 
   @override
-  String get labTestsEmpty => 'No lab tests entered yet.';
-
-  @override
-  String get labAddTest => 'Add a lab test';
-
-  @override
   String get labHistoryEmpty => 'Nothing entered yet.';
 
   @override
@@ -1151,20 +1084,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This lab entry could not be found. Go back and open it again.';
 
   @override
-  String get labSaveNewTitle => 'Save this entry?';
-
-  @override
-  String get labSaveNewBody =>
-      'After saving, any change needs a reason and is kept in the change history.';
-
-  @override
-  String get labSave => 'Save';
-
-  @override
   String get labNewTest => 'New lab test';
-
-  @override
-  String get labChangeTest => 'Change lab test';
 
   @override
   String get labReasonWrongParticipant => 'Entered for the wrong participant';
@@ -2891,4 +2811,149 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get howToUploadLine =>
       'When there is internet, tap Upload now. Finished visits are copied to the project\'s Google Drive, and nothing is deleted from the phone.';
+
+  @override
+  String get devScanTest => 'Report scan test';
+
+  @override
+  String get scanTestHint =>
+      'Checks how well the app reads lab reports. Nothing is saved to any participant, and the photo is deleted afterwards. Cover the patient\'s name and hospital number first.';
+
+  @override
+  String get scanTestWhich => 'Which test is the report about?';
+
+  @override
+  String get scanTestWriting => 'How is the result written?';
+
+  @override
+  String get scanPrinted => 'Printed';
+
+  @override
+  String get scanHandwritten => 'Handwritten';
+
+  @override
+  String get scanTakePhoto => 'Take photo';
+
+  @override
+  String get scanReading => 'Reading the report…';
+
+  @override
+  String get scanUnsupported =>
+      'Scanning needs Android 8 or newer. On this phone, results are entered by hand.';
+
+  @override
+  String scanFailed(String error) {
+    return 'The report could not be read ($error)';
+  }
+
+  @override
+  String get scanCameraOff => 'Camera permission is off.';
+
+  @override
+  String scanCameraError(String error) {
+    return 'The camera could not start ($error)';
+  }
+
+  @override
+  String get scanCameraHint =>
+      'Lay the report flat in good light. Fit it inside the frame.';
+
+  @override
+  String get scanLightOn => 'Light on';
+
+  @override
+  String get scanLightOff => 'Light off';
+
+  @override
+  String get scanCropTitle => 'Mark the report';
+
+  @override
+  String get scanCropHint => 'Drag the four dots to the corners of the report.';
+
+  @override
+  String get scanReadReport => 'Read report';
+
+  @override
+  String get scanCheckTitle => 'Does this match?';
+
+  @override
+  String get scanCheckHint =>
+      'Compare each answer with the paper. To correct one, tap the right answer. Pinch the photo to zoom in.';
+
+  @override
+  String get scanFromScan => 'From the scan – please check';
+
+  @override
+  String get scanChangedByYou => 'Filled in by you';
+
+  @override
+  String get scanNotRead => 'Not found – please fill in';
+
+  @override
+  String get scanUnclear => 'Not clear – please fill in';
+
+  @override
+  String get scanMatches => 'It matches';
+
+  @override
+  String get scanReadText => 'Text the app read';
+
+  @override
+  String get scanNothingRead => 'No text was found.';
+
+  @override
+  String get scanNoticeWrongTest =>
+      'This report seems to be about another test. Nothing was filled in.';
+
+  @override
+  String get scanNoticeTestNotNamed =>
+      'The name of the test was not found. Check that this is the right report.';
+
+  @override
+  String get scanNoticeTrace =>
+      'The report says \"trace\". The form has no answer for this yet.';
+
+  @override
+  String get scanNoticeRifIndeterminate =>
+      'The report says rifampicin \"indeterminate\". The form has no answer for this yet.';
+
+  @override
+  String get scanNoticeCultureType =>
+      'The culture is positive, but the type (TB or NTM) was not clear.';
+
+  @override
+  String get scanNoticeOtherSample => 'The sample is not sputum or BAL.';
+
+  @override
+  String get scanFieldResult => 'Result';
+
+  @override
+  String get scanFieldRif => 'Rifampicin';
+
+  @override
+  String get scanFieldGrade => 'Grade';
+
+  @override
+  String get scanFieldSample => 'Sample';
+
+  @override
+  String get scanFieldDate => 'Date';
+
+  @override
+  String scanTallyTitle(String writing, String count) {
+    return '$writing: $count scanned';
+  }
+
+  @override
+  String scanTallyLine(
+    String field,
+    String correct,
+    String empty,
+    String wrong,
+  ) {
+    return '$field: $correct right, $empty left empty, $wrong wrong';
+  }
+
+  @override
+  String get scanTallyClear => 'Start counting again';
 }

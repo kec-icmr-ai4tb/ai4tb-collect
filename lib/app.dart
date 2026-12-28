@@ -19,6 +19,7 @@ import 'features/login/auth_gate.dart';
 import 'features/records/amend_screen.dart';
 import 'features/records/record_screen.dart';
 import 'features/records/records_screen.dart';
+import 'features/scan/scan_test_screen.dart';
 import 'features/settings/activity_screen.dart';
 import 'features/settings/person_screens.dart';
 import 'features/settings/settings_screen.dart';
@@ -123,6 +124,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(path: 'cough-test', builder: (context, state) => const CoughPrototypeScreen()),
               GoRoute(path: 'style', builder: (context, state) => const StyleGalleryScreen()),
+              GoRoute(path: 'scan-test', builder: (context, state) => const ScanTestScreen()),
             ],
           ),
         ],

@@ -382,9 +382,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get backToHome => 'முகப்புக்குத் திரும்பு';
 
   @override
-  String get newParticipant => 'புதிய பங்கேற்பாளர்';
-
-  @override
   String get unfinishedTitle => 'முடிக்கப்படாத வருகைகள்';
 
   @override
@@ -416,62 +413,8 @@ class AppLocalizationsTa extends AppLocalizations {
   String get visitNotFound => 'இந்த வருகையைக் கண்டுபிடிக்க முடியவில்லை.';
 
   @override
-  String get coughPrepTitle => 'பதிவு செய்வதற்கு முன்';
-
-  @override
-  String get coughPrepDistance =>
-      'தொலைபேசியை வாயிலிருந்து 15–20 செ.மீ தூரத்தில், மைக் பங்கேற்பாளரை நோக்கி இருக்கும்படி பிடிக்கவும்.';
-
-  @override
-  String get coughPrepSeated => 'பங்கேற்பாளர் நிமிர்ந்து அமர வேண்டும்.';
-
-  @override
-  String get coughPrepMask => 'முகக்கவசம் அகற்றப்பட வேண்டும்.';
-
-  @override
-  String get coughPrepQuiet =>
-      'அமைதியான அறை: முடிந்தால் மின்விசிறி அல்லது AC அணைக்கவும், யாரும் பேசக்கூடாது.';
-
-  @override
   String get coughAnswerFirst =>
       'முதலில் மேலே உள்ள கேள்விகளுக்குப் பதிலளித்து, பிறகு பதிவு செய்யவும்.';
-
-  @override
-  String ambientSection(String seconds) {
-    return '1 · அமைதியான அறை மாதிரி ($seconds வி)';
-  }
-
-  @override
-  String get ambientSectionHint =>
-      'அனைவரையும் அமைதியாக இருக்கச் சொல்லவும். பேசவோ இருமவோ கூடாது.';
-
-  @override
-  String recordAmbientSeconds(String seconds) {
-    return 'அமைதி மாதிரியைப் பதிவு செய் ($seconds வி)';
-  }
-
-  @override
-  String get ambientRecorded => '✓ அமைதியான அறை மாதிரி பதிவானது';
-
-  @override
-  String get ambientNoisy =>
-      '⚠ அறையில் சத்தம் உள்ளது. முடிந்தால் அமைதியாக்கி, மாதிரியை மீண்டும் பதிவு செய்யவும்.';
-
-  @override
-  String get recordAmbientAgain => 'அமைதி மாதிரியை மீண்டும் பதிவு செய்';
-
-  @override
-  String coughSection(String seconds) {
-    return '2 · இருமல் பதிவு ($seconds வி)';
-  }
-
-  @override
-  String get coughSectionHint => 'பங்கேற்பாளரை 5 முறை வலுவாக இருமச் சொல்லவும்.';
-
-  @override
-  String recordCoughSeconds(String seconds) {
-    return 'இருமலைப் பதிவு செய் ($seconds வி)';
-  }
 
   @override
   String attemptNumber(String number) {
@@ -590,9 +533,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get labelRecordedAt => 'பதிவு நேரம்';
-
-  @override
-  String get labelSourceType => 'மூலம்';
 
   @override
   String get deleteTestItem => 'நீக்கு (சோதனைத் தரவு)';
@@ -1138,13 +1078,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get labTestsTitle => 'ஆய்வகப் பரிசோதனைகள்';
 
   @override
-  String get labTestsEmpty =>
-      'இன்னும் ஆய்வகப் பரிசோதனை எதுவும் பதிவு செய்யப்படவில்லை.';
-
-  @override
-  String get labAddTest => 'ஆய்வகப் பரிசோதனையைச் சேர்க்கவும்';
-
-  @override
   String get labHistoryEmpty => 'இன்னும் எதுவும் பதிவு செய்யப்படவில்லை.';
 
   @override
@@ -1152,20 +1085,7 @@ class AppLocalizationsTa extends AppLocalizations {
       'இந்த ஆய்வகப் பதிவைக் கண்டுபிடிக்க முடியவில்லை. பின்சென்று மீண்டும் திறக்கவும்.';
 
   @override
-  String get labSaveNewTitle => 'இதைச் சேமிக்கவா?';
-
-  @override
-  String get labSaveNewBody =>
-      'சேமித்த பிறகு, எந்த மாற்றத்துக்கும் காரணம் தேவை; அது மாற்ற வரலாற்றில் வைக்கப்படும்.';
-
-  @override
-  String get labSave => 'சேமி';
-
-  @override
   String get labNewTest => 'புதிய ஆய்வகப் பரிசோதனை';
-
-  @override
-  String get labChangeTest => 'ஆய்வகப் பரிசோதனையை மாற்று';
 
   @override
   String get labReasonWrongParticipant =>
@@ -2907,4 +2827,150 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get howToUploadLine =>
       'இணையம் இருக்கும்போது \"இப்போது பதிவேற்றவும்\" அழுத்துங்கள். நிறைவு செய்த வருகைகள் திட்டத்தின் Google Drive-க்கு நகலெடுக்கப்படும்; கைபேசியிலிருந்து எதுவும் நீக்கப்படாது.';
+
+  @override
+  String get devScanTest => 'அறிக்கை ஸ்கேன் சோதனை';
+
+  @override
+  String get scanTestHint =>
+      'ஆய்வக அறிக்கைகளை ஆப் எவ்வளவு சரியாகப் படிக்கிறது என்பதைச் சோதிக்கிறது. எந்தப் பங்கேற்பாளருக்கும் எதுவும் சேமிக்கப்படாது; புகைப்படம் பிறகு நீக்கப்படும். முதலில் நோயாளியின் பெயரையும் மருத்துவமனை எண்ணையும் மறைக்கவும்.';
+
+  @override
+  String get scanTestWhich => 'அறிக்கை எந்தப் பரிசோதனையைப் பற்றியது?';
+
+  @override
+  String get scanTestWriting => 'முடிவு எப்படி எழுதப்பட்டுள்ளது?';
+
+  @override
+  String get scanPrinted => 'அச்சிடப்பட்டது';
+
+  @override
+  String get scanHandwritten => 'கையால் எழுதப்பட்டது';
+
+  @override
+  String get scanTakePhoto => 'புகைப்படம் எடு';
+
+  @override
+  String get scanReading => 'அறிக்கை படிக்கப்படுகிறது…';
+
+  @override
+  String get scanUnsupported =>
+      'ஸ்கேன் செய்ய Android 8 அல்லது புதியது தேவை. இந்த போனில் முடிவுகளைக் கையால் உள்ளிடவும்.';
+
+  @override
+  String scanFailed(String error) {
+    return 'அறிக்கையைப் படிக்க முடியவில்லை ($error)';
+  }
+
+  @override
+  String get scanCameraOff => 'கேமரா அனுமதி இல்லை.';
+
+  @override
+  String scanCameraError(String error) {
+    return 'கேமராவைத் தொடங்க முடியவில்லை ($error)';
+  }
+
+  @override
+  String get scanCameraHint =>
+      'நல்ல வெளிச்சத்தில் அறிக்கையைத் தட்டையாக வைக்கவும். சட்டகத்துக்குள் பொருத்தவும்.';
+
+  @override
+  String get scanLightOn => 'விளக்கு போடு';
+
+  @override
+  String get scanLightOff => 'விளக்கு அணை';
+
+  @override
+  String get scanCropTitle => 'அறிக்கையைக் குறிக்கவும்';
+
+  @override
+  String get scanCropHint =>
+      'நான்கு புள்ளிகளையும் அறிக்கையின் மூலைகளுக்கு இழுக்கவும்.';
+
+  @override
+  String get scanReadReport => 'அறிக்கையைப் படி';
+
+  @override
+  String get scanCheckTitle => 'இது பொருந்துகிறதா?';
+
+  @override
+  String get scanCheckHint =>
+      'ஒவ்வொரு பதிலையும் காகிதத்துடன் ஒப்பிடவும். திருத்த, சரியான பதிலைத் தொடவும். படத்தைப் பெரிதாக்க இரு விரல்களால் விரிக்கவும்.';
+
+  @override
+  String get scanFromScan => 'ஸ்கேனிலிருந்து – சரிபார்க்கவும்';
+
+  @override
+  String get scanChangedByYou => 'நீங்கள் நிரப்பியது';
+
+  @override
+  String get scanNotRead => 'கிடைக்கவில்லை – நிரப்பவும்';
+
+  @override
+  String get scanUnclear => 'தெளிவாக இல்லை – நிரப்பவும்';
+
+  @override
+  String get scanMatches => 'பொருந்துகிறது';
+
+  @override
+  String get scanReadText => 'ஆப் படித்த உரை';
+
+  @override
+  String get scanNothingRead => 'எந்த உரையும் கிடைக்கவில்லை.';
+
+  @override
+  String get scanNoticeWrongTest =>
+      'இந்த அறிக்கை வேறு பரிசோதனையைப் பற்றியது போல் தெரிகிறது. எதுவும் நிரப்பப்படவில்லை.';
+
+  @override
+  String get scanNoticeTestNotNamed =>
+      'பரிசோதனையின் பெயர் கிடைக்கவில்லை. இது சரியான அறிக்கையா எனப் பார்க்கவும்.';
+
+  @override
+  String get scanNoticeTrace =>
+      'அறிக்கையில் \"trace\" என்று உள்ளது. படிவத்தில் இதற்கான பதில் இன்னும் இல்லை.';
+
+  @override
+  String get scanNoticeRifIndeterminate =>
+      'அறிக்கையில் ரிஃபாம்பிசின் \"indeterminate\" என்று உள்ளது. படிவத்தில் இதற்கான பதில் இன்னும் இல்லை.';
+
+  @override
+  String get scanNoticeCultureType =>
+      'கல்ச்சர் பாசிட்டிவ், ஆனால் வகை (TB அல்லது NTM) தெளிவாக இல்லை.';
+
+  @override
+  String get scanNoticeOtherSample => 'மாதிரி சளி அல்லது BAL அல்ல.';
+
+  @override
+  String get scanFieldResult => 'முடிவு';
+
+  @override
+  String get scanFieldRif => 'ரிஃபாம்பிசின்';
+
+  @override
+  String get scanFieldGrade => 'தரம்';
+
+  @override
+  String get scanFieldSample => 'மாதிரி';
+
+  @override
+  String get scanFieldDate => 'தேதி';
+
+  @override
+  String scanTallyTitle(String writing, String count) {
+    return '$writing: $count ஸ்கேன்';
+  }
+
+  @override
+  String scanTallyLine(
+    String field,
+    String correct,
+    String empty,
+    String wrong,
+  ) {
+    return '$field: $correct சரி, $empty காலி, $wrong தவறு';
+  }
+
+  @override
+  String get scanTallyClear => 'எண்ணிக்கையை மீண்டும் தொடங்கு';
 }

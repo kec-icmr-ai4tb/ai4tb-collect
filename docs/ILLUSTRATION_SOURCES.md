@@ -6,16 +6,16 @@ Where every picture in the app comes from, and under what licence (STAGE5_PLAN Â
 
 **All pictures are drawn for this project.** No third-party illustrations, icons-as-pictures or stock art are used, so there is no licence to track and nothing to credit inside the app.
 
-The style reference [reference/seated_person_style_reference.png](reference/seated_person_style_reference.png) (licence unknown) was used only to judge the level of finish. It is not shipped, copied or traced.
+A style reference picture (licence unknown, removed 2026-12-28, still in the git history) was used only to judge the level of finish. It is not shipped, copied or traced.
 
 ## How the pictures are made
 
-- Source: [tool/illustrations/](../../tool/illustrations/) (Dart).
+- Source: [tool/illustrations/](../tool/illustrations/) (Dart).
   - `parts.dart` and `things.dart`: the drawing parts (heads, bodies, hands, clothes, chair, phone, fan, TV, X-ray film, clipboardâ€¦) with one shared palette.
   - `scenes.dart`: which parts make up each picture, and which files (layers) it is split into.
-- Run `dart run tool/illustrations/make_illustrations.dart` to rewrite the SVG files in [assets/illustrations/](../../assets/illustrations/). Add `--sheet <file.html>` to get a page that shows every picture in a browser.
+- Run `dart run tool/illustrations/make_illustrations.dart` to rewrite the SVG files in [assets/illustrations/](../assets/illustrations/). Add `--sheet <file.html>` to get a page that shows every picture in a browser.
 - A test fails if the SVG files don't match the source, contain text, or load anything from outside the app.
-- The app's list of pictures, with the movement of each layer, is in [lib/core/ui/illustrations.dart](../../lib/core/ui/illustrations.dart).
+- The app's list of pictures, with the movement of each layer, is in [lib/core/ui/illustrations.dart](../lib/core/ui/illustrations.dart).
 
 ## Pictures (19, in 35 layer files)
 

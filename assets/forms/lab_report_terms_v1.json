@@ -1,0 +1,72 @@
+{
+  "termsId": "lab_report_terms",
+  "version": "1.0.0-draft",
+  "notes": "Words the report scanner understands (STAGE8_PLAN section 4) and the lab form answers they lead to. Draft: add each hospital's own wording after testing on real reports. All in lower case, without punctuation. Longer phrases win over shorter ones.",
+  "minConfidence": 0.6,
+  "tests": {
+    "cbnaat": {"kind": "naat", "words": ["cbnaat", "cb naat", "genexpert", "gene xpert", "xpert", "gene expert", "cartridge based nucleic acid amplification test"]},
+    "truenat": {"kind": "naat", "words": ["truenat", "true nat", "trunat", "truelab", "chip based naat"]},
+    "afb_smear": {"kind": "smear", "words": ["afb", "afb smear", "smear", "sputum smear", "sputum microscopy", "smear microscopy", "acid fast", "acid fast bacilli", "zn stain", "zn staining", "z n stain", "ziehl neelsen", "auramine", "fluorescent microscopy", "led fm"]},
+    "culture": {"kind": "culture", "words": ["culture", "afb culture", "culture for afb", "tb culture", "culture for tb", "mtb culture", "culture for mtb", "culture for mycobacterium tuberculosis", "culture for m tuberculosis", "culture for mycobacteria", "mycobacterial culture", "culture and dst", "culture dst", "culture and drug susceptibility", "culture and sensitivity", "mgit", "mgit culture", "culture mgit", "lj medium", "lj culture", "lowenstein jensen", "liquid culture", "solid culture"]}
+  },
+  "otherTests": ["lpa", "line probe assay", "line probe", "igra", "mantoux", "tst", "drug susceptibility", "drug susceptibility testing", "dst"],
+  "words": {
+    "mtb": ["mtb", "mtbc", "m tb", "mtb complex", "m tuberculosis", "m tuberculosis complex", "mycobacterium tuberculosis", "mycobacterium tuberculosis complex"],
+    "ntm": ["ntm", "mott", "non tuberculous", "non tuberculous mycobacteria", "nontuberculous mycobacteria", "nontuberculous", "atypical mycobacteria"],
+    "rif": ["rif", "rifampicin", "rifampin", "rif resistance", "rifampicin resistance", "resistance to rifampicin", "resistance", "rr"],
+    "assay": ["mtb rif", "mtb rif assay", "mtb rif ultra", "mtb rif dx", "mtb plus"],
+    "positive": ["positive", "pos"],
+    "verb": ["detected", "seen", "found", "isolated", "grown", "growth"],
+    "negative": [
+      "negative", "neg", "nil", "absent", "undetected", "undetectable",
+      "not detected", "not detectable", "not seen", "not found", "not isolated", "not grown", "not present",
+      "none detected", "none seen", "none found",
+      "no afb", "no afb seen", "no afb detected", "no afb found", "no acid fast bacilli", "no acid fast bacilli seen", "no acid fast bacilli found", "no acid fast bacilli detected", "no bacilli seen",
+      "no growth", "no growth seen", "no mycobacteria", "no mycobacterial growth", "no mtb", "no mtb detected", "no mycobacterium tuberculosis", "no m tuberculosis"
+    ],
+    "invalid": ["invalid", "error", "no result"],
+    "indeterminate": ["indeterminate", "inconclusive", "equivocal"],
+    "resistant": ["resistant", "resistance positive"],
+    "sensitive": ["sensitive", "susceptible"],
+    "trace": ["trace", "traces"],
+    "contaminated": ["contaminated", "contamination"],
+    "notContaminated": ["not contaminated", "no contamination"],
+    "scanty": ["scanty", "scant"],
+    "negator": ["not", "no", "non", "none", "without"],
+    "otherSubject": ["hiv", "covid", "sars", "hbsag", "hcv", "pus cells", "pus cell", "epithelial cells", "epithelial cell", "gram stain", "fungal elements", "isoniazid", "inh", "fluoroquinolone", "positive control", "negative control", "internal control", "probe check", "spc"],
+    "resultLabel": ["result", "results", "final result", "test result", "impression", "conclusion", "finding", "findings", "observation", "opinion", "status", "report"],
+    "ignoreLine": ["clinical history", "history", "previous", "previously", "indication", "reason for testing", "reason for test", "provisional diagnosis", "clinical diagnosis", "type of patient", "culture and dst laboratory", "culture dst laboratory", "culture laboratory", "culture lab"],
+    "legend": ["interpretation", "reference range", "disclaimer", "limitations", "note", "notes", "grading scale", "grading chart", "grading system"],
+    "sputum": ["sputum"],
+    "bal": ["bal", "bronchoalveolar lavage", "broncho alveolar lavage", "bronchial wash", "bronchial washing", "bronchial washings", "bronchoscopy wash", "lavage"],
+    "otherSample": ["pleural fluid", "urine", "gastric aspirate", "gastric lavage", "lymph node", "csf", "tissue", "pus sample", "stool", "blood sample", "ascitic fluid"],
+    "reportDate": ["report date", "date of report", "reported on", "reported", "reporting date", "date of reporting", "result date", "date of result", "date reported", "report on"],
+    "otherDate": ["collected", "collected on", "collection", "collection date", "date of collection", "sample date", "specimen date", "received", "received on", "receipt", "date of receipt", "registered", "registration", "dob", "birth", "date of birth", "request", "date of request", "requested", "referral", "admission", "admitted", "printed", "printed on", "tested", "test date", "date of test", "date tested", "examined", "examination date", "date of examination", "treatment", "diagnosis"],
+    "date": ["date", "dated", "dt"]
+  },
+  "skip": ["is", "was", "were", "are", "the", "of", "in", "on", "by", "with", "for", "and", "an", "has", "been", "be", "complex", "dna", "gene", "ultra", "final", "test", "name", "value", "sample", "specimen", "low", "very", "medium", "high", "level", "levels", "load", "bacilli", "bacillus", "microscopy", "examination", "per", "fields", "field", "oil", "immersion", "tb", "tuberculosis", "mycobacterium", "mycobacteria", "grade", "grading", "stain", "staining", "method", "detection"],
+  "linking": ["is", "was", "were", "are", "has", "been", "complex", "dna", "bacilli", "tuberculosis", "very", "low", "medium", "high"],
+  "fields": {
+    "result": {
+      "question": "lab_result",
+      "values": {"positive": "mtb_detected", "negative": "mtb_not_detected", "invalid": "no_valid_result"}
+    },
+    "culture": {
+      "question": "lab_culture_result",
+      "values": {"positiveMtb": "positive_mtb", "positiveNtm": "positive_ntm", "negative": "negative", "contaminated": "contaminated"}
+    },
+    "rif": {
+      "question": "lab_rif_resistance",
+      "values": {"detected": "detected", "notDetected": "not_detected"}
+    },
+    "grade": {
+      "question": "lab_smear_grade",
+      "values": {"scanty": "scanty", "1": "1plus", "2": "2plus", "3": "3plus"}
+    },
+    "sample": {
+      "question": "lab_sample_type",
+      "values": {"sputum": "sputum", "bal": "bal"}
+    },
+    "date": {"question": "lab_result_date", "values": {}}
+  }
+}

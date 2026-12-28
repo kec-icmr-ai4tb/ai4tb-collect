@@ -35,6 +35,7 @@ AI work happens later, outside this app, using the dataset it produces.
 7. **Names, phone numbers and hospital numbers are kept apart** from research data and never included in the research export.
 8. **Test data never mixes with real data.** Test mode records are stored separately and excluded from exports by default.
 9. **Questions live in a versioned form-definition file**, not hard-coded in screens, so clinicians can change questions without rewriting the app. Every saved record stores the form version used.
+10. **The app is standalone** (Thiyagu, 2026-12-26). Everything works offline. The Google Drive upload is the only part that may use the internet: no other online service, and no library that sends data out or downloads parts after installation.
 
 ## 4. App structure (screens)
 
@@ -81,7 +82,7 @@ One section per screen. A progress bar shows "Step 3 of 9". **Save & exit** is a
 
 **Draft list:** the questions above come from the ICMR proposal's variable table (demographic, clinical, risk factors) and the CODA TB DREAM clinical variables. A clinician must review them before the form is frozen as v1.
 
-**Lighter visit (Stage 7, visit form `1.3.0-draft`, details in [STAGE7_PLAN.md](STAGE7_PLAN.md) §6):** answers are picked, not typed (only the hospital ID and the consent serial number are typed). "Other – describe" boxes, education, socioeconomic status and "other symptoms" are no longer asked. Optional questions sit under "More details (optional)". New required questions: "Smoked in the last 7 days?" and, after earlier TB treatment, "Where was the earlier TB?". Questions no longer asked keep their old answers, which are still exported.
+**Lighter visit (Stage 7, visit form `1.3.0-draft`, details in [STAGE7_PLAN.md](plans/STAGE7_PLAN.md) §6):** answers are picked, not typed (only the hospital ID and the consent serial number are typed). "Other – describe" boxes, education, socioeconomic status and "other symptoms" are no longer asked. Optional questions sit under "More details (optional)". New required questions: "Smoked in the last 7 days?" and, after earlier TB treatment, "Where was the earlier TB?". Questions no longer asked keep their old answers, which are still exported.
 
 **Show/skip logic:** follow-up questions appear only when relevant (e.g. "fever duration" only if fever = Yes). Number fields have allowed ranges. A value outside the typical range shows a soft warning ("Are you sure? 250 kg"); a value outside the possible range is blocked.
 
@@ -201,7 +202,7 @@ export_<site>_<date>/
 - Uploads queue offline and retry automatically.
 - Local data is deleted only after a confirmed upload **and** an admin action.
 - Candidate destinations: institutional server (preferred), Kongu Google Workspace Drive, or an Indian-region cloud bucket.
-- **Decided 2026-11-21:** for the data-collection phase, the Google Drive of a project-only Google account (approved by the hospital). Details in [STAGE6_PLAN.md](STAGE6_PLAN.md) §2.
+- **Decided 2026-11-21:** for the data-collection phase, the Google Drive of a project-only Google account (approved by the hospital). Details in [STAGE6_PLAN.md](plans/STAGE6_PLAN.md) §2.
 - **Built 2026-11-21 (6b):** upload from Home → Upload to Google Drive (admin), over Wi-Fi or mobile data, X-rays included by default. Only new or changed files are sent and each is checked against Google's checksum; nothing is deleted from the phone or from Drive, and changes made later (e.g. an X-ray added) go up at the next upload. STAGE6_PLAN §2.5.
 - **[CONFIRM with PI/IEC]**: real patient data may only go to storage the ethics committee approves. Use test data only until then.
 
@@ -220,7 +221,7 @@ export_<site>_<date>/
 - Works one-handed in portrait. Landscape is not needed.
 - Auto-lock after 5 minutes idle (PIN to return). The visit stays saved.
 - Clear empty states and plain error messages ("Microphone permission is off. Tap here to turn it on.").
-- **Look and feel (agreed 2026-11-18; details in [STAGE5_PLAN.md](STAGE5_PLAN.md) §4):**
+- **Look and feel (agreed 2026-11-18; details in [STAGE5_PLAN.md](plans/STAGE5_PLAN.md) §4):**
   - A friendly, modern look with one rounded icon set and bundled Noto Sans / Noto Sans Tamil fonts.
   - Finished-looking flat-vector illustrations of Indian people, with no words inside pictures.
   - Short animations (150–400 ms) that never slow the worker down and switch off with Android's "Remove animations" setting.
@@ -271,9 +272,9 @@ Each stage ends with the app running on the test phone and a short checklist the
 | 2 | Local database, form engine from JSON, Tamil/English switch, steps 1–7 of the visit, auto-save, resume. | A full test participant can be entered, closed mid-way and resumed. Every screen works in both languages. |
 | 3 | Full cough step with quality check and retries; X-ray step; review and finish screens. | A complete visit finishes; rejected attempts are kept; X-ray original bytes unchanged (checksum matches). |
 | 4 | Records list, lab results entry, final classification, **export ZIP**. | The export opens on the PC with the structure in section 10; no identifiers inside; checksums verify. |
-| 5 | Workers + PIN login (Worker/Admin roles), setup wizard, Settings, device registration, test mode, auto-lock, database encryption, screenshot block, and the **design upgrade** (new look, illustrations, animations, cough picture guide). Built in parts 5a–5e, see [STAGE5_PLAN.md](STAGE5_PLAN.md). | Test-mode data is excluded from export; changes appear in the audit log; workers can't reach admin actions; the database file can't be read without the key; every screen uses the new look. |
+| 5 | Workers + PIN login (Worker/Admin roles), setup wizard, Settings, device registration, test mode, auto-lock, database encryption, screenshot block, and the **design upgrade** (new look, illustrations, animations, cough picture guide). Built in parts 5a–5e, see [STAGE5_PLAN.md](plans/STAGE5_PLAN.md). | Test-mode data is excluded from export; changes appear in the audit log; workers can't reach admin actions; the database file can't be read without the key; every screen uses the new look. |
 | 6 | Cloud upload (after the destination is approved), natural-cough mode. | Upload queue survives no-internet and app restart; uploaded package matches the export. |
-| 7 | Field-ready changes: hospital patient ID typed twice with a duplicate check, "Which tests?" step, one card per test with a read-back before saving, a lighter visit, one phone for all three hospitals. See [STAGE7_PLAN.md](STAGE7_PLAN.md). | A repeat hospital ID is blocked; lab reports are entered from the cards; old data still opens and exports; the export passes `verify_export` with both forms. |
+| 7 | Field-ready changes: hospital patient ID typed twice with a duplicate check, "Which tests?" step, one card per test with a read-back before saving, a lighter visit, one phone for all three hospitals. See [STAGE7_PLAN.md](plans/STAGE7_PLAN.md). | A repeat hospital ID is blocked; lab reports are entered from the cards; old data still opens and exports; the export passes `verify_export` with both forms. |
 
 ## 16. Open questions for the PI and clinicians
 
