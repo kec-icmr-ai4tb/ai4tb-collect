@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-29 (report scan on the four lab test cards; keyboard closes by itself; both not on the phone yet). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-29 (report scan on the four lab test cards; keyboard closes by itself; both installed on the phone, waiting for the phone check). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-29 (report scan on the four lab test cards; keyboard close
 | 5 | Workers + PIN (Worker/Admin roles), setup wizard, settings, device registration, test mode, auto-lock, encryption, screenshot block, **design upgrade** (audit log moved to 4a) | **Done** (plan: [STAGE5_PLAN.md](plans/STAGE5_PLAN.md), parts 5a–5e). Installed 2026-11-20 (database moved to the encrypted file, row counts checked against the PC backup), phone check by Thiyagu: all good, pictures approved |
 | 6 | Dataset view, cloud upload, natural-cough mode | **In progress** (plan: [STAGE6_PLAN.md](plans/STAGE6_PLAN.md)): 6a Dataset view and 6b Google Drive upload built 2026-11-21, both waiting for the phone check; 6c natural cough not started |
 | 7 | Field-ready changes: hospital patient ID, test selection, simple lab-report entry, lighter visit, one phone for all hospitals | **Built** 2026-12-22 ([STAGE7_PLAN.md](plans/STAGE7_PLAN.md), Parts A–E; Part F not touched). Installed 2026-12-23 over the Stage 6 app (database upgraded 6 → 7 on the phone; a copy of the database was saved on the PC first). Waiting for Thiyagu's phone check |
-| 8 | Scan a lab report: read the paper report and fill in the result (the PI asked for NLP) | **In progress** ([STAGE8_PLAN.md](plans/STAGE8_PLAN.md)): 8a, the hidden test screen, installed 2026-12-28. 8b, the scan on the real test cards, built 2026-12-29 (Thiyagu chose to go ahead before the test on real reports), not on the phone yet. 8c (traceability) not started |
+| 8 | Scan a lab report: read the paper report and fill in the result (the PI asked for NLP) | **In progress** ([STAGE8_PLAN.md](plans/STAGE8_PLAN.md)): 8a, the hidden test screen, installed 2026-12-28. 8b, the scan on the real test cards, built 2026-12-29 (Thiyagu chose to go ahead before the test on real reports), installed the same day, waiting for the phone check. 8c (traceability) not started |
 
 ## In progress
 
@@ -38,7 +38,7 @@ Visit form `1.6.0-draft`. Thiyagu went through the numbered question list. 356 t
 - To confirm with the PI or a doctor: the rules on group C/D and TB medicines, healthy with COPD or asthma, and consent under 18. The new Tamil texts are an unreviewed draft.
 - Suggested and turned down by Thiyagu for now: known COPD/asthma filled in from the group C disease, chest X-ray ticked from the X-ray step, "TB medicines now" before "treated before".
 
-### Stage 8b (scan on the lab cards), built 2026-12-29, not on the phone yet
+### Stage 8b (scan on the lab cards), built 2026-12-29, installed 2026-12-29 15:19 (data checked: unchanged)
 - **Scan report** on the cards of CBNAAT, TrueNat, AFB smear and culture, and Take photo / Choose file at the top of a new result. Entering by hand stays as it was. Not for the radiologist's X-ray reading (free sentences), nor for changing a saved result.
 - **Flow:** photo → four corners → "Does this match?" → read-back → save. If the scan could not read something, the entry page opens with that field empty and marked; the defaults (sputum, today) never fill it in.
 - **Right patient?** The hospital ID on the report is compared with the participant's: same, looks different, or not found (`lib/core/scan/patient_id_check.dart`; the words before an ID are `patientIdLabels` in the terms file, `1.1.0-draft`). A warning only. The ID that was read is not kept.
@@ -48,7 +48,7 @@ Visit form `1.6.0-draft`. Thiyagu went through the numbered question list. 356 t
 - **Tests:** 371 in total, all passing.
 - **Not proven:** reading real reports, above all handwriting. Nothing marks a result as scanned yet (that is 8c). PI decisions 3–5 in STAGE8_PLAN §7 are still open; the suggestions there are followed (photo not kept, no new fields).
 
-### Keyboard closes by itself (Thiyagu, 2026-12-29), not on the phone yet
+### Keyboard closes by itself (Thiyagu, 2026-12-29), installed with 8b
 On the question pages the keyboard closes on a touch outside the text box (such as an answer) and on scrolling; going from one box to the next keeps it open. Wheels and a number pad of our own were discussed and not chosen.
 
 ### Stage 8a (report scan test), built 2026-12-28
