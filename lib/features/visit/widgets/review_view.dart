@@ -12,6 +12,7 @@ import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/illustrations.dart';
 import '../../../core/ui/motion.dart';
 import '../../cough/widgets/cough_step_section.dart';
+import '../../xray/xray_preview.dart';
 import '../visit_controller.dart';
 import 'question_tile.dart';
 import 'visit_parts.dart';
@@ -152,6 +153,9 @@ class _StepCard extends StatelessWidget {
       if (step.kind == StepKind.xray && state.xrayFileNeeded) {
         final count = state.keptXrays.length;
         rows.add(_StatusText(text: count == 0 ? l10n.reviewNoXray : '✓ ${l10n.reviewXrayFiles('$count')}', bad: count == 0));
+        for (final x in state.keptXrays) {
+          rows.add(Padding(padding: const EdgeInsets.only(top: 6), child: XrayViewButton(fileName: x.fileName)));
+        }
       }
     }
 

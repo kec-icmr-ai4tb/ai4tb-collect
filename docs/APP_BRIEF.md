@@ -118,6 +118,8 @@ The on-device check is a simple v1 quality gate. The proposal's full Cough Activ
 
 - **Available?** Yes / No / Pending (taken but not yet received).
 - **Source:** the original digital file from the hospital system, copied to the phone and chosen with "Choose file" (DICOM preferred, or PNG/JPEG export). No photos of films or screens (Thiyagu, 2026-12-26: X-rays are uploaded digitally). Each file is stored with source `digital_file`; the question "What will you attach?" is no longer asked (visit form `1.5.0-draft`). Older entries may hold `film_photo` or `screen_photo`; those files are kept.
+- **File types (Thiyagu, 2026-12-29):** DICOM with any extension or none, JPEG, PNG, told apart by the file's contents. Other files, a CD's index file (`DICOMDIR`) and DICOM files without a picture are refused with the reason.
+- **Preview (Thiyagu, 2026-12-29):** each attached X-ray shows its picture and opens large with zoom, also from Review and Records. For checking that it is the right file, not for reading the X-ray.
 - **Details:** X-ray date, view (PA / AP / lateral), place taken.
 - The app copies the original file **byte for byte**, with no resizing or recompression, and stores a SHA-256 checksum.
 - **Privacy warning:** X-ray files can contain the patient's name. The app marks every X-ray file as `may_contain_identifiers`. De-identification happens in the export/processing pipeline before data reaches the research dataset. **[CONFIRM approach with PI]**

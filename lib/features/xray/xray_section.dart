@@ -19,11 +19,13 @@ import '../../core/ui/illustrations.dart';
 import '../../core/storage/media_dirs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/message_banner.dart';
+import '../../core/xray/xray_format.dart';
 import '../records/amend_session.dart';
 import '../visit/visit_controller.dart';
 import '../visit/widgets/question_tile.dart';
 import '../visit/widgets/visit_parts.dart';
 import 'xray_import.dart';
+import 'xray_preview.dart';
 
 /// What new files are stored as. Earlier entries may also hold `film_photo` or `screen_photo`.
 const xrayDigitalFile = 'digital_file';
@@ -66,6 +68,7 @@ class _XraySectionState extends ConsumerState<XraySection> {
 
   Future<void> _attach() async {
     setState(() => _error = null);
+    final l10n = AppLocalizations.of(context);
     final picker = ref.read(xrayPickerProvider);
     try {
       final picked = await withoutAutoLock(ref, 'xray_picker', picker.chooseFile);
@@ -76,22 +79,30 @@ class _XraySectionState extends ConsumerState<XraySection> {
       final visit = widget.state.visit;
       await importer.import(
         source: File(picked.path),
-        originalName: picked.name,
         visit: visit,
         sourceType: xrayDigitalFile,
         formVersion: widget.state.form.version,
         operatorId: appContext.operatorId,
         audit: auditStampFor(visit, appContext, ref.read(amendReasonProvider(visit.id))),
       );
+    } on XrayRefused catch (e) {
+      if (mounted) setState(() => _error = _refusedText(l10n, e.problem));
     } on PlatformException catch (e) {
-      if (mounted) setState(() => _error = e.message ?? e.code);
+      if (mounted) setState(() => _error = l10n.xrayCopyFailed(e.message ?? e.code));
     } catch (e) {
-      if (mounted) setState(() => _error = e is XrayCopyException ? e.message : '$e');
+      if (mounted) setState(() => _error = l10n.xrayCopyFailed(e is XrayCopyException ? e.message : '$e'));
     } finally {
       if (mounted) setState(() => _copying = false);
       unawaited(picker.clearCopies().catchError((_) {}));
     }
   }
+
+  static String _refusedText(AppLocalizations l10n, XrayProblem problem) => switch (problem) {
+    XrayProblem.notAnXray => l10n.xrayRefusedType,
+    XrayProblem.cdIndex => l10n.xrayRefusedIndex,
+    XrayProblem.noPicture => l10n.xrayRefusedNoPicture,
+    XrayProblem.empty => l10n.xrayRefusedEmpty,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +118,7 @@ class _XraySectionState extends ConsumerState<XraySection> {
         if (_error case final error?)
           MessageBanner(
             icon: Icons.error_outline,
-            text: l10n.xrayCopyFailed(error),
+            text: error,
             actionLabel: l10n.dismiss,
             onTap: () => setState(() => _error = null),
           ),
@@ -140,8 +151,6 @@ class _XrayCard extends ConsumerWidget {
   final XrayFileRow file;
   final VisitRow visit;
   final Question? sourceQuestion;
-
-  static const _images = {'png', 'jpg', 'jpeg'};
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -180,13 +189,7 @@ class _XrayCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (path != null && _images.contains(file.extension))
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.file(File(path), height: 180, fit: BoxFit.contain, cacheWidth: 600),
-                )
-              else
-                const Icon(Icons.insert_drive_file_outlined, size: 56, color: AppColors.primary),
+              XrayThumbnail(fileName: file.fileName),
               const SizedBox(height: 8),
               Text(file.fileName, style: theme.textTheme.titleMedium),
               if (sourceChoice != null) Text(choiceLabel(l10n, sourceChoice, lang), style: theme.textTheme.bodySmall),

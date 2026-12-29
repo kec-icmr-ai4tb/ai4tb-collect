@@ -39,6 +39,7 @@ dependencies:
   http: ^1.6.0
   camera: 0.12.2
   paddle_ocr_native: 0.1.1
+  j2k: 1.0.0
 
 dev_dependencies:
   flutter_test:

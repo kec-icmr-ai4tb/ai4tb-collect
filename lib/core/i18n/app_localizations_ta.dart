@@ -576,7 +576,34 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get xrayFileHint =>
-      'சிறந்தது: மருத்துவமனை அமைப்பிலிருந்து வரும் அசல் கோப்பு (DICOM, PNG அல்லது JPEG).';
+      'சிறந்தது: மருத்துவமனை அமைப்பிலிருந்து வரும் அசல் கோப்பு (.dcm, அதாவது DICOM). JPEG, PNG கோப்புகளும் ஏற்கப்படும்.';
+
+  @override
+  String get xrayView => 'எக்ஸ்-ரேயைப் பார்';
+
+  @override
+  String get xrayViewHint =>
+      'பெரிதாக்க இரண்டு விரல்களால் விரிக்கவும். இது கோப்பைச் சரிபார்க்க மட்டுமே. சேமித்த எக்ஸ்-ரே மாறாது.';
+
+  @override
+  String get xrayPreviewFailed =>
+      'எக்ஸ்-ரே சேமிக்கப்பட்டது, ஆனால் அதன் படத்தை இந்தச் செயலியில் காட்ட முடியவில்லை.';
+
+  @override
+  String get xrayRefusedType =>
+      '✕ இது எக்ஸ்-ரே கோப்பு அல்ல. DICOM (.dcm), JPEG அல்லது PNG கோப்பைத் தேர்வு செய்யவும்.';
+
+  @override
+  String get xrayRefusedIndex =>
+      '✕ இது எக்ஸ்-ரே CD-யில் உள்ள கோப்புகளின் பட்டியல் மட்டுமே (DICOMDIR). எக்ஸ்-ரே கோப்பையே தேர்வு செய்யவும். அது பெரும்பாலும் DICOM அல்லது IMAGES என்ற கோப்புறையில் இருக்கும்.';
+
+  @override
+  String get xrayRefusedNoPicture =>
+      '✕ இந்த DICOM கோப்பில் படம் இல்லை. எக்ஸ்-ரே உள்ள கோப்பைத் தேர்வு செய்யவும்.';
+
+  @override
+  String get xrayRefusedEmpty =>
+      '✕ இந்தக் கோப்பு காலியாக உள்ளது. அதை மீண்டும் கைபேசிக்கு நகலெடுக்கவும்.';
 
   @override
   String get xrayCopying => 'கோப்பு நகலெடுக்கப்படுகிறது…';
@@ -2807,7 +2834,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get howToXrayFileLine =>
-      'எக்ஸ்-ரே கோப்பை இந்தக் கைபேசியில் நகலெடுத்து, \"கோப்பைத் தேர்வு செய்\" அழுத்தி அதைத் தேர்ந்தெடுங்கள். செயலி அதன் சரியான நகலை வைத்திருக்கும்.';
+      'எக்ஸ்-ரே கோப்பை இந்தக் கைபேசியில் நகலெடுத்து, \"கோப்பைத் தேர்வு செய்\" அழுத்தி அதைத் தேர்ந்தெடுங்கள். செயலி அதன் சரியான நகலை வைத்திருக்கும். சரியான எக்ஸ்-ரேதானா என்று பார்க்க \"எக்ஸ்-ரேயைப் பார்\" அழுத்துங்கள்.';
 
   @override
   String get howToXrayLater => 'இன்னும் கிடைக்கவில்லையா?';

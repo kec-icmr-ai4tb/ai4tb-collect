@@ -572,7 +572,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xrayFileHint =>
-      'Best: the original file from the hospital system (DICOM, PNG or JPEG).';
+      'Best: the original file from the hospital system (.dcm, also called DICOM). JPEG and PNG also work.';
+
+  @override
+  String get xrayView => 'View X-ray';
+
+  @override
+  String get xrayViewHint =>
+      'Pinch to zoom. This is only for checking the file. The saved X-ray is not changed.';
+
+  @override
+  String get xrayPreviewFailed =>
+      'The X-ray is saved, but this app cannot show its picture.';
+
+  @override
+  String get xrayRefusedType =>
+      '✕ This is not an X-ray file. Choose a DICOM (.dcm), JPEG or PNG file.';
+
+  @override
+  String get xrayRefusedIndex =>
+      '✕ This is only the list of files on the X-ray CD (DICOMDIR). Choose the X-ray itself. It is often in a folder called DICOM or IMAGES.';
+
+  @override
+  String get xrayRefusedNoPicture =>
+      '✕ This DICOM file has no picture in it. Choose the file with the X-ray.';
+
+  @override
+  String get xrayRefusedEmpty =>
+      '✕ This file is empty. Copy it to the phone again.';
 
   @override
   String get xrayCopying => 'Copying the file…';
@@ -2792,7 +2819,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get howToXrayFileLine =>
-      'Copy the X-ray file to this phone, then tap Choose file and pick it. The app keeps an exact copy.';
+      'Copy the X-ray file to this phone, then tap Choose file and pick it. The app keeps an exact copy. Tap View X-ray to check that it is the right one.';
 
   @override
   String get howToXrayLater => 'Not received yet?';

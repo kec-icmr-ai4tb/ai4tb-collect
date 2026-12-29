@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/dicom_builder.dart';
 import '../helpers/fake_cloud.dart';
 import '../helpers/fake_devices.dart';
 import '../helpers/motion_off.dart';
@@ -309,7 +310,7 @@ void main() {
     _account = FakeCloudAccount();
     _media = Directory.systemTemp.createTempSync('ai4tb_media');
     _xraySource = File(p.join(_media.path, 'picked_scan.dcm'))
-      ..writeAsBytesSync(List<int>.generate(5000, (i) => (i * 7) % 256));
+      ..writeAsBytesSync(dicomBytes(width: 60, height: 40));
     _picker = FakeXrayPicker(_xraySource);
   });
 
@@ -546,12 +547,31 @@ void main() {
     expect(find.text('✓ Copied exactly (checksum matches)'), findsOneWidget);
     expect(find.text('TEST-HUB-0001_xray_1.dcm'), findsOneWidget);
     expect(_picker.cleared, 1, reason: 'no temporary copy stays behind');
+
+    await _waitQuiet(t, find.byType(RawImage));
+    await t.ensureVisible(find.text('View X-ray'));
+    await t.pumpAndSettle();
+    await _tap(t, 'View X-ray');
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+
+    final dicom = _xraySource.readAsBytesSync();
+    _xraySource.writeAsStringSync('%PDF-1.7 a report');
+    await t.ensureVisible(find.text('Choose file'));
+    await t.pumpAndSettle();
+    await _tapAndWaitForFiles(t, find.text('Choose file'));
+    expect(find.textContaining('This is not an X-ray file'), findsOneWidget);
+    expect(await t.runAsync(() => db.select(db.xrayFiles).get()), hasLength(1));
+    _xraySource.writeAsBytesSync(dicom);
     await _tap(t, 'Next');
     await _tests(t, ['Chest X-ray']);
 
     expect(find.text('Step 11 of 12'), findsOneWidget);
     expect(find.text('Skipped: the participant did not agree to storing the cough recording.'), findsOneWidget);
     expect(_enabled(t, 'Finish visit'), isTrue);
+    await t.scrollUntilVisible(find.text('View X-ray'), -300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('View X-ray'), findsOneWidget);
 
     final row = (await db.select(db.xrayFiles).get()).single;
     final original = _xraySource.readAsBytesSync();

@@ -9,6 +9,7 @@ import '../../core/db/app_database.dart';
 import '../../core/db/audit_repository.dart';
 import '../../core/db/xray_repository.dart';
 import '../../core/storage/media_dirs.dart';
+import '../../core/xray/xray_format.dart';
 
 class XrayCopyException implements Exception {
   const XrayCopyException(this.message);
@@ -21,14 +22,10 @@ class XrayCopyException implements Exception {
 
 Future<String> sha256OfFile(File file) async => (await crypto.sha256.bind(file.openRead()).first).toString();
 
-/// The extension to keep, lower case, or `bin` when the name has none (DICOM files often don't).
-String xrayExtension(String originalName) {
-  final ext = p.extension(originalName).toLowerCase().replaceFirst('.', '');
-  return RegExp(r'^[a-z0-9]{1,8}$').hasMatch(ext) ? ext : 'bin';
-}
-
 /// Copies an X-ray into app storage byte for byte (no resizing, no recompression) and
 /// stores its SHA-256. The copy is checked against the original before it is recorded.
+/// A file that is not an X-ray is refused ([XrayRefused]). The name ends in what the file really
+/// is, as DICOM files often have no extension.
 class XrayImporter {
   XrayImporter(this._repo, this._dirs, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
@@ -38,7 +35,6 @@ class XrayImporter {
 
   Future<XrayFileRow> import({
     required File source,
-    required String originalName,
     required VisitRow visit,
     required String sourceType,
     required String formVersion,
@@ -49,7 +45,7 @@ class XrayImporter {
     if (studyId == null) throw const XrayCopyException('no study ID');
     if (!await source.exists()) throw const XrayCopyException('the picked file could not be read');
 
-    final ext = xrayExtension(originalName);
+    final ext = (await xrayFormatOfFile(source)).extension;
     final number = await nextFileNumber(_dirs.xray, '${studyId}_xray');
     final target = File(p.join(_dirs.xray.path, '${studyId}_xray_$number.$ext'));
     if (await target.exists()) throw XrayCopyException('${p.basename(target.path)} already exists');

@@ -9,12 +9,14 @@ import 'package:ai4tb_collect/core/db/test_data_cleaner.dart';
 import 'package:ai4tb_collect/core/db/visit_repository.dart';
 import 'package:ai4tb_collect/core/db/xray_repository.dart';
 import 'package:ai4tb_collect/core/storage/media_dirs.dart';
+import 'package:ai4tb_collect/core/xray/xray_format.dart';
 import 'package:ai4tb_collect/features/xray/xray_import.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../../helpers/dicom_builder.dart';
 import '../../helpers/rows.dart';
 import '../../helpers/test_db.dart';
 
@@ -106,12 +108,11 @@ void main() {
     test('are copied byte for byte with a checksum, and never overwrite', () async {
       final v = await newVisit();
       final source = File(p.join(root.path, 'patient scan.DCM'))
-        ..writeAsBytesSync(List<int>.generate(20000, (i) => (i * 31) % 256));
+        ..writeAsBytesSync(dicomBytes(width: 100, height: 100));
       final importer = XrayImporter(xray, dirs);
 
       final first = await importer.import(
         source: source,
-        originalName: 'patient scan.DCM',
         visit: v,
         sourceType: 'digital_file',
         formVersion: 'v',
@@ -121,27 +122,42 @@ void main() {
       final copy = File(p.join(dirs.xray.path, first.fileName));
       expect(copy.readAsBytesSync(), source.readAsBytesSync());
       expect(first.sha256, sha256.convert(source.readAsBytesSync()).toString());
-      expect(first.sizeBytes, 20000);
+      expect(first.sizeBytes, source.lengthSync());
       expect(first.mayContainIdentifiers, isTrue);
 
       final second = await importer.import(
-        source: source,
-        originalName: 'no_extension',
+        source: source.copySync(p.join(root.path, 'IM000001')),
         visit: v,
         sourceType: 'film_photo',
         formVersion: 'v',
         operatorId: 'DEV',
       );
-      expect(second.fileName, 'TEST-HUB-0001_xray_2.bin');
+      expect(second.fileName, 'TEST-HUB-0001_xray_2.dcm');
       expect(copy.readAsBytesSync(), source.readAsBytesSync());
+    });
+
+    test('that are something else are refused, and nothing is stored', () async {
+      final v = await newVisit();
+      final pdf = File(p.join(root.path, 'xray.dcm'))..writeAsStringSync('%PDF-1.7 a report');
+      await expectLater(
+        XrayImporter(xray, dirs).import(
+          source: pdf,
+          visit: v,
+          sourceType: 'digital_file',
+          formVersion: 'v',
+          operatorId: 'DEV',
+        ),
+        throwsA(isA<XrayRefused>().having((e) => e.problem, 'problem', XrayProblem.notAnXray)),
+      );
+      expect(await xray.forVisit(v.id), isEmpty);
+      expect(dirs.xray.existsSync(), isFalse);
     });
 
     test('a real X-ray set aside is kept with its reason', () async {
       final v = await newVisit(context: _real);
-      final source = File(p.join(root.path, 'a.png'))..writeAsBytesSync([1, 2, 3]);
+      final source = File(p.join(root.path, 'a.png'))..writeAsBytesSync([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1]);
       final row = await XrayImporter(xray, dirs).import(
         source: source,
-        originalName: 'a.png',
         visit: v,
         sourceType: 'screen_photo',
         formVersion: 'v',

@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-29 (report scan on the four lab test cards; keyboard closes by itself; both installed on the phone, waiting for the phone check). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-29 (X-ray file types and preview, and the scan fix for messy handwriting: both built, not on the phone yet). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -50,8 +50,17 @@ Visit form `1.6.0-draft`. Thiyagu went through the numbered question list. 356 t
   - A lone "1" as day or month leaves the date empty ("11/12" had been read as "1/12"). "Report date22/12/26" is now read.
   - Checked on an emulator with Thiyagu's mock-ups (`AI4TB_mock_lab_reports_8_pages.pdf` in Downloads, outside git), clean and as photo-like copies, 16 pictures: result 14 right, 2 empty; sample 12 right, 4 empty; date 15 right, 1 empty; grade and rifampicin all right; none wrong. These are drawn on the PC, not real handwriting.
   - Known gap: culture "Positive" on one line and the organism on the next stays empty. Thiyagu was asked whether to fix it.
-- **Tests:** 375 in total, all passing.
 - **Not proven:** reading real reports, above all handwriting. Nothing marks a result as scanned yet (that is 8c). PI decisions 3–5 in STAGE8_PLAN §7 are still open; the suggestions there are followed (photo not kept, no new fields).
+
+### X-ray file types and preview (Thiyagu, 2026-12-29), built, not on the phone yet
+- **Taken:** DICOM (any extension or none, also old files without the "DICM" mark), JPEG and PNG. The kind is read from the file's contents, never its name, and the saved copy is named after it (`.dcm`, `.jpg`, `.png`). The copy is still byte for byte with SHA-256.
+- **Refused before copying, with the reason:** anything else (PDF, ZIP, Word), the CD's index file (`DICOMDIR`), a DICOM file without a picture, an empty file.
+- **Preview:** picture on the X-ray card; "View X-ray" opens it large with zoom, also from Review and Records. Only reads the file. Uses the brightness settings in the file; at most 2,400 points on the longest side, so it is for checking the file, not for reading the X-ray.
+- **Code:** `lib/core/xray/` (own DICOM reader; it keeps only picture tags, no patient details) and `lib/features/xray/xray_preview.dart`. New package `j2k` (JPEG 2000, plain Dart, works offline, MIT).
+- **Storage kinds shown:** uncompressed, deflated, RLE, JPEG, JPEG lossless, JPEG-LS, JPEG 2000. The same picture stored in six ways gives identical values. Sample files: `test/fixtures/dicom/` (from pydicom).
+- **Not shown, but still saved:** 12-bit lossy JPEG, High-Throughput JPEG 2000, video and other rare kinds; the card says the X-ray is saved but cannot be shown.
+- **Not proven:** a file from one of the three hospitals; speed on the phone.
+- **Tests:** 397 in total, all passing.
 
 ### Keyboard closes by itself (Thiyagu, 2026-12-29), installed with 8b
 On the question pages the keyboard closes on a touch outside the text box (such as an answer) and on scrolling; going from one box to the next keeps it open. Wheels and a number pad of our own were discussed and not chosen.
@@ -118,6 +127,7 @@ Asked for by Thiyagu: is all the code right, and is anything left over? Publishe
 - Each upload rebuilds every text file and asks Drive for its whole file list. Fine for hundreds of participants; check the speed when there are thousands.
 
 ## Decisions
+- **X-ray files are checked by their contents (2026-12-29):** Thiyagu asked for all X-ray file types to work and for a preview. A file that is not an X-ray is refused, so a report PDF can't be stored as an X-ray by mistake; a real DICOM file that cannot be shown is still taken.
 - **Project folder tidied (Thiyagu, 2026-12-28):**
   - The Dataset screen's code (`lib/features/dataset/`) was missing from git and GitHub since Stage 6a: the ignore rule `dataset/` hid it. Added; the data rules in `.gitignore` now start with `/`.
   - Removed: the old design previews and style reference, the Stage 7 prompt, 22 unused texts, template comments. All still in the git history. Finished stages moved to [HISTORY.md](HISTORY.md), stage plans to [plans/](plans/).
