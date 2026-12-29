@@ -78,7 +78,6 @@ Asked for by Thiyagu: is all the code right, and is anything left over? The publ
 - **Upload runs only while the app is open** and only when the admin taps Upload now. There is no automatic upload in the background yet. If Android stops the app mid-way, tapping Upload now again carries on.
 - Files that leave the dataset after an upload stay on Drive (never deleted). Examples: an X-ray set aside later, test data deleted on the phone, X-rays switched off after they were uploaded. `visit.json` on Drive shows their status. If a participant withdraws consent, removing their files from Drive is a manual step for the study team.
 - Google Drive keeps the earlier versions of a replaced CSV/JSON only for a limited time (about 30 days). The full change history stays on the phone and in `visit.json`.
-- Sign-in works only with this PC's debug signing key (SHA-1 in STAGE6_PLAN §2.6). Before a release build, add the release key's SHA-1 as another Android client in Google Cloud.
 - Each upload rebuilds every text file and asks Drive for its whole file list. Fine for hundreds of participants; check the speed when there are thousands.
 
 ## Decisions
@@ -191,13 +190,15 @@ When running the tests in two halves (`--total-shards 2`), start the second abou
 
 **README for everyone, with a download button (Thiyagu, 2026-12-26):** [README.md](../README.md) is rewritten in plain language: only the basics, in English (Thiyagu): banner, download button, 3 install steps, the Home, recording and finish pages, and the moving man and woman; the developer notes are folded at the end. The pictures in `docs/readme/` come from the real screens, drawn on the PC with invented participants: `flutter test tool/readme/make_readme_pictures.dart` makes them again (run it after changing how the app looks). Android only: an iPhone version needs a Mac, a paid Apple account and a new cough recorder.
 
+**Release 1.1.1 (Thiyagu, 2026-12-29):** version `1.1.1+3`: the fixes of the whole-app check. File: `C:/dev/ai4tb_release/1.1.1/AI4TB-Collect.apk`, SHA-256 `48f62f726a9dc4a79a9dc0a93e5ebbff60c87964bb9eb4e70ac84a3f321e9a6e`. Checked on the PC: signed with the release key, 345 tests passing. Not run on a phone or emulator (the emulator's system image is no longer on the PC); the same code runs on the phone as a profile build. Waiting for Thiyagu to publish it at GitHub → Releases (tag `v1.1.1`). It installs over 1.1.0 and keeps the data.
+
 **Release 1.1.0 (Thiyagu, 2026-12-28):** version `1.1.0+2`, first release with the report scan test (hidden in Developer tools). The release version was run on an emulator in flight mode before publishing: setup, PIN, Settings, reading a report file, camera; no errors. The phone file itself (arm64) has not been run on a phone yet. File: `C:/dev/ai4tb_release/1.1.0/AI4TB-Collect.apk`. Published by Thiyagu 2026-12-28 (tag `v1.1.0`); the README button was checked the same day: it downloads 1.1.0, checksum equal to the PC file. The testing build on the phone has a different key, so it must be uninstalled before 1.1.0 goes on (erases its data; export first).
 
 **Install from GitHub (Thiyagu, 2026-12-26):** the README button downloads `AI4TB-Collect.apk` from the newest GitHub release (the file must always have exactly this name).
 - Release builds are signed with the project's permanent key, kept outside the project in `C:/dev/ai4tb_keys/` with its password; a copy of `key.properties` sits in `android/` (ignored by git). Without it a release build is not signed. **Thiyagu must keep a copy of that folder elsewhere:** if the key is lost, installed apps can never be updated.
 - Build: `flutter build apk --release --target-platform android-arm,android-arm64`, rename to `AI4TB-Collect.apk`, attach to a new release `vX.Y.Z`. Raise `version:` in pubspec.yaml each time (also the number after `+`).
 - The phone has a build signed with the old debug key, so it needs one uninstall first (erases its data; export first). Later versions install over it.
-- Google Drive upload does not work in the release build until an Android client with package `icmr.ai4tb.app` and SHA-1 `F7:4D:D5:97:5C:01:A1:3B:12:E8:ED:01:D6:2B:A9:2E:71:A5:01:62` is added in Google Cloud.
+- Google Drive sign-in in the release build needs an Android client in Google Cloud with package `icmr.ai4tb.app` and SHA-1 `F7:4D:D5:97:5C:01:A1:3B:12:E8:ED:01:D6:2B:A9:2E:71:A5:01:62`. Thiyagu created it 2026-12-29; an upload from a release build has not been tried yet.
 - From 2027 Google will require app makers outside the Play Store to verify who they are (no date for India yet): register before then.
 - `flutter run --release` and the pull tools: use profile builds for testing on the phone as before, but they cannot be installed over the GitHub version (different key).
 
