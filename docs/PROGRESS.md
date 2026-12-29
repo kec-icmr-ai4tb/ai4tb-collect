@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-28 (Stage 8a on the phone, phone check pending; project folder tidied). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-29 (whole app checked, bugs fixed; Stage 8a and the fixes wait for the phone check). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -27,9 +27,22 @@ Hidden screen: Developer tools → Report scan test. Nothing is saved to any par
 - **Android:** new CAMERA permission. Scanning needs Android 8 and a 64-bit phone; the rest of the app still runs on Android 7. Release and profile builds leave out the emulator libraries (`x86_64`).
 - **Tests:** 342 in total (87 new). Found and fixed on the emulator: a picked report photo was not deleted, because Android has two names for the app's temporary folder; the camera question came back right after "Don't allow".
 
+### Check of the whole app, 2026-12-29
+Asked for by Thiyagu: is all the code right, and is anything left over? The published 1.1.0 does not have these fixes.
+- **Fixed, with a test that failed before:**
+  - If the microphone could not start (e.g. in use by another app), the cough step stayed stuck on "recording" until the screen was left.
+  - If Android closed the app during an upload, participants already on Drive still counted as "not uploaded", so deleting one would have given its ID out again. They are now noted in `cloud_files` before the first file is sent (empty checksum = started, not confirmed).
+  - The file picker's temporary copy of an attached X-ray is now deleted after every pick, together with older leftovers (the file picker's own clean-up; the test uses a stand-in, so check it on the phone).
+- **Fixed, no test of its own:**
+  - A database that cannot be opened now shows the "could not start" page instead of a start-up screen that never ends.
+  - Home's "participants today" is worked out again at every sign-in (it kept yesterday's date if the app stayed open overnight).
+  - After the recovery code was used during a PIN lock, the next PIN screen no longer shows the old lock.
+- **Removed:** 14 functions and fields nothing used, the camera-app permission entry left from the old X-ray photo feature, template comments.
+- **Kept on purpose:** retired questions and choices, old log actions and database upgrade steps (old data needs them); a few unused parts of the report scan until 8b.
+- **Tests:** 345 in total (3 new).
+
 ## Known issues
 - **Stage 8a:** reading real handwriting is unproven; the 36 practice pages were computer fonts. The Tamil scan texts are an unreviewed draft. The release app grew to 117 MB, about 68 MB of it for the report reader.
-- **Copies of attached X-rays stay in the app's temporary folder** (`cache/file_picker`): the file picker makes a copy and the X-ray import does not remove it. They are private to the app, but take space and may show a name. Seen in the code 2026-12-28, not fixed.
 - **Stage 7:** the hospital ID typed on Registration is saved only when Next is pressed. If the app is closed before that, it must be typed again (on purpose: the duplicate check and the study ID happen at that moment).
 - The duplicate hospital-ID check covers this phone only. That is enough while one phone serves all three hospitals (decision 1); with more phones it would need the A6 idea (STAGE7_PLAN §3.7).
 - The hospital-ID label is the same at all three hospitals ("Hospital patient ID (given by the doctor)") until the real names (OP number, UHID…) are known; `labelBySite` in the form file is ready for them.
@@ -178,7 +191,7 @@ When running the tests in two halves (`--total-shards 2`), start the second abou
 
 **README for everyone, with a download button (Thiyagu, 2026-12-26):** [README.md](../README.md) is rewritten in plain language: only the basics, in English (Thiyagu): banner, download button, 3 install steps, the Home, recording and finish pages, and the moving man and woman; the developer notes are folded at the end. The pictures in `docs/readme/` come from the real screens, drawn on the PC with invented participants: `flutter test tool/readme/make_readme_pictures.dart` makes them again (run it after changing how the app looks). Android only: an iPhone version needs a Mac, a paid Apple account and a new cough recorder.
 
-**Release 1.1.0 (Thiyagu, 2026-12-28):** version `1.1.0+2`, first release with the report scan test (hidden in Developer tools). The release version was run on an emulator in flight mode before publishing: setup, PIN, Settings, reading a report file, camera; no errors. The phone file itself (arm64) has not been run on a phone yet. File: `C:/dev/ai4tb_release/1.1.0/AI4TB-Collect.apk`. Thiyagu publishes it by hand at GitHub → Releases (tag `v1.1.0`); until then the button gives 1.0.0. The testing build on the phone has a different key, so it must be uninstalled before 1.1.0 goes on (erases its data; export first).
+**Release 1.1.0 (Thiyagu, 2026-12-28):** version `1.1.0+2`, first release with the report scan test (hidden in Developer tools). The release version was run on an emulator in flight mode before publishing: setup, PIN, Settings, reading a report file, camera; no errors. The phone file itself (arm64) has not been run on a phone yet. File: `C:/dev/ai4tb_release/1.1.0/AI4TB-Collect.apk`. Published by Thiyagu 2026-12-28 (tag `v1.1.0`); the README button was checked the same day: it downloads 1.1.0, checksum equal to the PC file. The testing build on the phone has a different key, so it must be uninstalled before 1.1.0 goes on (erases its data; export first).
 
 **Install from GitHub (Thiyagu, 2026-12-26):** the README button downloads `AI4TB-Collect.apk` from the newest GitHub release (the file must always have exactly this name).
 - Release builds are signed with the project's permanent key, kept outside the project in `C:/dev/ai4tb_keys/` with its password; a copy of `key.properties` sits in `android/` (ignored by git). Without it a release build is not signed. **Thiyagu must keep a copy of that folder elsewhere:** if the key is lost, installed apps can never be updated.

@@ -54,7 +54,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-
   Future<void> _changeSite(PhoneSettings s) async {
     final l10n = AppLocalizations.of(context);
     final site = await showDialog<String>(

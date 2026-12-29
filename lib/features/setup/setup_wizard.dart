@@ -74,7 +74,6 @@ class _SetupWizardState extends ConsumerState<SetupWizard> {
     });
   }
 
-
   Future<void> _finish() async {
     setState(() {
       _saving = true;

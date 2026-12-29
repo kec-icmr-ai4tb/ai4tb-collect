@@ -117,7 +117,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _useRecoveryCode(WorkerRow admin) async {
     final recovered = await Navigator.of(context).push<WorkerRow>(MaterialPageRoute(builder: (_) => RecoveryScreen(admin: admin)));
-    if (recovered != null && mounted) ref.read(authProvider.notifier).signIn(recovered);
+    if (recovered == null || !mounted) return;
+    // The code also ends a lock after wrong PINs; don't show that lock again at the next sign-in.
+    ref.invalidate(appUserProvider);
+    ref.read(authProvider.notifier).signIn(recovered);
   }
 
   @override

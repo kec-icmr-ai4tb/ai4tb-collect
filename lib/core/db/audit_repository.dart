@@ -207,12 +207,6 @@ class AuditRepository {
             ..orderBy([(t) => OrderingTerm.desc(t.at)]))
           .watch();
 
-  Future<List<AuditRow>> forVisit(String visitId) =>
-      (_db.select(_db.auditLog)
-            ..where((t) => t.visitId.equals(visitId))
-            ..orderBy([(t) => OrderingTerm.asc(t.at)]))
-          .get();
-
   /// The whole activity log (admin), newest first, optionally only [actions] or only
   /// entries that are not in [notActions].
   Future<List<AuditRow>> all({Set<String>? actions, Set<String>? notActions, int limit = 500}) =>

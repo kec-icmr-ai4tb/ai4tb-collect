@@ -2,8 +2,6 @@ abstract final class WorkerRoles {
   static const worker = 'worker';
   static const admin = 'admin';
 
-  static const all = [worker, admin];
-
   static const pinLength = 4;
 
   /// The PIN a new phone starts with (changed in Settings).

@@ -14,14 +14,6 @@ String siteName(AppLocalizations l10n, String code) => switch (code) {
   _ => code,
 };
 
-String initials(String name) {
-  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-  if (words.isEmpty) return '?';
-  final letters = words.length == 1 ? words.first.characters.take(2).toString() : '${words.first.characters.first}${words.last.characters.first}';
-  return letters.toUpperCase();
-}
-
-
 /// The recovery code, shown once, with the "I have written it down" tick.
 class RecoveryCodeCard extends StatelessWidget {
   const RecoveryCodeCard({super.key, required this.code, required this.written, required this.onWritten});

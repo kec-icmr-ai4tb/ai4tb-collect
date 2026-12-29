@@ -225,7 +225,6 @@ class VisitRepository {
     return studyId;
   });
 
-
   /// Registration, in one transaction: checks that [uniqueKey]'s value is not already used by another
   /// participant of the same site (test and real data apart), gives the visit its study ID if it has
   /// none, and saves [identifiers] (null removes one). Throws [AlreadyRegistered]; nothing is saved then.
@@ -270,6 +269,7 @@ class VisitRepository {
         .get();
     return [for (final r in rows) r.read<String>('study_id')];
   }
+
   Future<void> updateCohort(String studyId, String? cohort) =>
       (_db.update(_db.participants)..where((t) => t.studyId.equals(studyId))).write(
         ParticipantsCompanion(cohort: Value(cohort)),

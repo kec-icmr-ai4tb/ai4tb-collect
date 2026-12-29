@@ -44,7 +44,6 @@ class AppContext {
     required this.appVersion,
     required this.operatorId,
     required this.isTest,
-    this.operatorName = '',
     this.role = WorkerRoles.worker,
     this.registered = false,
   });
@@ -57,7 +56,6 @@ class AppContext {
 
   /// The signed-in worker's ID (e.g. `W-01`), stamped on everything they save.
   final String operatorId;
-  final String operatorName;
   final String role;
 
   /// Set up by the setup wizard (site, device ID, study-ID range).
@@ -91,7 +89,6 @@ final appContextProvider = FutureProvider<AppContext>((ref) async {
     androidVersion: facts.androidVersion,
     appVersion: facts.appVersion,
     operatorId: worker?.id ?? '',
-    operatorName: worker?.displayName ?? '',
     role: worker?.role ?? WorkerRoles.worker,
     registered: registered,
     isTest: !registered || testMode,

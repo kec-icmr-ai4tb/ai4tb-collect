@@ -88,10 +88,14 @@ class FakeMic extends MicAccess {
 
 /// Returns [file] whenever a file is picked.
 class FakeXrayPicker extends XrayPicker {
-  const FakeXrayPicker(this.file);
+  FakeXrayPicker(this.file);
 
   final File file;
+  int cleared = 0;
 
   @override
   Future<PickedFile?> chooseFile() async => (path: file.path, name: 'scan.DCM');
+
+  @override
+  Future<void> clearCopies() async => cleared++;
 }

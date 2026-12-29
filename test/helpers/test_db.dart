@@ -21,7 +21,6 @@ const testAppContext = AppContext(
   androidVersion: '16 (API 36)',
   appVersion: '1.0.0+1',
   operatorId: 'DEV',
-  operatorName: 'Dev Admin',
   role: WorkerRoles.admin,
   isTest: true,
 );

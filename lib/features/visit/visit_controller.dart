@@ -172,7 +172,7 @@ class VisitController extends AsyncNotifier<VisitState> {
 
   VisitState get _s => state.requireValue;
 
-  /// Whoever is signed in now (the person may change mid-visit with "Switch person").
+  /// Whoever is signed in now, stored with every answer.
   String? get _savedBy => ref.read(signedInWorkerProvider)?.id;
 
   @override

@@ -35,6 +35,7 @@ final _form = FormDefinition.parse(File(visitFormAsset).readAsStringSync());
 
 late Directory _media;
 late File _xraySource;
+late FakeXrayPicker _picker;
 
 Widget _app(AppDatabase db, {List<int> Function(double)? samples}) => ProviderScope(
   key: UniqueKey(),
@@ -49,7 +50,7 @@ Widget _app(AppDatabase db, {List<int> Function(double)? samples}) => ProviderSc
     mediaDirsProvider.overrideWith((ref) async => MediaDirs.under(_media.path)),
     nativeRecorderProvider.overrideWithValue(FakeRecorder(samples ?? goodCoughs)),
     micAccessProvider.overrideWithValue(const FakeMic()),
-    xrayPickerProvider.overrideWithValue(FakeXrayPicker(_xraySource)),
+    xrayPickerProvider.overrideWithValue(_picker),
     labFormProvider.overrideWith((ref) async => _labForm),
     downloadSaverProvider.overrideWithValue(_downloads),
     cloudAccountProvider.overrideWithValue(_account),
@@ -301,6 +302,7 @@ void main() {
     _media = Directory.systemTemp.createTempSync('ai4tb_media');
     _xraySource = File(p.join(_media.path, 'picked_scan.dcm'))
       ..writeAsBytesSync(List<int>.generate(5000, (i) => (i * 7) % 256));
+    _picker = FakeXrayPicker(_xraySource);
   });
 
   tearDown(() async {
@@ -534,6 +536,7 @@ void main() {
     await _tapAndWaitForFiles(t, find.text('Choose file'));
     expect(find.text('✓ Copied exactly (checksum matches)'), findsOneWidget);
     expect(find.text('TEST-HUB-0001_xray_1.dcm'), findsOneWidget);
+    expect(_picker.cleared, 1, reason: 'no temporary copy stays behind');
     await _tap(t, 'Next');
     await _tests(t, ['Chest X-ray']);
 

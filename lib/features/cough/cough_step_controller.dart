@@ -198,16 +198,20 @@ class CoughStepController extends Notifier<CoughStepState> {
         active.start.complete(start);
         if (state.phase == CoughPhase.starting) state = state.copyWith(phase: CoughPhase.recording);
       } on RecorderException catch (e) {
-        active.start.complete(null);
-        _active = null;
-        keepAlive.close();
-        state = state.copyWith(phase: CoughPhase.idle, activeType: null, errorCode: e.code);
+        _notStarted(keepAlive, e.code);
       }
     } catch (e) {
-      _active = null;
-      keepAlive.close();
-      if (ref.mounted) state = state.copyWith(phase: CoughPhase.idle, activeType: null, errorCode: 'record_failed');
+      _notStarted(keepAlive, 'record_failed');
     }
+  }
+
+  void _notStarted(KeepAliveLink keepAlive, String errorCode) {
+    final active = _active;
+    _active = null;
+    keepAlive.close();
+    if (ref.mounted) state = state.copyWith(phase: CoughPhase.idle, activeType: null, errorCode: errorCode);
+    // recordBoth waits for this.
+    if (active != null && !active.saved.isCompleted) active.saved.complete(false);
   }
 
   /// "Tap to start": the quiet-room sample, then straight away the cough recording. The

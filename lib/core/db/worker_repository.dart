@@ -86,8 +86,6 @@ class WorkerRepository {
 
   Future<bool> anyWorkers() async => (await _db.select(_db.workers).get()).isNotEmpty;
 
-  Future<List<WorkerRow>> all() => (_db.select(_db.workers)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
-
   Future<WorkerRow?> worker(String id) => (_db.select(_db.workers)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   /// The app's one user: the person made in the setup wizard (the first active admin;

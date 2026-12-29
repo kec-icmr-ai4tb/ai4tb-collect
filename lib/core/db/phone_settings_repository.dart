@@ -18,7 +18,6 @@ class PhoneSettings {
     required this.nextStudyId,
     required this.nextDatasetId,
     required this.testMode,
-    required this.registered,
   });
 
   final String siteCode;
@@ -31,7 +30,6 @@ class PhoneSettings {
   /// The dataset ID the next real participant will get.
   final String nextDatasetId;
   final bool testMode;
-  final bool registered;
 }
 
 class InvalidSetting implements Exception {
@@ -64,7 +62,6 @@ class PhoneSettingsRepository {
       nextStudyId: next == null ? null : '$site-${next.toString().padLeft(4, '0')}',
       nextDatasetId: datasetIdOf(await freeDatasetSerial(_db, isTest: false), isTest: false),
       testMode: await s.get(SettingKeys.testMode) != 'false',
-      registered: await s.get(SettingKeys.deviceRegistered) == 'true',
     );
   }
 

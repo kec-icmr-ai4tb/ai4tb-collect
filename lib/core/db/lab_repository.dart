@@ -77,12 +77,6 @@ class LabRepository {
 
   DateTime _now() => _clock().toUtc();
 
-  Future<List<LabResultRow>> tests(String studyId) =>
-      (_db.select(_db.labResults)
-            ..where((t) => t.studyId.equals(studyId))
-            ..orderBy([(t) => OrderingTerm.asc(t.testNumber)]))
-          .get();
-
   Stream<List<LabResultRow>> watchTests(String studyId) =>
       (_db.select(_db.labResults)
             ..where((t) => t.studyId.equals(studyId))
@@ -97,12 +91,6 @@ class LabRepository {
             ..where((t) => t.studyId.equals(studyId))
             ..orderBy([(t) => OrderingTerm.asc(t.addedAt)]))
           .get();
-
-  Stream<List<AddedTestRow>> watchAddedTests(String studyId) =>
-      (_db.select(_db.labTestsAdded)
-            ..where((t) => t.studyId.equals(studyId))
-            ..orderBy([(t) => OrderingTerm.asc(t.addedAt)]))
-          .watch();
 
   /// A test that wasn't chosen in the visit (B4). The visit itself is not changed.
   Future<AddedTestRow> addTestLater({

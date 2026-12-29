@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show InsertMode;
+
 import '../context/app_context.dart';
 import '../db/app_database.dart';
 import '../db/audit_repository.dart';
@@ -49,11 +51,9 @@ class UploadResult {
     required this.sent,
     required this.replaced,
     required this.alreadyThere,
-    required this.bytesSent,
     required this.failed,
     required this.problems,
     this.stoppedBecause,
-    this.stopDetail = '',
   });
 
   /// The dataset folder on the cloud.
@@ -69,7 +69,6 @@ class UploadResult {
   /// Files that changed on the phone (CSV and JSON) and replaced their cloud copy.
   final int replaced;
   final int alreadyThere;
-  final int bytesSent;
   final List<UploadFailure> failed;
 
   /// Recordings or X-rays not sent because they are missing or changed on the phone.
@@ -77,7 +76,6 @@ class UploadResult {
 
   /// One of [UploadStops] when the upload stopped before the end.
   final String? stoppedBecause;
-  final String stopDetail;
 
   bool get complete => stoppedBecause == null && failed.isEmpty;
 }
@@ -86,7 +84,6 @@ class UploadResult {
 class UploadPending {
   const UploadPending({
     required this.root,
-    required this.participants,
     required this.participantsChanged,
     required this.files,
     required this.bytes,
@@ -94,7 +91,6 @@ class UploadPending {
   });
 
   final String root;
-  final int participants;
   final int participantsChanged;
   final int files;
   final int bytes;
@@ -115,6 +111,9 @@ class DatasetUploader {
        _wait = wait ?? Future<void>.delayed;
 
   static const historyFolder = 'uploads';
+
+  /// Stands in for the checksum of a file whose upload has started but is not confirmed.
+  static const _started = '';
   static const _attempts = 3;
   static const _backoff = [Duration(seconds: 3), Duration(seconds: 15)];
 
@@ -138,11 +137,11 @@ class DatasetUploader {
     final known = {for (final r in await _known(root)) r.path: r};
     final waiting = items.where((i) => known[i.path]?.sha256 != i.sha256).toList();
     final last = known.values
+        .where((r) => r.sha256 != _started)
         .map((r) => r.uploadedAt)
         .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
     return UploadPending(
       root: root,
-      participants: set.participants,
       participantsChanged: waiting.map((i) => i.studyId).nonNulls.toSet().length,
       files: waiting.length,
       bytes: waiting.fold(0, (sum, i) => sum + i.content.length),
@@ -190,7 +189,6 @@ class DatasetUploader {
     var bytesDone = 0;
     var done = 0;
     String? stopped;
-    var stopDetail = '';
 
     void progress(String? current) => onProgress?.call(
       UploadProgress(
@@ -234,16 +232,14 @@ class DatasetUploader {
           before == null ? sent++ : replaced++;
           if (item.studyId case final id?) changed.add(id);
         }
-      } on CloudUnavailable catch (e) {
+      } on CloudUnavailable {
         stopped = UploadStops.offline;
-        stopDetail = e.detail;
         return false;
       } on CloudFull {
         stopped = UploadStops.full;
         return false;
-      } on CloudSignInNeeded catch (e) {
+      } on CloudSignInNeeded {
         stopped = UploadStops.signIn;
-        stopDetail = e.detail;
         return false;
       } on CloudRejected catch (e) {
         failed.add(UploadFailure(item.path, '${e.status} ${e.detail}'));
@@ -256,6 +252,23 @@ class DatasetUploader {
       }
       return true;
     }
+
+    // Noted before the first file goes up: if Android closes the app half-way, these participants
+    // still count as uploaded, so ParticipantDeleter never gives their IDs out again.
+    await _db.batch(
+      (b) => b.insertAll(_db.cloudFiles, [
+        for (final item in items)
+          if (item.studyId != null)
+            CloudFilesCompanion.insert(
+              root: root,
+              path: item.path,
+              sha256: _started,
+              sizeBytes: item.content.length,
+              remoteId: '',
+              uploadedAt: now.toUtc(),
+            ),
+      ], mode: InsertMode.insertOrIgnore),
+    );
 
     progress(null);
     for (final item in todo) {
@@ -326,11 +339,9 @@ class DatasetUploader {
       sent: sent,
       replaced: replaced,
       alreadyThere: alreadyThere,
-      bytesSent: bytesDone,
       failed: failed,
       problems: problems,
       stoppedBecause: stopped,
-      stopDetail: stopDetail,
     );
   }
 

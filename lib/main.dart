@@ -19,13 +19,15 @@ import 'core/theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final AppDatabase db;
+  final String language;
   try {
     db = await _openDatabase();
+    // The database is really opened (and upgraded) by this first read, so it belongs in the try.
+    language = await loadSavedLanguage(SettingsStore(db));
   } catch (e) {
     runApp(_StartupFailed(error: '$e'));
     return;
   }
-  final language = await loadSavedLanguage(SettingsStore(db));
   runApp(
     ProviderScope(
       retry: (retryCount, error) => null,

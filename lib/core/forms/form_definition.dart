@@ -334,9 +334,6 @@ abstract final class QuestionRoles {
   static const result = 'result';
 }
 
-/// Visit form: the tests choice meaning "no tests yet" (no card is made for it).
-const noTestsCode = 'none';
-
 /// What a step shows besides its questions.
 enum StepKind {
   questions('questions'),
@@ -397,12 +394,11 @@ class FormStep {
 }
 
 class FormDefinition {
-  FormDefinition({required this.formId, required this.version, required this.draft, required this.steps})
+  FormDefinition({required this.formId, required this.version, required this.steps})
     : questions = {for (final s in steps) for (final q in s.questions) q.key: q};
 
   final String formId;
   final String version;
-  final bool draft;
   final List<FormStep> steps;
   final Map<String, Question> questions;
 
@@ -474,7 +470,7 @@ class _Parser {
     if (stepsJson is! List || stepsJson.isEmpty) throw const FormatException('form needs a non-empty "steps" list');
     final steps = [for (var i = 0; i < stepsJson.length; i++) _step(stepsJson[i], i)];
     _checkStepOrder(steps);
-    return FormDefinition(formId: formId, version: version, draft: map['draft'] == true, steps: steps);
+    return FormDefinition(formId: formId, version: version, steps: steps);
   }
 
   FormStep _step(Object? json, int index) {

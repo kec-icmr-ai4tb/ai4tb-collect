@@ -8,6 +8,7 @@ import 'package:ai4tb_collect/core/context/app_context.dart';
 import 'package:ai4tb_collect/core/db/app_database.dart';
 import 'package:ai4tb_collect/core/db/audio_repository.dart';
 import 'package:ai4tb_collect/core/db/audit_repository.dart';
+import 'package:ai4tb_collect/core/db/participant_deleter.dart';
 import 'package:ai4tb_collect/core/db/visit_repository.dart';
 import 'package:ai4tb_collect/core/db/xray_repository.dart';
 import 'package:ai4tb_collect/core/export/dataset_exporter.dart';
@@ -65,8 +66,8 @@ void main() {
   Future<UploadResult> upload({AppContext context = testAppContext, bool includeXray = true}) =>
       uploader().upload(test: true, includeXray: includeXray, context: context);
 
-  Future<VisitRow> finished(String cohort) async {
-    final v = await visits.createVisit(context: testAppContext, formId: 'visit', formVersion: _visitForm.version);
+  Future<VisitRow> finished(String cohort, {AppContext context = testAppContext}) async {
+    final v = await visits.createVisit(context: context, formId: 'visit', formVersion: _visitForm.version);
     final studyId = await visits.assignStudyId(v.id, cohort: cohort);
     for (final e in {
       'cohort': cohort,
@@ -235,6 +236,43 @@ void main() {
     expect(second.alreadyThere, 2);
     expect(cloud.puts.where((path) => path.endsWith('.wav') || path.endsWith('.dcm')), isEmpty);
     expect(checkExport(downloaded(), visitForm: _visitForm).errors, isEmpty);
+  });
+
+  test('an upload cut off half-way (app closed by the phone): the uploaded participant\'s ID is never given out again', () async {
+    const study = AppContext(
+      siteCode: 'HUB',
+      deviceId: 'device-1',
+      deviceModel: 'Test Phone',
+      androidVersion: '16 (API 36)',
+      appVersion: '1.0.0+1',
+      operatorId: 'W-01',
+      role: WorkerRoles.admin,
+      registered: true,
+      isTest: false,
+    );
+    final a = await finished('A', context: study);
+    final deleter = ParticipantDeleter(db, dirs);
+    final participant = (await deleter.find(a.studyId!))!;
+    expect(await deleter.idCanBeFreed(participant), isTrue);
+
+    await expectLater(
+      uploader().upload(
+        test: false,
+        includeXray: true,
+        context: study,
+        onProgress: (p) => p.filesDone == 2 ? throw StateError('app closed') : null,
+      ),
+      throwsStateError,
+    );
+    expect(cloud.puts, hasLength(2));
+    expect(await deleter.idCanBeFreed(participant), isFalse);
+
+    final pending = await uploader().pending(test: false, includeXray: true, context: study);
+    expect(pending.files, greaterThan(0));
+    expect(pending.lastUpload, isNull);
+
+    expect((await uploader().upload(test: false, includeXray: true, context: study)).complete, isTrue);
+    expect((await uploader().pending(test: false, includeXray: true, context: study)).files, 0);
   });
 
   test('every copy is checked: a damaged one is sent again, one that stays wrong is listed', () async {

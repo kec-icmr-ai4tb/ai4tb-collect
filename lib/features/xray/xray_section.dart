@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -39,6 +40,10 @@ class XrayPicker {
     final path = file?.path;
     return file == null || path == null ? null : (path: path, name: file.name);
   }
+
+  /// Deletes the picker's own temporary copies (their names may hold a patient's name). The file
+  /// chosen on the phone and the copy kept by the app are not touched.
+  Future<void> clearCopies() => FilePicker.clearTemporaryFiles();
 }
 
 final xrayPickerProvider = Provider<XrayPicker>((ref) => const XrayPicker());
@@ -61,8 +66,9 @@ class _XraySectionState extends ConsumerState<XraySection> {
 
   Future<void> _attach() async {
     setState(() => _error = null);
+    final picker = ref.read(xrayPickerProvider);
     try {
-      final picked = await withoutAutoLock(ref, 'xray_picker', ref.read(xrayPickerProvider).chooseFile);
+      final picked = await withoutAutoLock(ref, 'xray_picker', picker.chooseFile);
       if (picked == null || !mounted) return;
       setState(() => _copying = true);
       final importer = XrayImporter(ref.read(xrayRepositoryProvider), await ref.read(mediaDirsProvider.future));
@@ -83,6 +89,7 @@ class _XraySectionState extends ConsumerState<XraySection> {
       if (mounted) setState(() => _error = e is XrayCopyException ? e.message : '$e');
     } finally {
       if (mounted) setState(() => _copying = false);
+      unawaited(picker.clearCopies().catchError((_) {}));
     }
   }
 

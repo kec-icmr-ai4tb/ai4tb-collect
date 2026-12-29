@@ -1,8 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/db/app_database.dart';
-import '../../core/db/lab_repository.dart';
-import '../../core/forms/form_definition.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/labs/lab_cards.dart';
 import '../../core/theme/app_theme.dart';
@@ -40,13 +37,6 @@ ResultTone resultTone(String value) =>
 
 /// The icon of a test (cartridge test, microscope, culture tube, X-ray), from the forms.
 IconData labCardIcon(LabCard card) => AppIcons.named(card.choice?.icon ?? 'labs');
-
-/// The icon of a lab entry's test type, from the lab form.
-IconData? labTestIcon(FormDefinition form, LabResultRow test) {
-  final q = form.questionWithRole(QuestionRoles.labTestType);
-  final choice = q?.choice(decodeAnswers(test.answers)[q.key]);
-  return choice?.icon == null ? null : AppIcons.named(choice!.icon!);
-}
 
 String labCardName(AppLocalizations l10n, String lang, LabCard card) =>
     card.choice == null ? card.testCode : choiceLabel(l10n, card.choice!, lang);
