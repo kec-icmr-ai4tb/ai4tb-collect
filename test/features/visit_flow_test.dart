@@ -639,6 +639,36 @@ void main() {
     await _close(t);
   });
 
+  testWidgets('the keyboard closes on tapping an answer or scrolling, and stays for the next box', (t) async {
+    await _start(t, db);
+    await _eligibility(t);
+    await _consent(t);
+    await _registration(t);
+    Future<void> type(String key, String text) async {
+      await t.tap(_in(key, find.byType(TextField)));
+      await _type(t, key, text);
+      expect(t.testTextInput.isVisible, isTrue);
+    }
+
+    await type('age_years', '45');
+    await _choose(t, 'sex', 'Male');
+    expect(t.testTextInput.isVisible, isFalse);
+    final visit = await _onlyVisit(db);
+    expect(await VisitRepository(db).answers(visit.id), allOf(containsPair('sex', 'male'), containsPair('age_years', '45')));
+    await _tap(t, 'Next');
+
+    t.view.physicalSize = const Size(700, 900);
+    await t.pumpAndSettle();
+    await type('height_cm', '165');
+    await t.tap(_in('weight_kg', find.byType(TextField)));
+    await t.pumpAndSettle();
+    expect(t.testTextInput.isVisible, isTrue, reason: 'going to the next box keeps it open');
+    await t.dragFrom(t.getCenter(_in('weight_kg', find.byType(TextField))), const Offset(0, -80));
+    await t.pumpAndSettle();
+    expect(t.testTextInput.isVisible, isFalse);
+    await _close(t);
+  });
+
   testWidgets('impossible values are blocked and unusual ones need a check', (t) async {
     await _start(t, db);
     await _eligibility(t);

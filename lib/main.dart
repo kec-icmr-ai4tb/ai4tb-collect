@@ -15,9 +15,12 @@ import 'core/db/settings_store.dart';
 import 'core/i18n/app_localizations.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core/theme/app_theme.dart';
+import 'features/scan/report_photo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A report photo shows the patient's name: none may stay behind if Android closed the app during a scan.
+  openReportPhotos().then((photos) => photos.clear()).ignore();
   final AppDatabase db;
   final String language;
   try {

@@ -2604,6 +2604,13 @@ class AppLocalizationsTa extends AppLocalizations {
   String get labEnterReport => 'அறிக்கையைப் பதிவு செய்';
 
   @override
+  String get labScanReport => 'அறிக்கையை ஸ்கேன் செய்';
+
+  @override
+  String get labScanHint =>
+      'காகித அறிக்கையைப் புகைப்படம் எடுக்கவும். ஆப் பதில்களை நிரப்பும், நீங்கள் சரிபார்க்கவும். பிறகு புகைப்படம் நீக்கப்படும். கீழே கையாலும் முடிவை உள்ளிடலாம்.';
+
+  @override
   String get labAddAnother => 'இந்தப் பரிசோதனைக்கு மற்றொரு முடிவைச் சேர்';
 
   @override
@@ -2818,7 +2825,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get howToLabsLine =>
-      'அறிக்கை வந்ததும், இங்கே பங்கேற்பாளரைத் திறந்து முடிவைப் பதிவு செய்யுங்கள்.';
+      'அறிக்கை வந்ததும், இங்கே பங்கேற்பாளரைத் திறக்கவும். புகைப்படம் எடுக்க \"அறிக்கையை ஸ்கேன் செய்\", கையால் நிரப்ப \"அறிக்கையைப் பதிவு செய்\" என்பதைத் தொடவும். காகிதத்துடன் சரிபார்த்துச் சேமிக்கவும்.';
 
   @override
   String get howToRecordsLine =>
@@ -2940,6 +2947,19 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get scanNoticeOtherSample => 'மாதிரி சளி அல்லது BAL அல்ல.';
+
+  @override
+  String get scanIdSame =>
+      'அறிக்கையில் உள்ள மருத்துவமனை எண் இந்தப் பங்கேற்பாளருடையது.';
+
+  @override
+  String scanIdDifferent(String id) {
+    return 'அறிக்கையில் உள்ள எண் இந்தப் பங்கேற்பாளரின் மருத்துவமனை எண்ணிலிருந்து ($id) வேறுபட்டது போல் தெரிகிறது. இது சரியான நபரின் அறிக்கையா எனப் பார்க்கவும்.';
+  }
+
+  @override
+  String get scanIdNotFound =>
+      'இந்தப் பங்கேற்பாளரின் மருத்துவமனை எண் அறிக்கையில் கிடைக்கவில்லை. காகிதத்தில் உள்ள பெயரைச் சரிபார்க்கவும்.';
 
   @override
   String get scanFieldResult => 'முடிவு';

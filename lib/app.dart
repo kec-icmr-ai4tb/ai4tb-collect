@@ -75,6 +75,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         kind: LabEntryKind.test,
                         testId: testId == 'new' ? null : testId,
                         testType: state.uri.queryParameters['type'],
+                        scanNow: state.uri.queryParameters['scan'] == '1',
                         reason: state.uri.queryParameters['reason'],
                       );
                     },

@@ -1,10 +1,6 @@
-import 'dart:async';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/auth/auto_lock.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
@@ -14,10 +10,7 @@ import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/message_banner.dart';
 import '../visit/widgets/question_tile.dart';
 import 'paddle_report_reader.dart';
-import 'report_camera_screen.dart';
-import 'report_check_screen.dart';
-import 'report_crop_screen.dart';
-import 'report_photo.dart';
+import 'scan_report.dart';
 import 'scan_test_log.dart';
 
 /// Hidden screen (Developer tools): scans a report and counts how often the app read it right.
@@ -35,71 +28,31 @@ class _ScanTestScreenState extends ConsumerState<ScanTestScreen> {
   bool _reading = false;
   String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    unawaited(ref.read(reportPhotosProvider.future).then((photos) => photos.clear()));
-  }
-
-  Future<String?> _pickFile() async =>
-      (await withoutAutoLock(ref, 'scan_picker', FilePicker.pickFile))?.path;
-
-  Future<void> _scan(Future<String?> Function() source) async {
+  Future<void> _scan(ReportSource source) async {
     final test = _test!;
     final handwritten = _handwritten!;
     setState(() => _error = null);
-    final photos = await ref.read(reportPhotosProvider.future);
     try {
-      final path = await source();
-      if (path == null || !mounted) return;
-      final photo = await decodePhoto(await photos.take(path));
-      if (!mounted) return photo.dispose();
-      final corners = await ReportCropScreen.show(context, photo);
-      if (corners == null || !mounted) return photo.dispose();
-
-      setState(() => _reading = true);
-      final page = await flattenPage(photo, corners);
-      photo.dispose();
-      final file = await photos.save(page);
-      page.dispose();
-      final reader = ref.read(reportTextReaderProvider);
-      final pieces = await reader.read(file.path);
-      final parser = await ref.read(reportParserProvider.future);
-      final form = await ref.read(labFormProvider.future);
-      final reading = parser.parse(
-        pieces,
-        testCode: test,
-        today: DateTime.now(),
-        minDate: form.questions[parser.terms.fields[ReportField.date]!.question]?.minDate,
-      );
-      if (!mounted) return;
-      setState(() => _reading = false);
-      final confirmed = await ReportCheckScreen.show(
+      final scan = await scanReport(
         context,
-        ReportCheckScreen(
-          photo: file,
-          reading: reading,
-          testCode: test,
-          form: form,
-          terms: parser.terms,
-          readText: pieces,
-        ),
+        ref,
+        testCode: test,
+        source: source,
+        onReading: (reading) => setState(() => _reading = reading),
+        showReadText: true,
       );
-      if (confirmed == null) return;
+      if (scan == null || !mounted) return;
       final log = await ref.read(scanTestLogProvider.future);
       await log.add(
         testCode: test,
         handwritten: handwritten,
-        reader: reader.id,
-        terms: parser.terms.version,
-        outcomes: compareScan(reading, confirmed, parser.terms),
+        reader: scan.readerId,
+        terms: scan.terms.version,
+        outcomes: compareScan(scan.reading, scan.answers, scan.terms),
       );
       if (mounted) ref.invalidate(scanTestEntriesProvider);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
-    } finally {
-      await photos.clear();
-      if (mounted) setState(() => _reading = false);
     }
   }
 
@@ -154,32 +107,7 @@ class _ScanTestScreenState extends ConsumerState<ScanTestScreen> {
             ],
           ),
           const SizedBox(height: 20),
-          if (_reading)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(width: 16),
-                  Expanded(child: Text(l10n.scanReading, style: theme.textTheme.titleMedium)),
-                ],
-              ),
-            )
-          else ...[
-            FilledButton.icon(
-              key: const ValueKey('scan_camera'),
-              onPressed: ready && supported == true ? () => _scan(() => ReportCameraScreen.show(context)) : null,
-              icon: const Icon(Icons.photo_camera_rounded),
-              label: Text(l10n.scanTakePhoto),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              key: const ValueKey('scan_file'),
-              onPressed: ready && supported == true ? () => _scan(_pickFile) : null,
-              icon: const Icon(Icons.folder_open_rounded),
-              label: Text(l10n.xrayChooseFile),
-            ),
-          ],
+          ReportScanButtons(reading: _reading, onScan: ready && supported == true ? _scan : null),
           const SizedBox(height: 28),
           for (final handwritten in [false, true])
             _Tally(

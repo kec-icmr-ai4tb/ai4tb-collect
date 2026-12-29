@@ -49,3 +49,9 @@ final reportScanSupportProvider = FutureProvider<bool>((ref) async {
   final info = await DeviceInfoPlugin().androidInfo;
   return info.version.sdkInt >= 26 && info.supported64BitAbis.isNotEmpty;
 });
+
+/// The tests whose report can be scanned on this phone; empty when scanning is not possible.
+final scannableTestsProvider = FutureProvider<Set<String>>((ref) async {
+  if (!await ref.watch(reportScanSupportProvider.future)) return const {};
+  return (await ref.watch(reportParserProvider.future)).terms.tests.keys.toSet();
+});

@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-29 (all questions shown, no "More details" button, contradicting answers pointed out; installed on the phone, waiting for the phone check). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-29 (report scan on the four lab test cards; keyboard closes by itself; both not on the phone yet). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-29 (all questions shown, no "More details" button, contrad
 | 5 | Workers + PIN (Worker/Admin roles), setup wizard, settings, device registration, test mode, auto-lock, encryption, screenshot block, **design upgrade** (audit log moved to 4a) | **Done** (plan: [STAGE5_PLAN.md](plans/STAGE5_PLAN.md), parts 5a–5e). Installed 2026-11-20 (database moved to the encrypted file, row counts checked against the PC backup), phone check by Thiyagu: all good, pictures approved |
 | 6 | Dataset view, cloud upload, natural-cough mode | **In progress** (plan: [STAGE6_PLAN.md](plans/STAGE6_PLAN.md)): 6a Dataset view and 6b Google Drive upload built 2026-11-21, both waiting for the phone check; 6c natural cough not started |
 | 7 | Field-ready changes: hospital patient ID, test selection, simple lab-report entry, lighter visit, one phone for all hospitals | **Built** 2026-12-22 ([STAGE7_PLAN.md](plans/STAGE7_PLAN.md), Parts A–E; Part F not touched). Installed 2026-12-23 over the Stage 6 app (database upgraded 6 → 7 on the phone; a copy of the database was saved on the PC first). Waiting for Thiyagu's phone check |
-| 8 | Scan a lab report: read the paper report and fill in the result (the PI asked for NLP) | **In progress** ([STAGE8_PLAN.md](plans/STAGE8_PLAN.md)): 8a, the hidden test screen, built and installed 2026-12-28, waiting for the phone check. 8b (on the real test cards) and 8c (traceability) wait for the 8a results on real reports |
+| 8 | Scan a lab report: read the paper report and fill in the result (the PI asked for NLP) | **In progress** ([STAGE8_PLAN.md](plans/STAGE8_PLAN.md)): 8a, the hidden test screen, installed 2026-12-28. 8b, the scan on the real test cards, built 2026-12-29 (Thiyagu chose to go ahead before the test on real reports), not on the phone yet. 8c (traceability) not started |
 
 ## In progress
 
@@ -38,8 +38,18 @@ Visit form `1.6.0-draft`. Thiyagu went through the numbered question list. 356 t
 - To confirm with the PI or a doctor: the rules on group C/D and TB medicines, healthy with COPD or asthma, and consent under 18. The new Tamil texts are an unreviewed draft.
 - Suggested and turned down by Thiyagu for now: known COPD/asthma filled in from the group C disease, chest X-ray ticked from the X-ray step, "TB medicines now" before "treated before".
 
-### Stage 8b (scan on the lab cards), started 2026-12-29 and set aside
-Not in the app and not finished: it waits for Thiyagu's decision. The code is in `git stash` ("Stage 8b scan on the lab cards…"): Scan report on the test cards, a check of the hospital ID on the report, its tests. Half of the test suite had passed with it.
+### Stage 8b (scan on the lab cards), built 2026-12-29, not on the phone yet
+- **Scan report** on the cards of CBNAAT, TrueNat, AFB smear and culture, and Take photo / Choose file at the top of a new result. Entering by hand stays as it was. Not for the radiologist's X-ray reading (free sentences), nor for changing a saved result.
+- **Flow:** photo → four corners → "Does this match?" → read-back → save. If the scan could not read something, the entry page opens with that field empty and marked; the defaults (sputum, today) never fill it in.
+- **Right patient?** The hospital ID on the report is compared with the participant's: same, looks different, or not found (`lib/core/scan/patient_id_check.dart`; the words before an ID are `patientIdLabels` in the terms file, `1.1.0-draft`). A warning only. The ID that was read is not kept.
+- **Photo:** deleted after every scan, before the next one and at every app start.
+- On phones that cannot scan (before Android 8, or 32-bit) the buttons are not shown.
+- Also fixed: with very large text, "Waiting for report" ran off the edge of the lab card.
+- **Tests:** 371 in total, all passing.
+- **Not proven:** reading real reports, above all handwriting. Nothing marks a result as scanned yet (that is 8c). PI decisions 3–5 in STAGE8_PLAN §7 are still open; the suggestions there are followed (photo not kept, no new fields).
+
+### Keyboard closes by itself (Thiyagu, 2026-12-29), not on the phone yet
+On the question pages the keyboard closes on a touch outside the text box (such as an answer) and on scrolling; going from one box to the next keeps it open. Wheels and a number pad of our own were discussed and not chosen.
 
 ### Stage 8a (report scan test), built 2026-12-28
 Hidden screen: Developer tools → Report scan test. Nothing is saved to any participant. Full notes: [STAGE8_PLAN.md](plans/STAGE8_PLAN.md) §8.
@@ -60,7 +70,7 @@ Asked for by Thiyagu: is all the code right, and is anything left over? Publishe
   - Home's "participants today" is worked out again at every sign-in (it kept yesterday's date if the app stayed open overnight).
   - After the recovery code was used during a PIN lock, the next PIN screen no longer shows the old lock.
 - **Removed:** 14 functions and fields nothing used, the camera-app permission entry left from the old X-ray photo feature, template comments.
-- **Kept on purpose:** retired questions and choices, old log actions and database upgrade steps (old data needs them); a few unused parts of the report scan until 8b.
+- **Kept on purpose:** retired questions and choices, old log actions and database upgrade steps (old data needs them); a few unused parts of the report scan until 8b (now built).
 - **Tests:** 345 in total (3 new).
 
 ## Known issues
@@ -206,7 +216,7 @@ Asked for by Thiyagu: is all the code right, and is anything left over? Publishe
 **Stage 8a, report scan test (2026-12-28):**
 1. Installed on the phone 2026-12-28 09:47 (profile build, fresh start with an empty database: Thiyagu had removed the GitHub release build first, so there was no data to back up). Starts without errors. Waiting for the phone check. The phone needs the release build again before real participants, which means uninstalling this one (export first).
 2. No real reports are available yet (Thiyagu, 2026-12-28): first test with printed mock-up reports, no trained model for now. Later, Thiyagu scans 20–30 real reports (all three hospitals, all four tests, printed and handwritten; name, hospital number and phone number covered). Pass mark: no wrong Positive or Negative, and at least 7 of 10 results right, printed and handwritten apart.
-3. PI decisions 2–5 in STAGE8_PLAN §7. Then 8b, after Thiyagu's go-ahead.
+3. PI decisions 2–5 in STAGE8_PLAN §7. 8b was built before these (Thiyagu, 2026-12-29).
 
 When running the tests in two halves (`--total-shards 2`), start the second about 12 s after the first: started at the same moment, one half once froze.
 

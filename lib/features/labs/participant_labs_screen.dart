@@ -19,6 +19,7 @@ import '../../core/ui/message_banner.dart';
 import '../records/history_tile.dart';
 import '../records/record_parts.dart';
 import '../records/records_providers.dart';
+import '../scan/paddle_report_reader.dart';
 import '../visit/widgets/question_tile.dart';
 import '../visit/widgets/review_view.dart';
 import '../visit/widgets/visit_parts.dart';
@@ -105,6 +106,7 @@ class ParticipantLabsScreen extends ConsumerWidget {
     final visitForm = ref.watch(visitFormProvider).value;
     final labForm = ref.watch(labFormProvider).value;
     final cards = ref.watch(labCardsProvider).value;
+    final scannable = ref.watch(scannableTestsProvider).value ?? const {};
 
     if (followUps == null || tests == null || !classification.hasValue || visitForm == null || labForm == null || cards == null) {
       return AppScaffold(title: Text(studyId), body: const Center(child: CircularProgressIndicator()));
@@ -184,6 +186,9 @@ class ParticipantLabsScreen extends ConsumerWidget {
                           ? '/labs/$studyId/test/new?type=${card.testCode}'
                           : '/labs/$studyId/test/${card.latest!.id}?reason=${AmendReasons.newInformation}'),
               ),
+              onScan: card.latest == null && scannable.contains(card.testCode)
+                  ? () => _open(context, '/labs/$studyId/test/new?type=${card.testCode}&scan=1')
+                  : null,
               onAnother: () => _open(context, '/labs/$studyId/test/new?type=${card.testCode}'),
               onChange: (entry) =>
                   _open(context, entry == null ? '/labs/$studyId/xray' : '/labs/$studyId/test/${entry.id}', askReason: true),
@@ -254,6 +259,7 @@ class _TestCard extends StatelessWidget {
     required this.cards,
     required this.setAside,
     required this.onEnter,
+    required this.onScan,
     required this.onAnother,
     required this.onChange,
     required this.onSetAside,
@@ -265,6 +271,9 @@ class _TestCard extends StatelessWidget {
   final LabCards cards;
   final List<LabResultRow> setAside;
   final VoidCallback onEnter;
+
+  /// Null when this report cannot be scanned (the X-ray reading, or an older phone).
+  final VoidCallback? onScan;
   final VoidCallback onAnother;
 
   /// Change a lab entry, or (null) the X-ray reading.
@@ -279,6 +288,7 @@ class _TestCard extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final offered = !(card.choice?.isRetired ?? false);
     final waiting = card.status == LabCardStatus.waiting;
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
     final typeKey = labForm.questionWithRole(QuestionRoles.labTestType)?.key;
 
     return Card(
@@ -307,10 +317,11 @@ class _TestCard extends StatelessWidget {
                     children: [
                       Text(labCardName(l10n, lang, card), style: theme.textTheme.titleMedium),
                       if (card.added != null && !card.planned) Text(l10n.labAddedLater, style: theme.textTheme.bodySmall),
+                      if (largeText) CardStatusChip(status: card.status),
                     ],
                   ),
                 ),
-                CardStatusChip(status: card.status),
+                if (!largeText) CardStatusChip(status: card.status),
               ],
             ),
             if (card.xrayValues case final values? when !waiting)
@@ -362,6 +373,13 @@ class _TestCard extends StatelessWidget {
                     onPressed: onRemoveAdded,
                     style: TextButton.styleFrom(foregroundColor: AppColors.bad),
                     child: Text(l10n.labRemoveAdded),
+                  ),
+                if (waiting && offered && onScan != null)
+                  OutlinedButton.icon(
+                    key: ValueKey('scan_${card.testCode}'),
+                    onPressed: onScan,
+                    icon: const Icon(Icons.document_scanner_rounded),
+                    label: Text(l10n.labScanReport),
                   ),
                 if (waiting && offered)
                   FilledButton.icon(

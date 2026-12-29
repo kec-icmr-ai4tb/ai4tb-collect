@@ -13,11 +13,15 @@ import '../../core/forms/form_logic.dart';
 import '../../core/forms/form_providers.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/labs/lab_cards.dart';
+import '../../core/scan/report_parser.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/app_icons.dart';
 import '../../core/ui/app_scaffold.dart';
 import '../../core/ui/message_banner.dart';
 import '../records/record_parts.dart';
+import '../scan/paddle_report_reader.dart';
+import '../scan/report_check_screen.dart';
+import '../scan/scan_report.dart';
 import '../visit/widgets/question_tile.dart';
 import '../visit/widgets/review_view.dart';
 import '../visit/widgets/visit_parts.dart';
@@ -31,7 +35,15 @@ enum LabEntryKind { test, xray, classification }
 /// Enters a result copied from the written report, or changes a saved one (with a reason).
 /// Every save goes through the full-screen read-back first.
 class LabEntryScreen extends ConsumerWidget {
-  const LabEntryScreen({super.key, required this.studyId, required this.kind, this.testId, this.testType, this.reason});
+  const LabEntryScreen({
+    super.key,
+    required this.studyId,
+    required this.kind,
+    this.testId,
+    this.testType,
+    this.reason,
+    this.scanNow = false,
+  });
 
   final String studyId;
   final LabEntryKind kind;
@@ -44,6 +56,9 @@ class LabEntryScreen extends ConsumerWidget {
 
   /// Why a saved entry is being changed. Needed for changes, not for a first entry.
   final String? reason;
+
+  /// Opened with "Scan report": the camera opens at once.
+  final bool scanNow;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -112,6 +127,7 @@ class LabEntryScreen extends ConsumerWidget {
       initial: initial,
       testId: testId,
       reason: reason,
+      scanNow: scanNow,
       followUp: item,
       classified: classified,
     );
@@ -139,6 +155,7 @@ class _LabEntryView extends ConsumerStatefulWidget {
     required this.initial,
     required this.testId,
     required this.reason,
+    required this.scanNow,
     required this.followUp,
     required this.classified,
   });
@@ -154,6 +171,7 @@ class _LabEntryView extends ConsumerStatefulWidget {
   final Map<String, String?> initial;
   final String? testId;
   final String? reason;
+  final bool scanNow;
   final FollowUpSummary? followUp;
 
   /// The X-ray reading and final classification as saved.
@@ -176,7 +194,12 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
   late final Map<String, String?> _start;
   final Set<String> _invalid = {};
   bool _saving = false;
+  bool _reading = false;
   String? _error;
+  String? _scanError;
+
+  /// What the last scan read, per question; empty when typed by hand.
+  Map<String, FieldReading> _scanned = const {};
 
   bool get _isNew => widget.saved == null;
   FormStep get _step => widget.form.steps[widget.step];
@@ -218,6 +241,44 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
   void initState() {
     super.initState();
     _start = {..._draft};
+    if (widget.scanNow) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final tests = await ref.read(scannableTestsProvider.future);
+        if (mounted && tests.contains(_scanTest)) await _scan(ReportSource.camera);
+      });
+    }
+  }
+
+  /// The test a scan is for. Only a new entry can be scanned; a saved one is changed by hand.
+  String? get _scanTest => _isNew && widget.kind == LabEntryKind.test ? widget.initial[_typeKey] : null;
+
+  /// Fills in the answers the user compared with the paper. What the scan could not read stays empty,
+  /// so a default (sputum, today) never stands in for it.
+  Future<void> _scan(ReportSource source) async {
+    setState(() => _scanError = null);
+    try {
+      final hospitalId = await ref.read(hospitalIdProvider(widget.studyId).future);
+      if (!mounted) return;
+      final scan = await scanReport(
+        context,
+        ref,
+        testCode: _scanTest!,
+        source: source,
+        hospitalId: hospitalId,
+        onReading: (reading) => setState(() => _reading = reading),
+      );
+      if (scan == null || !mounted) return;
+      setState(() {
+        _scanned = scan.readings;
+        for (final key in _scanned.keys) {
+          _draft[key] = scan.answers[key];
+          _invalid.remove(key);
+        }
+      });
+      if (_status.canProceed) await _save();
+    } catch (e) {
+      if (mounted) setState(() => _scanError = '$e');
+    }
   }
 
   void _answer(Question q, String? value, {bool invalid = false}) {
@@ -362,6 +423,8 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
     final changed = _isNew || _changes().isNotEmpty;
     final notDone = _notDoneChoice;
     final result = _resultQuestion;
+    final canScan = ref.watch(scannableTestsProvider).value?.contains(_scanTest) ?? false;
+    if (canScan) ref.watch(reportTextReaderProvider);
 
     String names(List<Question> qs) => qs.map((q) => q.label.of(lang)).join(', ');
     final message = status.invalid.isNotEmpty
@@ -414,18 +477,32 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
                       actionLabel: l10n.dismiss,
                       onTap: () => setState(() => _error = null),
                     ),
+                  if (_scanError case final error?)
+                    MessageBanner(
+                      icon: Icons.error_outline_rounded,
+                      text: l10n.scanFailed(error),
+                      actionLabel: l10n.dismiss,
+                      onTap: () => setState(() => _scanError = null),
+                    ),
+                  if (canScan) ReportScanBox(reading: _reading, onScan: _saving ? null : _scan),
                   for (final q in _questions)
                     if (visible[q.key] == true && q.key != _typeKey)
                       Padding(
                         key: ValueKey(q.key),
                         padding: const EdgeInsets.only(bottom: 20),
-                        child: QuestionTile(
-                          question: q,
-                          value: _draft[q.key],
-                          values: _draft,
-                          logic: _logic,
-                          invalid: _invalid.contains(q.key),
-                          onAnswer: _answer,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_scanned[q.key] case final reading?) ScanMark(reading: reading, value: _draft[q.key]),
+                            QuestionTile(
+                              question: q,
+                              value: _draft[q.key],
+                              values: _draft,
+                              logic: _logic,
+                              invalid: _invalid.contains(q.key),
+                              onAnswer: _answer,
+                            ),
+                          ],
                         ),
                       ),
                   if (notDone != null && result != null)
@@ -479,7 +556,7 @@ class _LabEntryViewState extends ConsumerState<_LabEntryView> {
                         child: changed
                             ? FilledButton.icon(
                                 key: const ValueKey('lab_check_save'),
-                                onPressed: _saving || !status.canProceed ? null : _save,
+                                onPressed: _saving || _reading || !status.canProceed ? null : _save,
                                 icon: const Icon(Icons.fact_check_rounded),
                                 label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.labCheckAndSave)),
                               )

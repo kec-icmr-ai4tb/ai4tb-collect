@@ -317,6 +317,7 @@ class _VisitViewState extends ConsumerState<_VisitView> {
                   index: s.completed ? s.form.steps.length : s.step,
                   child: ListView(
                     key: ValueKey('step-${s.step}-${s.completed}'),
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.all(AppSizes.gutter),
                     children: content,
                   ),

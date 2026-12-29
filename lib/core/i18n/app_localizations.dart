@@ -4315,6 +4315,18 @@ abstract class AppLocalizations {
   /// **'Enter report'**
   String get labEnterReport;
 
+  /// No description provided for @labScanReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan report'**
+  String get labScanReport;
+
+  /// No description provided for @labScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photograph the paper report. The app fills in the answers and you check them. The photo is deleted afterwards. You can also enter the result by hand below.'**
+  String get labScanHint;
+
   /// No description provided for @labAddAnother.
   ///
   /// In en, this message translates to:
@@ -4654,7 +4666,7 @@ abstract class AppLocalizations {
   /// No description provided for @howToLabsLine.
   ///
   /// In en, this message translates to:
-  /// **'When a report arrives, open the participant here and enter the result.'**
+  /// **'When a report arrives, open the participant here. Tap Scan report to photograph it, or Enter report to fill it in by hand. Check it against the paper, then save.'**
   String get howToLabsLine;
 
   /// No description provided for @howToRecordsLine.
@@ -4866,6 +4878,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The sample is not sputum or BAL.'**
   String get scanNoticeOtherSample;
+
+  /// No description provided for @scanIdSame.
+  ///
+  /// In en, this message translates to:
+  /// **'The hospital ID on the report is this participant\'s.'**
+  String get scanIdSame;
+
+  /// No description provided for @scanIdDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'The ID on the report looks different from this participant\'s hospital ID ({id}). Check that this is the right person\'s report.'**
+  String scanIdDifferent(String id);
+
+  /// No description provided for @scanIdNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This participant\'s hospital ID was not found on the report. Check the name on the paper.'**
+  String get scanIdNotFound;
 
   /// No description provided for @scanFieldResult.
   ///

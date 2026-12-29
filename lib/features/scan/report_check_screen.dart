@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/forms/form_definition.dart';
 import '../../core/forms/form_logic.dart';
 import '../../core/i18n/app_localizations.dart';
+import '../../core/scan/patient_id_check.dart';
 import '../../core/scan/report_parser.dart';
 import '../../core/scan/report_terms.dart';
 import '../../core/scan/report_text.dart';
@@ -21,6 +22,32 @@ String scanNoticeText(AppLocalizations l10n, ReportNotice notice) => switch (not
   ReportNotice.otherSample => l10n.scanNoticeOtherSample,
 };
 
+/// Where an answer on the screen comes from: the scan, the user, or nowhere yet.
+class ScanMark extends StatelessWidget {
+  const ScanMark({super.key, required this.reading, required this.value});
+
+  final FieldReading reading;
+  final String? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final (icon, color, text) = switch (value) {
+      final v? when v == reading.value => (Icons.document_scanner_rounded, AppColors.primary, l10n.scanFromScan),
+      _? => (Icons.edit_rounded, AppColors.good, l10n.scanChangedByYou),
+      null => (
+        Icons.warning_rounded,
+        AppColors.warning,
+        reading.status == FieldStatus.unclear ? l10n.scanUnclear : l10n.scanNotRead,
+      ),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: StatusLine(color: color, icon: icon, text: text),
+    );
+  }
+}
+
 /// "Does this match the paper?": the photo above, what the scan filled in below. Every answer can be
 /// changed here. Returns the answers once the user says they match, or null.
 class ReportCheckScreen extends StatefulWidget {
@@ -31,6 +58,8 @@ class ReportCheckScreen extends StatefulWidget {
     required this.testCode,
     required this.form,
     required this.terms,
+    this.hospitalId,
+    this.idMatch,
     this.readText,
   });
 
@@ -39,6 +68,10 @@ class ReportCheckScreen extends StatefulWidget {
   final String testCode;
   final FormDefinition form;
   final ReportTerms terms;
+
+  /// The participant's hospital ID, and whether the report carries the same one. Null in the scan test.
+  final String? hospitalId;
+  final PatientIdMatch? idMatch;
 
   /// Shown folded at the end, for testing the reader. Never saved: it may contain the patient's name.
   final List<TextPiece>? readText;
@@ -69,19 +102,19 @@ class _ReportCheckScreenState extends State<ReportCheckScreen> {
     ];
   }
 
-  (IconData, Color, String) _origin(AppLocalizations l10n, String key) {
-    final reading = _readings[key]!;
-    final value = _draft[key];
-    if (value != null && value == reading.value) {
-      return (Icons.document_scanner_rounded, AppColors.primary, l10n.scanFromScan);
-    }
-    if (value != null) return (Icons.edit_rounded, AppColors.good, l10n.scanChangedByYou);
-    return (
-      Icons.warning_rounded,
-      AppColors.warning,
-      reading.status == FieldStatus.unclear ? l10n.scanUnclear : l10n.scanNotRead,
-    );
-  }
+  Widget _box(String text, {required bool good}) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+    decoration: BoxDecoration(
+      color: good ? AppColors.goodSoft : AppColors.warningSoft,
+      borderRadius: BorderRadius.circular(AppRadii.field),
+    ),
+    child: StatusLine(
+      color: good ? AppColors.good : AppColors.warning,
+      icon: good ? Icons.check_circle_rounded : Icons.warning_rounded,
+      text: text,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -106,20 +139,13 @@ class _ReportCheckScreenState extends State<ReportCheckScreen> {
               children: [
                 Text(l10n.scanCheckHint, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 12),
-                for (final notice in widget.reading.notices)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.warningSoft,
-                      borderRadius: BorderRadius.circular(AppRadii.field),
-                    ),
-                    child: StatusLine(
-                      color: AppColors.warning,
-                      icon: Icons.warning_rounded,
-                      text: scanNoticeText(l10n, notice),
-                    ),
-                  ),
+                if (widget.idMatch case final match?)
+                  _box(switch (match) {
+                    PatientIdMatch.same => l10n.scanIdSame,
+                    PatientIdMatch.different => l10n.scanIdDifferent(widget.hospitalId ?? ''),
+                    PatientIdMatch.notFound => l10n.scanIdNotFound,
+                  }, good: match == PatientIdMatch.same),
+                for (final notice in widget.reading.notices) _box(scanNoticeText(l10n, notice), good: false),
                 for (final q in questions)
                   Padding(
                     key: ValueKey(q.key),
@@ -127,11 +153,7 @@ class _ReportCheckScreenState extends State<ReportCheckScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (_origin(l10n, q.key) case (final icon, final color, final text))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: StatusLine(color: color, icon: icon, text: text),
-                          ),
+                        ScanMark(reading: _readings[q.key]!, value: _draft[q.key]),
                         QuestionTile(
                           question: q,
                           value: _draft[q.key],

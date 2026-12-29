@@ -219,6 +219,9 @@ IconData _answerIcon(String value) => switch (value) {
 };
 
 /// Yes / No / Don't know as three big buttons side by side, with ✓ ✕ ? icons.
+/// A touch anywhere but in a text box. Moving from one box to the next keeps the keyboard open.
+void _closeKeyboard(PointerDownEvent _) => FocusManager.instance.primaryFocus?.unfocus();
+
 class _AnswerButtons extends StatelessWidget {
   const _AnswerButtons({required this.question, required this.value, required this.onSelect});
 
@@ -505,6 +508,7 @@ class _EntryFieldState extends State<EntryField> {
     final field = TextField(
       controller: _controller,
       keyboardType: keyboard,
+      onTapOutside: _closeKeyboard,
       textInputAction: TextInputAction.done,
       inputFormatters: [
         if (allowed != null) FilteringTextInputFormatter.allow(allowed),
@@ -835,6 +839,7 @@ class _TwiceFieldState extends State<_TwiceField> {
 
     Widget box(TextEditingController controller, {required bool bad, String? label}) => TextField(
       controller: controller,
+      onTapOutside: _closeKeyboard,
       textInputAction: TextInputAction.next,
       textCapitalization: q.upperCase ? TextCapitalization.characters : TextCapitalization.none,
       autocorrect: false,

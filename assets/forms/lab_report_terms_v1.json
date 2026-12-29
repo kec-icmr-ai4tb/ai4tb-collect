@@ -1,7 +1,7 @@
 {
   "termsId": "lab_report_terms",
-  "version": "1.0.0-draft",
-  "notes": "Words the report scanner understands (STAGE8_PLAN section 4) and the lab form answers they lead to. Draft: add each hospital's own wording after testing on real reports. All in lower case, without punctuation. Longer phrases win over shorter ones.",
+  "version": "1.1.0-draft",
+  "notes": "Words the report scanner understands (STAGE8_PLAN section 4) and the lab form answers they lead to. Draft: add each hospital's own wording after testing on real reports. 1.1.0: patientIdLabels, the words that stand before the hospital ID. All in lower case, without punctuation. Longer phrases win over shorter ones.",
   "minConfidence": 0.6,
   "tests": {
     "cbnaat": {"kind": "naat", "words": ["cbnaat", "cb naat", "genexpert", "gene xpert", "xpert", "gene expert", "cartridge based nucleic acid amplification test"]},
@@ -44,6 +44,7 @@
     "otherDate": ["collected", "collected on", "collection", "collection date", "date of collection", "sample date", "specimen date", "received", "received on", "receipt", "date of receipt", "registered", "registration", "dob", "birth", "date of birth", "request", "date of request", "requested", "referral", "admission", "admitted", "printed", "printed on", "tested", "test date", "date of test", "date tested", "examined", "examination date", "date of examination", "treatment", "diagnosis"],
     "date": ["date", "dated", "dt"]
   },
+  "patientIdLabels": ["uhid number", "uhid no", "uhid", "op number", "op no", "opd number", "opd no", "ip number", "ip no", "ipd number", "ipd no", "hospital number", "hospital no", "hospital id", "patient id", "patient no", "mrd no", "mr no", "mrn"],
   "skip": ["is", "was", "were", "are", "the", "of", "in", "on", "by", "with", "for", "and", "an", "has", "been", "be", "complex", "dna", "gene", "ultra", "final", "test", "name", "value", "sample", "specimen", "low", "very", "medium", "high", "level", "levels", "load", "bacilli", "bacillus", "microscopy", "examination", "per", "fields", "field", "oil", "immersion", "tb", "tuberculosis", "mycobacterium", "mycobacteria", "grade", "grading", "stain", "staining", "method", "detection"],
   "linking": ["is", "was", "were", "are", "has", "been", "complex", "dna", "bacilli", "tuberculosis", "very", "low", "medium", "high"],
   "fields": {

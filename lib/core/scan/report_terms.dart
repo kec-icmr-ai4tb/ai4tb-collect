@@ -75,6 +75,7 @@ class ReportTerms {
     required this.phrases,
     required this.skip,
     required this.linking,
+    required this.patientIdLabels,
     required this.fields,
   }) : vocabulary = {...skip, ...linking, for (final p in phrases) ...p.words};
 
@@ -105,6 +106,7 @@ class ReportTerms {
       phrases: phrases,
       skip: strings(json['skip']).toSet(),
       linking: strings(json['linking']).toSet(),
+      patientIdLabels: strings(json['patientIdLabels'])..sort((a, b) => b.length.compareTo(a.length)),
       fields: {
         for (final MapEntry(:key, :value) in (json['fields']! as Map<String, Object?>).entries)
           ReportField.values.byName(key): FieldTarget(
@@ -130,6 +132,9 @@ class ReportTerms {
 
   /// The only other words that may stand before "detected" or "seen" ("MTB was detected").
   final Set<String> linking;
+
+  /// Words that stand before the hospital's own patient ID ("UHID"). Longest first.
+  final List<String> patientIdLabels;
   final Map<ReportField, FieldTarget> fields;
 
   /// Every single word known, to take apart words the reader ran together.

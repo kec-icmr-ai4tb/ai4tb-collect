@@ -2591,6 +2591,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labEnterReport => 'Enter report';
 
   @override
+  String get labScanReport => 'Scan report';
+
+  @override
+  String get labScanHint =>
+      'Photograph the paper report. The app fills in the answers and you check them. The photo is deleted afterwards. You can also enter the result by hand below.';
+
+  @override
   String get labAddAnother => 'Add another result for this test';
 
   @override
@@ -2803,7 +2810,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get howToLabsLine =>
-      'When a report arrives, open the participant here and enter the result.';
+      'When a report arrives, open the participant here. Tap Scan report to photograph it, or Enter report to fill it in by hand. Check it against the paper, then save.';
 
   @override
   String get howToRecordsLine =>
@@ -2924,6 +2931,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanNoticeOtherSample => 'The sample is not sputum or BAL.';
+
+  @override
+  String get scanIdSame =>
+      'The hospital ID on the report is this participant\'s.';
+
+  @override
+  String scanIdDifferent(String id) {
+    return 'The ID on the report looks different from this participant\'s hospital ID ($id). Check that this is the right person\'s report.';
+  }
+
+  @override
+  String get scanIdNotFound =>
+      'This participant\'s hospital ID was not found on the report. Check the name on the paper.';
 
   @override
   String get scanFieldResult => 'Result';

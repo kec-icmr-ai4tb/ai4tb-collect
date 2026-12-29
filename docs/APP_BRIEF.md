@@ -127,7 +127,7 @@ The on-device check is a simple v1 quality gate. The proposal's full Cough Activ
 
 Results arrive days later. **Add lab results** → search by study ID, or by the **whole** hospital ID (a confirmation card "Hospital ID X = Study ID Y. Is this the right patient?" comes first) → one card per test chosen in the visit (Waiting for report / Entered / Not done). A test that wasn't planned can be added on this screen (every test is offered; logged).
 
-Results are copied from the written report with big buttons (lab form `1.2.0-draft`):
+Results are copied from the written report with big buttons (lab form `1.2.0-draft`), or filled in by **Scan report** and checked against the paper ([STAGE8_PLAN.md](plans/STAGE8_PLAN.md); it copies the report and does not interpret it):
 
 | Field | Values |
 |---|---|

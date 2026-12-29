@@ -298,6 +298,7 @@ class _AmendViewState extends ConsumerState<_AmendView> {
             ),
             Expanded(
               child: ListView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(AppSizes.gutter),
                 children: [
                   if (_error case final error?)

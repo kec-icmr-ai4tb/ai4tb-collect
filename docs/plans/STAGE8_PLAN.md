@@ -1,6 +1,6 @@
 # Stage 8 plan: scan a lab report
 
-**Status: 8a (the hidden test screen) built 2026-12-28, waiting for the phone check and the sample reports. 8b and 8c not started. What was built: section 8.**
+**Status: 8a (the hidden test screen) built 2026-12-28; 8b (on the test cards) built 2026-12-29, before the test on real reports (Thiyagu's choice). 8c not started. What was built: sections 8 and 9.**
 
 Adds to [APP_BRIEF.md](../APP_BRIEF.md) §8. The "Never break these" rules in CLAUDE.md still apply.
 
@@ -128,3 +128,15 @@ To count fairly, a badly read report must also be corrected and confirmed with "
 **Not checked yet:** anything on the real phone (speed, camera sharpness, light), and any real report.
 
 **Not in 8a:** the hospital-ID comparison from section 4 (there is no participant to compare with). It belongs to 8b.
+
+## 9. Build notes for 8b (2026-12-29)
+
+| Part | Where |
+|---|---|
+| One scan from photo to confirmed answers, used by the cards and by the test screen | `lib/features/scan/scan_report.dart` |
+| Is it this participant's report? | `lib/core/scan/patient_id_check.dart` |
+| Filling in the entry, the marks, then the read-back | `lib/features/labs/lab_entry_screen.dart` |
+
+- "Different" is only said for an ID that stands after a label such as UHID or OP No and was read surely. A report that shows another kind of number (IP No instead of OP No) can therefore warn although it is the right person.
+- The scan is explained in "How to use this app" → After the visit, in one sentence; it has no topic of its own.
+- The hidden test screen stays, for counting how well real reports are read.

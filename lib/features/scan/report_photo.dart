@@ -42,9 +42,10 @@ class ReportPhotos {
   }
 }
 
-final reportPhotosProvider = FutureProvider<ReportPhotos>(
-  (ref) async => ReportPhotos(Directory(p.join((await getTemporaryDirectory()).path, 'report_scan'))),
-);
+Future<ReportPhotos> openReportPhotos() async =>
+    ReportPhotos(Directory(p.join((await getTemporaryDirectory()).path, 'report_scan')));
+
+final reportPhotosProvider = FutureProvider<ReportPhotos>((ref) => openReportPhotos());
 
 /// The photo the right way up (phones store the rotation separately).
 Future<ui.Image> decodePhoto(File file) async {

@@ -135,7 +135,7 @@ class CardStatusChip extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: fg),
           const SizedBox(width: 6),
-          Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: fg)),
+          Flexible(child: Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: fg))),
         ],
       ),
     );
