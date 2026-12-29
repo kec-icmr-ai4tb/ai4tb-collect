@@ -524,7 +524,7 @@ class DatasetExporter {
       final answerRows = await (_db.select(_db.answers)..where((t) => t.visitId.equals(visit.id))).get();
       final values = {for (final a in answerRows) a.key: a.value};
       final computed = visitLogic.computed(values);
-      final visible = visitLogic.visibility(values, historical: true);
+      final visible = visitLogic.visibility(values, historical: true, savedWith: visit.formVersion);
       String exported(Question q) => FormLogic.visitExportValue(
         q,
         values[q.key] ?? computed[q.key],
@@ -863,6 +863,9 @@ class DatasetExporter {
           if (q.type == QuestionType.text) 'free text typed by the worker',
           if (q.retired case final v?) 'not asked from form version $v on (earlier entries only)',
           if (q.addedIn case final v?) 'asked from form version $v on; earlier entries are not_asked',
+          if (q.implied case final i?)
+            'from form version ${q.showIfFrom ?? form.version} on, saved as ${i.value} without asking when '
+                '${i.rule.fields.join(', ')} already answers it',
           if (extra.isNotEmpty) extra,
         ].join('. '),
       );

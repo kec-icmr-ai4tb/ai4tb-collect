@@ -81,12 +81,21 @@ class VisitState {
   int get step => visit.currentStep.clamp(0, form.steps.length - 1);
   FormStep get currentStep => form.steps[step];
   bool get completed => visit.status == VisitStatus.completed;
-  Map<String, bool> get visibility => logic.visibility(values);
+  Map<String, bool> get visibility => logic.visibility(values, savedWith: savedWith);
   List<bool> get stepVisibility => logic.stepVisibility(values);
   StepStatus get status => logic.stepStatus(step, values, invalid: invalid, savedWith: savedWith);
 
   /// For a finished visit, the form version it was made with: questions added later are not missing.
   String? get savedWith => completed ? visit.formVersion : null;
+  /// Answers that contradict each other.
+  List<FormCheck> get contradictions => logic.contradictions(values, savedWith: savedWith, on: visit.createdAt.toLocal());
+
+  /// The contradictions to show under question [q].
+  List<FormCheck> contradictionsAt(Question q) => [
+    for (final c in contradictions)
+      if (logic.checkPlace(c, q.stepIndex) == q.key) c,
+  ];
+
   int? get reviewStep => form.stepOfKind(StepKind.review);
 
   /// The hospital patient ID typed on the registration step (shown on the phone only).
@@ -223,11 +232,11 @@ class VisitController extends AsyncNotifier<VisitState> {
     final s = _s;
     if (s.completed) return Future.value();
     final values = {...s.values, q.key: value};
-    final computed = {
-      for (final e in s.logic.computed(values).entries)
+    final derived = {
+      for (final e in s.logic.derived(s.values, values).entries)
         if (values[e.key] != e.value) e.key: e.value,
     };
-    values.addAll(computed);
+    values.addAll(derived);
     final invalidKeys = {...s.invalid};
     invalid ? invalidKeys.add(q.key) : invalidKeys.remove(q.key);
     state = AsyncData(s.copyWith(values: values, invalid: invalidKeys));
@@ -235,7 +244,7 @@ class VisitController extends AsyncNotifier<VisitState> {
     final studyId = s.visit.studyId;
     return _enqueue(() async {
       await _store(q, value, s.form.version);
-      for (final e in computed.entries) {
+      for (final e in derived.entries) {
         await _repo.saveAnswer(visitId: visitId, key: e.key, value: e.value, formVersion: s.form.version, savedBy: _savedBy);
       }
       if (q.role == QuestionRoles.cohort && studyId != null) await _repo.updateCohort(studyId, value);

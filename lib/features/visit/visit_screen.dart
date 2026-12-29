@@ -234,7 +234,6 @@ class _VisitViewState extends ConsumerState<_VisitView> {
     final siteTests = ref.watch(siteTestsProvider(s.visit.siteCode)).value;
 
     // Every question is built; follow-up questions open and close under their parent.
-    // Questions marked "more" go into the folded "More details" box at the bottom.
     Widget tile(int i, Question q) => Reveal(
           key: ValueKey('reveal_${q.key}'),
           visible: visible[q.key] == true,
@@ -243,33 +242,30 @@ class _VisitViewState extends ConsumerState<_VisitView> {
             child: Padding(
               key: ValueKey(q.key),
               padding: const EdgeInsets.only(bottom: 16),
-              child: Glow(
-                trigger: _glowKey == q.key ? _glows : null,
-                child: QuestionTile(
-                  question: q,
-                  value: s.values[q.key],
-                  values: s.values,
-                  site: s.visit.siteCode,
-                  allowed: q.role == QuestionRoles.testsPlanned ? siteTests : null,
-                  logic: s.logic,
-                  invalid: s.invalid.contains(q.key),
-                  onAnswer: _controller.answer,
-                  checklist: step.kind == StepKind.cough && q.type == QuestionType.yesNo,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Glow(
+                    trigger: _glowKey == q.key ? _glows : null,
+                    child: QuestionTile(
+                      question: q,
+                      value: s.values[q.key],
+                      values: s.values,
+                      site: s.visit.siteCode,
+                      allowed: q.role == QuestionRoles.testsPlanned ? siteTests : null,
+                      logic: s.logic,
+                      invalid: s.invalid.contains(q.key),
+                      onAnswer: _controller.answer,
+                      checklist: step.kind == StepKind.cough && q.type == QuestionType.yesNo,
+                    ),
+                  ),
+                  CheckNotes(checks: s.contradictionsAt(q)),
+                ],
               ),
             ),
           ),
         );
-    final more = [
-      for (final (i, q) in step.questions.indexed)
-        if (q.more) tile(i, q),
-    ];
-    final questions = [
-      for (final (i, q) in step.questions.indexed)
-        if (!q.more) tile(i, q),
-      if (step.questions.any((q) => q.more && visible[q.key] == true))
-        MoreDetails(key: ValueKey('more-${s.step}'), children: more),
-    ];
+    final questions = [for (final (i, q) in step.questions.indexed) tile(i, q)];
 
     final List<Widget> content = s.completed
         ? [FinishView(state: s)]

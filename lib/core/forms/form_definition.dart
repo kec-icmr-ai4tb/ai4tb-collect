@@ -172,6 +172,28 @@ class ChoiceGroup {
   final String? icon;
 }
 
+/// "Never smoked" means "No" to "Smoked in the last 7 days?".
+class ImpliedAnswer {
+  const ImpliedAnswer(this.rule, this.value);
+
+  final ShowIf rule;
+  final String value;
+}
+
+/// Answers that contradict each other. Pointed out, never blocking: both may be right.
+class FormCheck {
+  const FormCheck({required this.key, required this.message, this.rule, this.beforeBirth});
+
+  final String key;
+  final LocalizedText message;
+  final ShowIf? rule;
+
+  /// A year question whose answer lies before the birth year that follows from the age question.
+  final ({String year, String age})? beforeBirth;
+
+  Set<String> get fields => {...?rule?.fields, if (beforeBirth case final b?) ...{b.year, b.age}};
+}
+
 class Question {
   const Question({
     required this.key,
@@ -191,6 +213,8 @@ class Question {
     this.keyboard = TextKeyboard.text,
     this.pattern,
     this.showIf,
+    this.showIfFrom,
+    this.implied,
     this.store = AnswerStore.answers,
     this.role,
     this.mustEqual,
@@ -201,11 +225,11 @@ class Question {
     this.softMaxDaysAgo,
     this.icon,
     this.addedIn,
+    this.requiredFrom,
     this.retired,
     this.confirmTwice = false,
     this.upperCase = false,
     this.defaultValue,
-    this.more = false,
     this.siteDefaults = const {},
     this.labelBySite = const {},
     this.groups = const {},
@@ -231,6 +255,12 @@ class Question {
   final TextKeyboard keyboard;
   final RegExp? pattern;
   final ShowIf? showIf;
+
+  /// The form version that added [showIf]; the question was always asked before.
+  final String? showIfFrom;
+
+  /// When another answer already settles this one, it is saved without asking.
+  final ImpliedAnswer? implied;
   final AnswerStore store;
 
   /// Tells the app this answer has a special use, e.g. `cohort` or `consent_obtained`.
@@ -251,6 +281,9 @@ class Question {
   /// The form version this question first appeared in. Older entries export `not_asked`.
   final String? addedIn;
 
+  /// The form version that made this question required; it was optional before.
+  final String? requiredFrom;
+
   /// The form version from which this question is no longer asked. Old answers are kept.
   final String? retired;
 
@@ -262,9 +295,6 @@ class Question {
 
   /// Filled in when a new entry starts: a choice code, or `today` for a date.
   final String? defaultValue;
-
-  /// Optional detail, shown folded under "More details (optional)".
-  final bool more;
 
   /// Multi-choice: the choices each site offers until the admin chooses (site code → codes).
   final Map<String, List<String>> siteDefaults;
@@ -291,6 +321,16 @@ class Question {
   bool notAskedIn(String version) =>
       (addedIn != null && compareFormVersions(version, addedIn!) < 0) ||
       (retired != null && compareFormVersions(version, retired!) >= 0);
+
+  /// True when an entry saved with form [version] had to answer this question.
+  bool requiredIn(String version) =>
+      required &&
+      !notAskedIn(version) &&
+      (requiredFrom == null || compareFormVersions(version, requiredFrom!) >= 0);
+
+  /// False for an entry saved with a form [version] from before [showIf] was added.
+  bool showIfAppliesIn(String? version) =>
+      version == null || showIfFrom == null || compareFormVersions(version, showIfFrom!) >= 0;
 }
 
 /// Tells the app a step has a special job, e.g. `registration` (study ID is made here).
@@ -394,13 +434,14 @@ class FormStep {
 }
 
 class FormDefinition {
-  FormDefinition({required this.formId, required this.version, required this.steps})
+  FormDefinition({required this.formId, required this.version, required this.steps, this.checks = const []})
     : questions = {for (final s in steps) for (final q in s.questions) q.key: q};
 
   final String formId;
   final String version;
   final List<FormStep> steps;
   final Map<String, Question> questions;
+  final List<FormCheck> checks;
 
   int? get registrationStep {
     final i = steps.indexWhere((s) => s.role == StepRoles.registration);
@@ -448,11 +489,18 @@ class _Parser {
     }
   }
 
+  void _checkNumbers(Iterable<String> fields, String where) {
+    for (final field in fields) {
+      if (!_types[field]!.isNumeric) throw FormatException('$where: "$field" must be a number question');
+    }
+  }
+
   void _checkRefs(ShowIf? rule, String key, String where) {
     for (final ref in rule?.fields ?? const <String>{}) {
       if (!_seen.contains(ref) || ref == key) throw FormatException('$where: showIf must refer to an earlier question, not "$ref"');
     }
     _checkIncludes(rule, where);
+    _checkNumbers(rule?.numberFields ?? const {}, where);
   }
 
   static String? _version(Map<String, Object?> map, String field, String where) {
@@ -470,7 +518,37 @@ class _Parser {
     if (stepsJson is! List || stepsJson.isEmpty) throw const FormatException('form needs a non-empty "steps" list');
     final steps = [for (var i = 0; i < stepsJson.length; i++) _step(stepsJson[i], i)];
     _checkStepOrder(steps);
-    return FormDefinition(formId: formId, version: version, steps: steps);
+    return FormDefinition(formId: formId, version: version, steps: steps, checks: _checks(map['checks']));
+  }
+
+  List<FormCheck> _checks(Object? json) {
+    if (json == null) return const [];
+    if (json is! List) throw const FormatException('"checks" must be a list');
+    final keys = <String>{};
+    return [
+      for (final (i, item) in json.indexed)
+        () {
+          final map = _map(item, 'check ${i + 1}');
+          final key = _string(map, 'key', 'check ${i + 1}');
+          final where = 'check "$key"';
+          if (!keys.add(key)) throw FormatException('$where appears twice');
+          final rule = map['if'] == null ? null : ShowIf.fromJson(map['if'], where);
+          final birth = map['beforeBirth'] == null ? null : _map(map['beforeBirth'], where);
+          if ((rule == null) == (birth == null)) throw FormatException('$where needs either "if" or "beforeBirth"');
+          final check = FormCheck(
+            key: key,
+            message: LocalizedText.fromJson(map['message'], '$where message'),
+            rule: rule,
+            beforeBirth: birth == null ? null : (year: _string(birth, 'year', where), age: _string(birth, 'age', where)),
+          );
+          for (final field in check.fields) {
+            if (!_seen.contains(field)) throw FormatException('$where: there is no question "$field"');
+          }
+          _checkNumbers({...?rule?.numberFields, if (birth != null) ...check.fields}, where);
+          _checkIncludes(rule, where);
+          return check;
+        }(),
+    ];
   }
 
   FormStep _step(Object? json, int index) {
@@ -626,7 +704,9 @@ class _Parser {
       throw FormatException('$where: confirmTwice and normalize are for text questions');
     }
 
-    if (map['more'] == true && map['required'] == true) throw FormatException('$where: a "more" question must be optional');
+    if (map['requiredFrom'] != null && map['required'] != true) {
+      throw FormatException('$where: "requiredFrom" is for required questions');
+    }
 
     final defaultValue = map['default'] as String?;
     if (defaultValue != null) {
@@ -659,6 +739,18 @@ class _Parser {
         for (final e in labels.entries) e.key: LocalizedText.fromJson(e.value, '$where labelBySite ${e.key}'),
     };
 
+    ImpliedAnswer? implied;
+    if (map['implied'] != null) {
+      final json = _map(map['implied'], '$where implied');
+      final rule = ShowIf.fromJson(json['if'], '$where implied');
+      _checkRefs(rule, key, where);
+      final value = _string(json, 'value', '$where implied');
+      if (showIf == null || !choices.any((c) => c.value == value && !c.isRetired)) {
+        throw FormatException('$where: "implied" needs a showIf rule and one of the choices as its value');
+      }
+      implied = ImpliedAnswer(rule, value);
+    }
+
     final pattern = map['pattern'] as String?;
     return Question(
       key: key,
@@ -678,6 +770,8 @@ class _Parser {
       keyboard: map['keyboard'] == 'phone' ? TextKeyboard.phone : TextKeyboard.text,
       pattern: pattern == null ? null : RegExp(pattern),
       showIf: showIf,
+      showIfFrom: _version(map, 'showIfFrom', where),
+      implied: implied,
       store: store,
       role: map['role'] as String?,
       mustEqual: mustEqual,
@@ -688,11 +782,11 @@ class _Parser {
       softMaxDaysAgo: softMaxDaysAgo,
       icon: _icon(map, where),
       addedIn: _version(map, 'addedIn', where),
+      requiredFrom: _version(map, 'requiredFrom', where),
       retired: _version(map, 'retired', where),
       confirmTwice: confirmTwice,
       upperCase: upperCase,
       defaultValue: defaultValue,
-      more: map['more'] == true,
       siteDefaults: siteDefaults,
       labelBySite: labelBySite,
       groups: groups,

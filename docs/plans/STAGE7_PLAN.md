@@ -308,7 +308,7 @@ The problem: phone HUB-01 can't see HUB-02's data, so the same patient could be 
 Nothing below changes until you answer.
 - **"Needed"** = the training model or the study's labels need it.
 - **"Ethics"** = needed for the consent record, not for the model.
-- **"More"** = optional, folded under "More details (optional)" at the bottom of the step. This needs a small form marker (`"more": true`); empty answers are stored as `not_answered`, as today.
+- **"More"** (dropped 2026-12-29: all questions are shown, and several of these are now required, see PROGRESS.md) = optional, folded under "More details (optional)" at the bottom of the step. This needs a small form marker (`"more": true`); empty answers are stored as `not_answered`, as today.
 - **"Stop"** = retired: no longer asked, old answers kept (§2).
 
 | Step | Question | Kind | Today | Proposal |

@@ -349,6 +349,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get computedWaiting => 'மேலே உள்ள பெட்டிகள் நிரப்பப்பட்டதும் தோன்றும்';
 
   @override
+  String get contradictionTitle => 'சரிபார்க்கவும்';
+
+  @override
+  String get contradictionHint => 'இரண்டு பதில்களும் சரி என்றால், தொடரலாம்.';
+
+  @override
   String get checkValuesTitle => 'உறுதியாகத் தெரியுமா?';
 
   @override
@@ -2469,12 +2475,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String alreadyRegisteredOpen(String studyId) {
     return '$studyId ஐத் திற';
   }
-
-  @override
-  String get moreDetails => 'மேலும் விவரங்கள் (விருப்பத்தேர்வு)';
-
-  @override
-  String get moreDetailsHide => 'கூடுதல் விவரங்களை மறை';
 
   @override
   String get workingAt => 'பணியிடம்';

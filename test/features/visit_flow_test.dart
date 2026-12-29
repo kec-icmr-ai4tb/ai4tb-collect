@@ -170,6 +170,7 @@ Future<void> _typeTwice(WidgetTester t, String key, String text, {String? again}
 
 Future<void> _eligibility(WidgetTester t) async {
   await _choose(t, 'cohort', 'A · Confirmed TB');
+  await _choose(t, 'recruitment_source', 'Outpatient department (OPD)');
   await _tap(t, 'Next');
 }
 
@@ -209,11 +210,18 @@ Future<void> _symptoms(WidgetTester t) async {
   await _choose(t, 'night_sweats', 'No');
   await _choose(t, 'fever', "Don't know");
   await _choose(t, 'weight_loss', 'Yes');
+  for (final key in ['chest_pain', 'breathlessness', 'fatigue', 'appetite_loss']) {
+    await _choose(t, key, 'No');
+  }
   await _tap(t, 'Next');
 }
 
 Future<void> _riskFactors(WidgetTester t) async {
+  expect(find.byKey(const ValueKey('smoked_7d')).hitTestable(), findsNothing);
+  await _choose(t, 'smoking', 'Smokes now');
   await _choose(t, 'smoked_7d', 'No');
+  expect(find.byKey(const ValueKey('smoking_type')), findsNothing);
+  await _choose(t, 'alcohol', 'Never');
   await _choose(t, 'diabetes', 'No');
   await _choose(t, 'hiv_status', 'Negative');
   await _choose(t, 'prev_tb_treatment', 'No');
@@ -339,7 +347,8 @@ void main() {
     expect(_in('bmi', find.text('21.3 kg/m²')), findsOneWidget);
     await _type(t, 'temperature_f', '98.6');
     await _type(t, 'heart_rate', '80');
-    await _tap(t, 'More details (optional)');
+    expect(_in('spo2', find.textContaining('(optional)', findRichText: true)), findsOneWidget);
+    expect(_in('heart_rate', find.textContaining('(optional)', findRichText: true)), findsNothing);
     await _type(t, 'respiratory_rate', '18');
     await _tap(t, 'Next');
 
@@ -659,6 +668,83 @@ void main() {
     await _tap(t, 'Next');
     await _tap(t, 'Yes, they are correct');
     expect(find.text('Step 6 of 12'), findsOneWidget);
+    await _close(t);
+  });
+
+  testWidgets('contradicting answers are pointed out without blocking; never smoked fills in the 7-day question', (t) async {
+    Finder check(String key) => find.byKey(ValueKey('check_$key')).hitTestable();
+    await _start(t, db);
+    await _choose(t, 'cohort', 'D · Healthy control');
+    await _choose(t, 'recruitment_source', 'Community volunteer');
+    await _tap(t, 'Next');
+    await _consent(t, audio: 'No');
+    await _registration(t);
+    await _demographics(t);
+    await _type(t, 'height_cm', '165');
+    await _type(t, 'weight_kg', '58');
+    await _type(t, 'temperature_f', '101');
+    await _type(t, 'heart_rate', '80');
+    await _tap(t, 'Next');
+
+    await _choose(t, 'cough', 'No');
+    await _choose(t, 'haemoptysis', 'Yes');
+    expect(_in('haemoptysis', check('blood_without_cough')), findsOneWidget);
+    await _choose(t, 'haemoptysis', 'No');
+    expect(check('blood_without_cough'), findsNothing, reason: 'gone once corrected');
+    await _choose(t, 'fever', 'No');
+    expect(_in('fever', check('hot_without_fever')), findsOneWidget);
+    for (final key in ['night_sweats', 'weight_loss', 'chest_pain', 'breathlessness', 'fatigue', 'appetite_loss']) {
+      await _choose(t, key, 'No');
+    }
+    expect(_nextEnabled(t), isTrue, reason: 'a contradiction never blocks');
+    await _tap(t, 'Next');
+
+    Future<String?> last7Days() async =>
+        (await VisitRepository(db).answers((await _onlyVisit(db)).id))['smoked_7d'];
+    await _choose(t, 'smoking', 'Never smoked');
+    expect(find.byKey(const ValueKey('smoked_7d')).hitTestable(), findsNothing);
+    expect(await last7Days(), 'no');
+    await _choose(t, 'smoking', 'Smokes now');
+    expect(await last7Days(), isNull, reason: 'the automatic No must not stand in for a real answer');
+    await _choose(t, 'smoked_7d', 'Yes');
+    expect(await last7Days(), 'yes');
+    await _choose(t, 'smoking', 'Never smoked');
+    expect(await last7Days(), 'no');
+
+    await _choose(t, 'alcohol', 'Never');
+    await _choose(t, 'diabetes', 'No');
+    await _choose(t, 'hiv_status', 'Negative');
+    await _choose(t, 'prev_tb_treatment', 'No');
+    await _choose(t, 'known_copd', 'No');
+    await _choose(t, 'known_asthma', 'Yes');
+    expect(_in('known_asthma', check('healthy_with_asthma')), findsOneWidget);
+    await _choose(t, 'on_tb_treatment', 'No');
+    await _tap(t, 'Next');
+    await _choose(t, 'xray_available', 'No');
+    await _tap(t, 'Next');
+    await _tests(t, ['Sputum AFB smear']);
+
+    expect(check('hot_without_fever'), findsOneWidget, reason: 'Review shows each contradiction once');
+    expect(check('healthy_with_asthma'), findsOneWidget);
+    expect(find.text('Smoked in the last 7 days?').hitTestable(), findsOneWidget, reason: 'Review shows the automatic No');
+    await _tap(t, 'Finish visit');
+    await t.tap(_inDialog('Finish visit'));
+    await t.pumpAndSettle();
+    expect((await _onlyVisit(db)).status, VisitStatus.completed);
+
+    // Correcting a finished visit follows the same rule.
+    await _tap(t, 'Back to home');
+    await _tap(t, 'Records');
+    await _tap(t, 'TEST-HUB-0001');
+    await _amendStep(t, '7. Risk factors & history', 'A wrong answer was entered');
+    expect(check('healthy_with_asthma'), findsOneWidget);
+    await _choose(t, 'smoking', 'Smokes now');
+    expect(_enabled(t, 'Save changes'), isFalse, reason: 'the 7-day question is really asked now');
+    await _choose(t, 'smoked_7d', 'Yes');
+    await _tap(t, 'Save changes');
+    await t.tap(_inDialog('Save changes'));
+    await t.pumpAndSettle();
+    expect(await last7Days(), 'yes');
     await _close(t);
   });
 

@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-29 (whole app checked, bugs fixed; Stage 8a and the fixes wait for the phone check). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-29 (all questions shown, no "More details" button, contradicting answers pointed out; installed on the phone, waiting for the phone check). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -18,6 +18,28 @@ Last updated: 2026-12-29 (whole app checked, bugs fixed; Stage 8a and the fixes 
 | 8 | Scan a lab report: read the paper report and fill in the result (the PI asked for NLP) | **In progress** ([STAGE8_PLAN.md](plans/STAGE8_PLAN.md)): 8a, the hidden test screen, built and installed 2026-12-28, waiting for the phone check. 8b (on the real test cards) and 8c (traceability) wait for the 8a results on real reports |
 
 ## In progress
+
+### Simpler question pages (Thiyagu, 2026-12-29), waiting for the phone check
+Visit form `1.6.0-draft`. Thiyagu went through the numbered question list. 356 tests passing. Profile build installed on the phone 2026-12-29 14:54 over the old one (database and recordings unchanged by checksum; copy of the encrypted database in `C:/dev/ai4tb_backups/2026-12-29/`; starts without errors). Not in a GitHub release yet (1.1.1 has the old questions).
+- **No "More details" button:** every question is shown in its place; optional ones say "(optional)" after the question.
+- **Now required:** where recruited, chest pain, breathlessness, tiredness, loss of appetite, smoking (never / stopped / smokes now), alcohol.
+- **No longer asked:** what they smoke(d) (`smoking_type`, retired; old answers kept and exported).
+- **Still optional:** breathing rate, SpO₂, days of fever, year and completion of the earlier TB treatment, TB contact, X-ray date and place.
+- `requiredFrom` in the form file: a visit finished with an older version may keep these empty, so it can still be amended.
+- **"Smoked in the last 7 days?"** comes after Smoking and is asked only for "stopped" and "smokes now". For "Never smoked" it is hidden and saved as `no` (`implied` in the form file). If that answer is changed later, the automatic No is cleared and the question is asked. Visits made with an older form keep and export their own answer (`showIfFrom`).
+- **"Please check"** under a question, on Review and on the record, when two answers contradict each other (`checks` in the form file). It never blocks:
+  - cough No, coughing up blood Yes
+  - fever No, measured temperature 100.4 °F or more
+  - group C or D, taking TB medicines now
+  - group D, known COPD or known asthma
+  - under 18, consent given by the participant alone
+  - earlier TB treatment before the birth year that follows from the age
+- **No change to the database or the dataset columns** (schema 8 stays). `smoking` now stands before `smoked_7d`, so the two columns swap places. Contradictions are not stored: they follow from the exported answers.
+- To confirm with the PI or a doctor: the rules on group C/D and TB medicines, healthy with COPD or asthma, and consent under 18. The new Tamil texts are an unreviewed draft.
+- Suggested and turned down by Thiyagu for now: known COPD/asthma filled in from the group C disease, chest X-ray ticked from the X-ray step, "TB medicines now" before "treated before".
+
+### Stage 8b (scan on the lab cards), started 2026-12-29 and set aside
+Not in the app and not finished: it waits for Thiyagu's decision. The code is in `git stash` ("Stage 8b scan on the lab cards…"): Scan report on the test cards, a check of the hospital ID on the report, its tests. Half of the test suite had passed with it.
 
 ### Stage 8a (report scan test), built 2026-12-28
 Hidden screen: Developer tools → Report scan test. Nothing is saved to any participant. Full notes: [STAGE8_PLAN.md](plans/STAGE8_PLAN.md) §8.

@@ -346,6 +346,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get computedWaiting => 'Appears when the boxes above are filled in';
 
   @override
+  String get contradictionTitle => 'Please check';
+
+  @override
+  String get contradictionHint =>
+      'If both answers are right, you can continue.';
+
+  @override
   String get checkValuesTitle => 'Are you sure?';
 
   @override
@@ -2459,12 +2466,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String alreadyRegisteredOpen(String studyId) {
     return 'Open $studyId';
   }
-
-  @override
-  String get moreDetails => 'More details (optional)';
-
-  @override
-  String get moreDetailsHide => 'Hide more details';
 
   @override
   String get workingAt => 'Working at';

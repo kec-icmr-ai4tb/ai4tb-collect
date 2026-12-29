@@ -116,8 +116,9 @@ class _AmendViewState extends ConsumerState<_AmendView> {
 
   void _answer(Question q, String? value, {bool invalid = false}) {
     setState(() {
+      final before = {..._draft};
       _draft[q.key] = value;
-      _draft.addAll(widget.base.logic.computed(_draft));
+      _draft.addAll(widget.base.logic.derived(before, _draft, savedWith: widget.base.savedWith));
       invalid ? _invalid.add(q.key) : _invalid.remove(q.key);
     });
   }
@@ -235,15 +236,21 @@ class _AmendViewState extends ConsumerState<_AmendView> {
           Padding(
             key: ValueKey(q.key),
             padding: const EdgeInsets.only(bottom: 28),
-            child: QuestionTile(
-              question: q,
-              value: _draft[q.key],
-              values: _draft,
-              site: s.visit.siteCode,
-              allowed: q.role == QuestionRoles.testsPlanned ? siteTests : null,
-              logic: s.logic,
-              invalid: _invalid.contains(q.key),
-              onAnswer: _answer,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                QuestionTile(
+                  question: q,
+                  value: _draft[q.key],
+                  values: _draft,
+                  site: s.visit.siteCode,
+                  allowed: q.role == QuestionRoles.testsPlanned ? siteTests : null,
+                  logic: s.logic,
+                  invalid: _invalid.contains(q.key),
+                  onAnswer: _answer,
+                ),
+                CheckNotes(checks: s.contradictionsAt(q)),
+              ],
             ),
           ),
     ];

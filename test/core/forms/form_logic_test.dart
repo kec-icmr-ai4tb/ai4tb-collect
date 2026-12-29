@@ -26,16 +26,13 @@ void main() {
       expect(logic.visibility({'fever': 'yes'})['fever_days'], isTrue);
     });
 
-    test('smoking type shows for former and current smokers', () {
-      expect(logic.visibility({'smoking': 'never'})['smoking_type'], isFalse);
-      expect(logic.visibility({'smoking': 'former'})['smoking_type'], isTrue);
-      expect(logic.visibility({'smoking': 'current'})['smoking_type'], isTrue);
+    test('smoking type is no longer asked, but still shown for older smokers', () {
+      expect(logic.visibility({'smoking': 'current'})['smoking_type'], isFalse);
+      expect(logic.visibility({'smoking': 'current'}, historical: true)['smoking_type'], isTrue);
+      expect(logic.visibility({'smoking': 'never'}, historical: true)['smoking_type'], isFalse);
     });
 
     test('a follow-up of a hidden question is also hidden', () {
-      final values = {'smoking': 'current'};
-      expect(logic.visibility(values)['smoking_type'], isTrue);
-      expect(logic.visibility({...values, 'smoking': 'never'})['smoking_type'], isFalse);
       final earlier = {'prev_tb_treatment': 'yes'};
       expect(logic.visibility(earlier)['prev_tb_site'], isTrue);
       expect(logic.visibility({'prev_tb_treatment': 'no'})['prev_tb_site'], isFalse);
@@ -111,21 +108,27 @@ void main() {
       expect(rule.matches({}), isFalse);
     });
 
-    test('optional details are folded under "More"; the must-have questions stay required', () {
-      for (final key in ['respiratory_rate', 'spo2', 'chest_pain', 'alcohol', 'tb_contact', 'xray_place']) {
-        expect(q(key).more, isTrue, reason: key);
-        expect(q(key).required, isFalse, reason: key);
-      }
+    test('only these questions are optional; the must-have ones are required', () {
+      expect(
+        [
+          for (final q in form.questions.values)
+            if (!q.required && !q.isRetired && q.type != QuestionType.computed) q.key,
+        ],
+        [
+          'respiratory_rate', 'spo2', 'fever_days', 'prev_tb_year', 'prev_tb_completed', 'tb_contact', 'xray_date',
+          'xray_place',
+        ],
+      );
       for (final key in [
         'cohort', 'consent_written', 'consent_audio_storage', 'age_years', 'sex', 'height_cm', 'weight_kg',
         'temperature_f', 'heart_rate', 'cough', 'cough_days', 'haemoptysis', 'fever', 'night_sweats', 'weight_loss',
         'prev_tb_treatment', 'on_tb_treatment', 'on_tb_treatment_days', 'diabetes', 'hiv_status', 'xray_available',
-        'smoked_7d', 'prev_tb_site', 'tests_planned',
+        'smoked_7d', 'prev_tb_site', 'tests_planned', 'recruitment_source', 'chest_pain', 'breathlessness', 'fatigue',
+        'appetite_loss', 'smoking', 'alcohol',
       ]) {
         expect(q(key).required, isTrue, reason: key);
-        expect(q(key).more, isFalse, reason: key);
       }
-      for (final key in ['education', 'ses_category', 'other_symptoms', 'occupation', 'residence', 'xray_source']) {
+      for (final key in ['education', 'ses_category', 'other_symptoms', 'occupation', 'residence', 'xray_source', 'smoking_type']) {
         expect(q(key).isRetired, isTrue, reason: key);
       }
     });
@@ -157,6 +160,120 @@ void main() {
       final tests = step('tests');
       expect(logic.stepStatus(tests, {}).missing.map((q) => q.key), ['tests_planned']);
       expect(logic.stepStatus(tests, {}, savedWith: '1.2.0-draft').missing, isEmpty);
+    });
+
+    test('a finished old visit may keep questions empty that were optional then', () {
+      const required = ['chest_pain', 'breathlessness', 'fatigue', 'appetite_loss'];
+      List<String> missing(String? savedWith) => [
+        for (final m in logic.stepStatus(step('symptoms'), {'chest_pain': 'not_answered'}, savedWith: savedWith).missing) m.key,
+      ];
+      expect(missing(null), containsAll(required));
+      expect(missing('1.6.0-draft'), containsAll(required));
+      expect(missing('1.5.0-draft').toSet().intersection(required.toSet()), isEmpty);
+      expect(missing('1.5.0-draft'), contains('cough'));
+    });
+  });
+
+  group('smoked in the last 7 days', () {
+    test('is asked only of people who smoke or used to', () {
+      expect(logic.visibility({})['smoked_7d'], isFalse);
+      expect(logic.visibility({'smoking': 'never'})['smoked_7d'], isFalse);
+      expect(logic.visibility({'smoking': 'former'})['smoked_7d'], isTrue);
+      expect(logic.visibility({'smoking': 'current'})['smoked_7d'], isTrue);
+      final keys = form.steps[step('risk_factors')].questions.map((q) => q.key).toList();
+      expect(keys.indexOf('smoking'), lessThan(keys.indexOf('smoked_7d')));
+    });
+
+    test('is filled in as No for never smoked, and asked afresh when that changes', () {
+      expect(logic.derived({}, {'smoking': 'never'}), containsPair('smoked_7d', 'no'));
+      final after = {'smoking': 'current', 'smoked_7d': 'no'};
+      expect(logic.derived({'smoking': 'never', 'smoked_7d': 'no'}, after), containsPair('smoked_7d', null));
+      expect(logic.derived(after, {...after, 'alcohol': 'never'}).containsKey('smoked_7d'), isFalse, reason: 'a real answer stays');
+      expect(logic.stepStatus(step('risk_factors'), {'smoking': 'never'}).missing.map((q) => q.key), isNot(contains('smoked_7d')));
+      expect(logic.stepStatus(step('risk_factors'), {'smoking': 'former'}).missing.map((q) => q.key), contains('smoked_7d'));
+    });
+
+    test('exports the automatic No, and older visits exactly as they were answered', () {
+      String exported(Map<String, String?> values, String savedWith) => FormLogic.visitExportValue(
+        q('smoked_7d'),
+        values['smoked_7d'],
+        shown: logic.visibility(values, historical: true, savedWith: savedWith)['smoked_7d']!,
+        savedWith: savedWith,
+      );
+      expect(exported({'smoking': 'never', 'smoked_7d': 'no'}, '1.6.0-draft'), 'no');
+      expect(exported({'smoking': 'not_answered', 'smoked_7d': 'yes'}, '1.5.0-draft'), 'yes');
+      expect(exported({'smoking': 'never', 'smoked_7d': 'yes'}, '1.5.0-draft'), 'yes');
+      expect(exported({'smoking': 'never'}, '1.2.0-draft'), 'not_asked');
+      expect(logic.derived({}, {'smoking': 'never'}, savedWith: '1.5.0-draft').containsKey('smoked_7d'), isFalse);
+    });
+  });
+
+  group('answers that contradict each other', () {
+    List<String> found(Map<String, String?> values) => [for (final c in logic.contradictions(values)) c.key];
+
+    test('each contradiction is found, and the answers next to it are not', () {
+      for (final (values, key) in [
+        ({'cough': 'no', 'haemoptysis': 'yes'}, 'blood_without_cough'),
+        ({'temperature_f': '100.4', 'fever': 'no'}, 'hot_without_fever'),
+        ({'cohort': 'C', 'on_tb_treatment': 'yes'}, 'tb_medicines_without_tb'),
+        ({'cohort': 'D', 'on_tb_treatment': 'yes'}, 'tb_medicines_without_tb'),
+        ({'cohort': 'D', 'known_copd': 'yes'}, 'healthy_with_copd'),
+        ({'cohort': 'D', 'known_asthma': 'yes'}, 'healthy_with_asthma'),
+        ({'consent_written': 'yes', 'consent_given_by': 'self', 'age_years': '17'}, 'minor_consented_alone'),
+        ({'age_years': '40', 'prev_tb_treatment': 'yes', 'prev_tb_year': '1984'}, 'treated_before_birth'),
+      ]) {
+        expect(found(values), [key], reason: '$values');
+      }
+      for (final values in [
+        {'cough': 'no', 'haemoptysis': 'dont_know'},
+        {'cough': 'dont_know', 'haemoptysis': 'yes'},
+        {'temperature_f': '100.3', 'fever': 'no'},
+        {'temperature_f': '101', 'fever': 'yes'},
+        {'cohort': 'A', 'on_tb_treatment': 'yes'},
+        {'cohort': 'C', 'known_copd': 'yes', 'known_asthma': 'yes'},
+        {'consent_written': 'yes', 'consent_given_by': 'self', 'age_years': '18'},
+        {'consent_written': 'yes', 'consent_given_by': 'lar', 'age_years': '17'},
+        {'age_years': '40', 'prev_tb_treatment': 'yes', 'prev_tb_year': '1985'},
+        {'age_years': '40', 'prev_tb_treatment': 'no', 'prev_tb_year': '1984'},
+        <String, String?>{},
+      ]) {
+        expect(found(values), isEmpty, reason: '$values');
+      }
+    });
+
+    test('they never block, and the birth year is worked out from the day of the visit', () {
+      final values = {'cough': 'no', 'haemoptysis': 'yes'};
+      expect(logic.stepStatus(step('symptoms'), values).blockedBy, isNull);
+      expect(logic.stepStatus(step('symptoms'), values).missing.map((q) => q.key), isNot(contains('haemoptysis')));
+      final born = {'age_years': '40', 'prev_tb_treatment': 'yes', 'prev_tb_year': '1985'};
+      expect(logic.contradictions(born, on: DateTime(2028)).map((c) => c.key), ['treated_before_birth']);
+    });
+
+    test('each is shown under the last of its questions on a page', () {
+      final fever = form.checks.singleWhere((c) => c.key == 'hot_without_fever');
+      expect(logic.checkPlace(fever, step('vitals')), 'temperature_f');
+      expect(logic.checkPlace(fever, step('symptoms')), 'fever');
+      expect(logic.checkPlace(fever, step('demographics')), isNull);
+      expect(logic.checkStep(fever), step('symptoms'));
+    });
+
+    test('the rules name real answers', () {
+      void walk(ShowIf rule) {
+        switch (rule) {
+          case AllOf(:final rules) || AnyOf(:final rules):
+            rules.forEach(walk);
+          case Equals(:final field, :final value) when q(field).type.isChoice:
+            expect(q(field).choice(value), isNotNull, reason: '$field=$value');
+          case InList(:final field, :final values):
+            expect(values.where((v) => q(field).choice(v) == null), isEmpty, reason: field);
+          default:
+            break;
+        }
+      }
+
+      for (final c in form.checks) {
+        if (c.rule case final rule?) walk(rule);
+      }
     });
   });
 
@@ -215,18 +332,18 @@ void main() {
 
   group('step status', () {
     test('lists the required questions still to answer', () {
-      final status = logic.stepStatus(step('eligibility'), {'cohort': 'C'});
+      final status = logic.stepStatus(step('eligibility'), {'cohort': 'C', 'recruitment_source': 'opd'});
       expect(status.missing.map((q) => q.key), ['c_condition']);
       expect(status.canProceed, isFalse);
     });
 
     test('ignores hidden questions', () {
-      final status = logic.stepStatus(step('eligibility'), {'cohort': 'A'});
+      final status = logic.stepStatus(step('eligibility'), {'cohort': 'A', 'recruitment_source': 'opd'});
       expect(status.canProceed, isTrue);
     });
 
     test('"Not answered" does not count as an answer for a required question', () {
-      final status = logic.stepStatus(step('eligibility'), {'cohort': 'C', 'c_condition': 'not_answered'});
+      final status = logic.stepStatus(step('eligibility'), {'cohort': 'C', 'c_condition': 'not_answered', 'recruitment_source': 'opd'});
       expect(status.missing.map((q) => q.key), ['c_condition']);
     });
 

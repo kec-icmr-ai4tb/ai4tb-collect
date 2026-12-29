@@ -118,7 +118,7 @@ class _StepCard extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final step = state.form.steps[index];
     final visible = state.visibility;
-    final earlier = state.completed ? state.logic.visibility(state.values, historical: true) : const <String, bool>{};
+    final earlier = state.completed ? state.logic.visibility(state.values, historical: true, savedWith: state.savedWith) : const <String, bool>{};
     final missing = {
       for (final q in state.logic.stepStatus(index, state.values, invalid: state.invalid, savedWith: state.savedWith).missing)
         q.key,
@@ -136,7 +136,8 @@ class _StepCard extends StatelessWidget {
             earlier[q.key] == true &&
             isAnswered(value) &&
             q.store == AnswerStore.answers;
-        if (visible[q.key] != true && !retiredShown) continue;
+        final implied = state.logic.isImplied(q, state.values, savedWith: state.savedWith);
+        if (visible[q.key] != true && !retiredShown && !implied) continue;
         final text = displayAnswer(l10n, lang, q, value, state.values);
         final label = q.labelAt(state.visit.siteCode).of(lang);
         rows.add(
@@ -189,6 +190,12 @@ class _StepCard extends StatelessWidget {
             ),
             if (!shown) const SizedBox(height: 8),
             ...rows,
+            CheckNotes(
+              checks: [
+                for (final c in state.contradictions)
+                  if (state.logic.checkStep(c) == index) c,
+              ],
+            ),
           ],
         ),
       ),

@@ -674,6 +674,18 @@ abstract class AppLocalizations {
   /// **'Appears when the boxes above are filled in'**
   String get computedWaiting;
 
+  /// No description provided for @contradictionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check'**
+  String get contradictionTitle;
+
+  /// No description provided for @contradictionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If both answers are right, you can continue.'**
+  String get contradictionHint;
+
   /// No description provided for @checkValuesTitle.
   ///
   /// In en, this message translates to:
@@ -4092,18 +4104,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open {studyId}'**
   String alreadyRegisteredOpen(String studyId);
-
-  /// No description provided for @moreDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'More details (optional)'**
-  String get moreDetails;
-
-  /// No description provided for @moreDetailsHide.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide more details'**
-  String get moreDetailsHide;
 
   /// No description provided for @workingAt.
   ///

@@ -351,6 +351,49 @@ class InfoBox extends StatelessWidget {
   }
 }
 
+/// "Please check": answers that contradict each other. Never blocks.
+class CheckNotes extends StatelessWidget {
+  const CheckNotes({super.key, required this.checks});
+
+  final List<FormCheck> checks;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final lang = Localizations.localeOf(context).languageCode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final c in checks)
+          Padding(
+            key: ValueKey('check_${c.key}'),
+            padding: const EdgeInsets.only(top: 10),
+            child: Semantics(
+              liveRegion: true,
+              child: InfoBox(
+                color: AppColors.warningSoft,
+                border: AppColors.warning,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(l10n.contradictionTitle, style: text.titleSmall)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(c.message.of(lang), style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(l10n.contradictionHint, style: text.bodySmall),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// One line with a leading icon, used in tip lists.
 class TipLine extends StatelessWidget {
   const TipLine({super.key, required this.icon, required this.text});
@@ -430,42 +473,4 @@ Future<String?> pickReason(
       ],
     ),
   );
-}
-
-/// "More details (optional)": optional questions folded at the bottom of a step.
-class MoreDetails extends StatefulWidget {
-  const MoreDetails({super.key, required this.children, this.initiallyOpen = false});
-
-  final List<Widget> children;
-  final bool initiallyOpen;
-
-  @override
-  State<MoreDetails> createState() => _MoreDetailsState();
-}
-
-class _MoreDetailsState extends State<MoreDetails> {
-  late bool _open = widget.initiallyOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: OutlinedButton.icon(
-            onPressed: () => setState(() => _open = !_open),
-            icon: Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-            label: Text(_open ? l10n.moreDetailsHide : l10n.moreDetails),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(AppSizes.touchTarget)),
-          ),
-        ),
-        Reveal(
-          visible: _open,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
-        ),
-      ],
-    );
-  }
 }

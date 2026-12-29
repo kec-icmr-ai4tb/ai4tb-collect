@@ -183,9 +183,29 @@ void main() {
       expect(() => _parse(_form([single, includesSingle])), throwsFormatException);
     });
 
-    test('a "more" question must be optional; versions and defaults are checked', () {
-      expect(() => _parse(_form([_q('a', 'yes_no', {'more': true, 'required': true})])), throwsFormatException);
-      expect(_parse(_form([_q('a', 'yes_no', {'more': true})])).questions['a']!.more, isTrue);
+    test('contradiction checks must point at real, fitting questions', () {
+      const text = {'en': 'x', 'ta': 'x'};
+      FormDefinition withCheck(Map<String, Object?> check) =>
+          _parse({..._form([_q('a', 'yes_no'), _q('n', 'number', {'min': 0, 'max': 99})]), 'checks': [{'key': 'c', 'message': text, ...check}]});
+      expect(withCheck({'if': {'field': 'n', 'below': 18}}).checks.single.fields, {'n'});
+      expect(() => withCheck({'if': {'field': 'zz', 'equals': 'yes'}}), throwsFormatException);
+      expect(() => withCheck({'if': {'field': 'a', 'below': 18}}), throwsFormatException);
+      expect(() => withCheck({'beforeBirth': {'year': 'n', 'age': 'a'}}), throwsFormatException);
+      expect(() => withCheck({}), throwsFormatException);
+    });
+
+    test('an implied answer must be one of the choices, on a question that can be hidden', () {
+      FormDefinition withImplied(Map<String, Object?> extra) => _parse(_form([_q('a', 'yes_no'), _q('b', 'yes_no', extra)]));
+      final showIf = {'field': 'a', 'equals': 'yes'};
+      Map<String, Object?> implied(String value) => {'if': {'field': 'a', 'equals': 'no'}, 'value': value};
+      expect(withImplied({'showIf': showIf, 'implied': implied('no')}).questions['b']!.implied!.value, 'no');
+      expect(() => withImplied({'showIf': showIf, 'implied': implied('maybe')}), throwsFormatException);
+      expect(() => withImplied({'implied': implied('no')}), throwsFormatException);
+    });
+
+    test('"requiredFrom" is for required questions; versions and defaults are checked', () {
+      expect(() => _parse(_form([_q('a', 'yes_no', {'requiredFrom': '1.1.0'})])), throwsFormatException);
+      expect(_parse(_form([_q('a', 'yes_no', {'required': true, 'requiredFrom': '1.1.0'})])).questions['a']!.requiredFrom, '1.1.0');
       expect(() => _parse(_form([_q('a', 'yes_no', {'addedIn': 'soon'})])), throwsFormatException);
       expect(() => _parse(_form([_q('d', 'date', {'minDate': '2020-01-01', 'default': 'yesterday'})])), throwsFormatException);
       expect(() => _parse(_form([_q('a', 'yes_no', {'confirmTwice': true})])), throwsFormatException);

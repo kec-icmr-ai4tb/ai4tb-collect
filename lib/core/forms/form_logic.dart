@@ -48,13 +48,21 @@ class FormLogic {
   /// show-if rule fails, if the rule depends on a question that is itself hidden,
   /// or if its whole step is skipped. Retired questions are hidden too, unless
   /// [historical] (used to read entries saved while they were still asked).
-  Map<String, bool> visibility(Map<String, String?> values, {bool historical = false}) =>
-      _visibility(values, historical).questions;
+  ///
+  /// [savedWith]: for a finished entry, the form version it was saved with, so a show-if rule
+  /// added later does not hide what was asked then. With [historical], a question answered by
+  /// another one ([Question.implied]) counts as shown.
+  Map<String, bool> visibility(Map<String, String?> values, {bool historical = false, String? savedWith}) =>
+      _visibility(values, historical, savedWith).questions;
 
   /// Which steps are shown (false = skipped, e.g. the cough step without audio consent).
-  List<bool> stepVisibility(Map<String, String?> values) => _visibility(values, false).steps;
+  List<bool> stepVisibility(Map<String, String?> values) => _visibility(values, false, null).steps;
 
-  ({Map<String, bool> questions, List<bool> steps}) _visibility(Map<String, String?> values, bool historical) {
+  ({Map<String, bool> questions, List<bool> steps}) _visibility(
+    Map<String, String?> values,
+    bool historical,
+    String? savedWith,
+  ) {
     final shownValues = <String, String?>{};
     final visible = <String, bool>{};
     final steps = <bool>[];
@@ -62,7 +70,12 @@ class FormLogic {
       final stepShown = step.showIf?.matches(shownValues) ?? true;
       steps.add(stepShown);
       for (final q in step.questions) {
-        final show = stepShown && (historical || !q.isRetired) && (q.showIf?.matches(shownValues) ?? true);
+        final applies =
+            q.showIf == null ||
+            !q.showIfAppliesIn(savedWith) ||
+            q.showIf!.matches(shownValues) ||
+            (historical && (q.implied?.rule.matches(shownValues) ?? false));
+        final show = stepShown && (historical || !q.isRetired) && applies;
         visible[q.key] = show;
         if (show) shownValues[q.key] = values[q.key];
       }
@@ -145,6 +158,48 @@ class FormLogic {
       if (q.type == QuestionType.computed) q.key: _compute(q, values),
   };
 
+  /// The answers the app fills in after an answer changed: the calculated ones, and those another
+  /// answer settles (never smoked: not in the last 7 days either). An answer filled in this way is
+  /// cleared again when it no longer follows, so the question is really asked.
+  Map<String, String?> derived(Map<String, String?> before, Map<String, String?> after, {String? savedWith}) => {
+    ...computed(after),
+    for (final q in form.questions.values)
+      if (q.implied case final implied? when q.showIfAppliesIn(savedWith))
+        if (implied.rule.matches(after)) q.key: implied.value else if (implied.rule.matches(before)) q.key: null,
+  };
+
+  /// True when [q] is not asked because another answer settles it.
+  bool isImplied(Question q, Map<String, String?> values, {String? savedWith}) =>
+      q.showIfAppliesIn(savedWith) && (q.implied?.rule.matches(values) ?? false);
+
+  /// The checks that point out a contradiction in [values]. [on] is the day of the visit.
+  List<FormCheck> contradictions(Map<String, String?> values, {String? savedWith, DateTime? on}) {
+    final visible = visibility(values, savedWith: savedWith);
+    final shown = {
+      for (final MapEntry(:key, :value) in values.entries)
+        if (visible[key] == true) key: value,
+    };
+    return [
+      for (final c in form.checks)
+        if ((c.rule?.matches(shown) ?? false) || _beforeBirth(c, shown, on ?? today())) c,
+    ];
+  }
+
+  /// Someone aged 40 in 2026 was born in 1985 or 1986: only years before 1985 are surely too early.
+  bool _beforeBirth(FormCheck c, Map<String, String?> values, DateTime on) {
+    final year = int.tryParse(values[c.beforeBirth?.year] ?? '');
+    final age = int.tryParse(values[c.beforeBirth?.age] ?? '');
+    return year != null && age != null && year < on.year - age - 1;
+  }
+
+  /// Where step [step] shows [check]: under the last of its questions there. Null: not on this step.
+  String? checkPlace(FormCheck check, int step) =>
+      form.steps[step].questions.where((q) => check.fields.contains(q.key)).lastOrNull?.key;
+
+  /// The step with the last of the check's questions, for showing it once per visit.
+  int checkStep(FormCheck check) =>
+      check.fields.map((f) => form.questions[f]!.stepIndex).reduce((a, b) => a > b ? a : b);
+
   String? _compute(Question q, Map<String, String?> values) {
     num? input(String name) {
       final key = q.inputs[name];
@@ -163,9 +218,9 @@ class FormLogic {
   }
 
   /// [savedWith]: for a finished entry, the form version it was saved with. Questions
-  /// that version did not ask are then not counted as missing.
+  /// that version did not ask, or did not require, are then not counted as missing.
   StepStatus stepStatus(int stepIndex, Map<String, String?> values, {Set<String> invalid = const {}, String? savedWith}) {
-    final visible = visibility(values);
+    final visible = visibility(values, savedWith: savedWith);
     final missing = <Question>[];
     final bad = <Question>[];
     final unusual = <Question>[];
@@ -175,10 +230,9 @@ class FormLogic {
       final value = values[q.key];
       if (invalid.contains(q.key)) {
         bad.add(q);
-      } else if (q.required &&
+      } else if ((savedWith == null ? q.required : q.requiredIn(savedWith)) &&
           q.type != QuestionType.computed &&
-          !isAnswered(value) &&
-          !(savedWith != null && q.notAskedIn(savedWith))) {
+          !isAnswered(value)) {
         missing.add(q);
       }
       if (q.mustEqual != null && isAnswered(value) && value != q.mustEqual) blockedBy ??= q;
