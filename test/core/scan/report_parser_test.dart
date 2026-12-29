@@ -99,6 +99,51 @@ void main() {
     });
   });
 
+  group('messy handwriting, as the reader gave it back', () {
+    test('results', () {
+      final r = read('cbnaat', 'CBNAAT (GeneXpert) REPORT\nSpecimen | Sputrem\nMTB | Detetecl\nRifampicin resistance | Not detecteal');
+      expect(field(r, ReportField.result), 'mtb_detected');
+      expect(field(r, ReportField.rif), 'not_detected');
+      expect(field(r, ReportField.sample), 'sputum');
+      expect(result('truenat', 'TRUENAT REPORT\nMTB | Not dete tod\nRifampicin resistance'), 'mtb_not_detected');
+      expect(result('culture', 'AFB CULTURE REPORT\nCulture result | No grewth'), 'negative');
+      expect(result('afb_smear', 'AFB smear | Posituve'), 'mtb_detected');
+    });
+
+    test('a badly spelled word needs to stand next to what it is about', () {
+      expect(result('cbnaat', 'CBNAAT\nDetetecl'), 'unclear');
+    });
+
+    test('a word that may hide "not" is not mended', () {
+      for (final word in ['ndetetecl', 'nol detetecl', 'nt dete tod', 'undetetecl', 'no: detetecl', 'nat dtected']) {
+        expect(result('cbnaat', 'CBNAAT\nMTB $word'), isNot('mtb_detected'), reason: word);
+      }
+    });
+
+    test('two misread letters in "not detected" never give Positive', () {
+      const line = 'mtb not detected';
+      const letters = 'adeilnotcu01 .:';
+      Iterable<String> misread(String s, int from) sync* {
+        for (var i = from; i < s.length; i++) {
+          yield s.replaceRange(i, i + 1, '');
+          for (final c in letters.split('')) {
+            yield s.replaceRange(i, i + 1, c);
+            yield s.replaceRange(i, i, c);
+          }
+        }
+      }
+
+      final seen = <String>{};
+      final wrong = <String>[];
+      for (final once in misread(line, 4)) {
+        for (final twice in misread(once, 4).where((v) => v.length < 5 || seen.add(v))) {
+          if (result('cbnaat', 'CBNAAT\n$twice') == 'mtb_detected') wrong.add(twice);
+        }
+      }
+      expect(wrong, isEmpty);
+    });
+  });
+
   group('never a wrong Positive or Negative', () {
     final empty = {
       'an unread word may have been "not"': ('cbnaat', 'CBNAAT\nMTB nol detected'),
@@ -281,12 +326,14 @@ void main() {
       expect(date('Collected on 01/12/2026\nReported on 05/12/2026'), '2026-12-05');
       expect(date('Collected 01/12/2026 Reported 05/12/2026'), '2026-12-05');
       expect(date('Date: 05/12/2026'), '2026-12-05');
+      expect(date('Report date05/12/26'), '2026-12-05');
     });
 
     test('any doubt about the date leaves it empty', () {
       expect(date('Sample date: 05/12/2026'), 'unclear');
       expect(date('Date: 05/12/2026\nDate: 07/12/2026'), 'unclear');
       expect(date('05/12/2026'), 'unclear');
+      expect(date('Report date: 1/12/2026'), 'unclear');
       expect(date('Report date: 12/25/2026'), 'unclear');
       expect(date('Report date: 31/02/2026'), 'unclear');
       expect(date('Report date: 05/12/2027'), 'unclear');

@@ -169,7 +169,7 @@ class ReportParser {
             final doubtful =
                 !_sure(m) ||
                 (m.term == Term.verb && guard.verbDoubtful) ||
-                (subject == null && guard.unknownBefore);
+                (subject == null && (guard.unknownBefore || m.mended));
             if (subject == Term.rif) {
               doubtful ? rif.doubt() : rif.add(positive ? 'detected' : 'notDetected');
             } else if (doubtful) {
@@ -400,6 +400,7 @@ class _Guard {
   bool _maybeNot = false;
   bool _noPhrase = false;
   bool _afterNoPhrase = false;
+  bool _justNot = false;
 
   /// Something unread stands between the last known word and this one.
   bool get unknownBefore => _unknown;
@@ -412,7 +413,9 @@ class _Guard {
   bool get absorbed => _afterNoPhrase;
 
   void pass(_Mark m) {
-    if (m.afterColon) _maybeNot = false;
+    // "no: detected" and "no:1 detected" may be a misread "not detected".
+    if (m.afterColon && !(_justNot && (m.isFinding || m.isNumber))) _maybeNot = false;
+    _justNot = m.maybeNot || (_justNot && m.isNumber);
     _afterNoPhrase = _noPhrase && m.term == Term.verb;
     if (m.maybeNot || m.continuesNot) _maybeNot = true;
     if (m.isUnknown) _unknown = true;
@@ -442,6 +445,7 @@ class _Mark {
     this.continuesNot = false,
     this.maybeNot = false,
     this.afterColon = false,
+    this.mended = false,
   });
 
   final int start;
@@ -472,6 +476,9 @@ class _Mark {
   /// A colon stands before it: what comes before belongs to something else.
   final bool afterColon;
 
+  /// Badly spelled, and taken for the nearest known word.
+  final bool mended;
+
   bool get isTest => test != null;
 
   bool get isFinding =>
@@ -500,12 +507,13 @@ class _Mark {
     openNo: openNo,
     maybeNot: maybeNot,
     afterColon: afterColon,
+    mended: mended,
     continuesNot: true,
   );
 }
 
 class _Token {
-  const _Token(this.text, this.start, this.end, {this.grade, this.fixed});
+  const _Token(this.text, this.start, this.end, {this.grade, this.fixed, this.mended = false});
 
   final String text;
   final int start;
@@ -514,6 +522,7 @@ class _Token {
 
   /// A sign with one meaning: "+ve", "-ve".
   final Term? fixed;
+  final bool mended;
 }
 
 final _tokenPattern = RegExp(
@@ -556,7 +565,9 @@ class _Line {
       .replaceAll('\uFF0B', '+')
       .replaceAll(RegExp('[\u2010-\u2015\u2212]'), '-')
       .replaceAll('\uFF1A', ':')
-      .replaceAll(RegExp(r'\s+'), ' ');
+      .replaceAll(RegExp(r'\s+'), ' ')
+      // "Report date22/12/26"
+      .replaceAllMapped(RegExp(r'[a-z]{2,}(?=\d{1,2}\s?[./\-]\s?\d{1,2}\s?[./\-])'), (m) => '${m[0]} ');
 
   List<_Token> _tokens(ReportTerms terms) {
     final tokens = <_Token>[];
@@ -581,7 +592,53 @@ class _Line {
         tokens.addAll(_words(s, m.start, terms));
       }
     }
-    return tokens;
+    return _mend(tokens, terms);
+  }
+
+  /// Handwriting read almost right: "detetecl", or in pieces, "dete tod". Words that are known, or one
+  /// letter off, stay as they are.
+  List<_Token> _mend(List<_Token> tokens, ReportTerms terms) {
+    bool unread(_Token t) =>
+        t.fixed == null &&
+        t.grade == null &&
+        RegExp(r'^[a-z][a-z0-9]*$').hasMatch(t.text) &&
+        !terms.vocabulary.any((w) => _alike(t.text, w));
+    final mended = <_Token>[];
+    var i = 0;
+    while (i < tokens.length) {
+      var taken = 1;
+      _Token? found;
+      for (var n = 1; found == null && n <= 3 && i + n <= tokens.length && unread(tokens[i + n - 1]); n++) {
+        if (n > 1 && text.substring(tokens[i + n - 2].end, tokens[i + n - 1].start).trim().isNotEmpty) break;
+        final word = _nearest(tokens.sublist(i, i + n).map((t) => t.text).join(), terms);
+        if (word == null) continue;
+        found = _Token(word, tokens[i].start, tokens[i + n - 1].end, mended: true);
+        taken = n;
+      }
+      mended.add(found ?? tokens[i]);
+      i += taken;
+    }
+    return mended;
+  }
+
+  /// The one known word [read] can stand for: two letters off with the same first two letters, or three
+  /// off in a longer word with the same first four. So "ndetected" is never taken for "detected".
+  static String? _nearest(String read, ReportTerms terms) {
+    if (read.length < 5) return null;
+    String? best;
+    var bestDistance = 4;
+    for (final word in terms.mendable) {
+      final distance = _distance(read, word);
+      final near =
+          (distance <= 2 && read.startsWith(word.substring(0, 2))) ||
+          (distance == 3 && word.length >= 8 && read.startsWith(word.substring(0, 4)));
+      if (near && distance < bestDistance) {
+        best = word;
+        bestDistance = distance;
+      }
+    }
+    if (best == null || terms.vocabulary.any((w) => w != best && _distance(read, w) <= bestDistance)) return null;
+    return best;
   }
 
   /// A word as it stands, repaired ("n0t") or taken apart ("notdetected").
@@ -632,7 +689,13 @@ class _Line {
             confidence: confidenceAt(t.start, last.end),
             term: phrase.term,
             test: phrase.test,
-            maybeNot: phrase.term == Term.negator || phrase.term == Term.legend || phrase.term == Term.ignoreLine,
+            mended: tokens.sublist(i, i + phrase.words.length).any((t) => t.mended),
+            // "dt" is short for date, but "mtb dt detected" may be a misread "not".
+            maybeNot:
+                phrase.term == Term.negator ||
+                phrase.term == Term.legend ||
+                phrase.term == Term.ignoreLine ||
+                (phrase.term == Term.date && t.text.length < 3),
             afterColon: colon,
             openNo: phrase.term == Term.negative && phrase.words.first == 'no',
           ),
@@ -705,6 +768,19 @@ bool _alike(String read, String word) {
   return a.length > b.length ? a.substring(1) == b : a == b.substring(1);
 }
 
+/// How many letters must be added, left out or changed to turn [a] into [b].
+int _distance(String a, String b) {
+  var row = List.generate(b.length + 1, (j) => j);
+  for (var i = 1; i <= a.length; i++) {
+    final next = [i];
+    for (var j = 1; j <= b.length; j++) {
+      next.add(math.min(math.min(next[j - 1], row[j]) + 1, row[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1)));
+    }
+    row = next;
+  }
+  return row.last;
+}
+
 /// The marks of each line that belong to each test, and which tests the report names.
 class _Sections {
   _Sections._(this.tests, this._lines);
@@ -772,25 +848,26 @@ final _wordDate = RegExp(
   '(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?[\\s./,\\-]*(${_months.join('|')})[a-z]*[\\s./,\'\\-]*(\\d{4}|\\d{2})(?!\\d)',
 );
 
-/// The dates written in [text], day first (05/12/2026 = 5 December). `day` is null for an impossible date.
+/// The dates written in [text], day first (05/12/2026 = 5 December). `day` is null for an impossible date,
+/// and for a lone "1": in handwriting "11/12" is easily read as "1/12".
 List<_FoundDate> _datesIn(String text) {
   final found = <_FoundDate>[];
-  void add(Match m, String y, int month, String d) {
+  void add(Match m, String y, int month, String d, {bool sure = true}) {
     if (found.any((f) => m.start < f.end && f.start < m.end)) return;
     final year = int.parse(y.length == 2 ? '20$y' : y);
     final date = DateTime(year, month, int.parse(d));
     final real = date.year == year && date.month == month && date.day == int.parse(d);
-    found.add((start: m.start, end: m.end, day: real ? date : null));
+    found.add((start: m.start, end: m.end, day: real && sure ? date : null));
   }
 
   for (final m in _isoDate.allMatches(text)) {
     add(m, m[1]!, int.parse(m[2]!), m[3]!);
   }
   for (final m in _numberDate.allMatches(text)) {
-    add(m, m[3]!, int.parse(m[2]!), m[1]!);
+    add(m, m[3]!, int.parse(m[2]!), m[1]!, sure: m[1] != '1' && m[2] != '1');
   }
   for (final m in _wordDate.allMatches(text)) {
-    add(m, m[3]!, _months.indexOf(m[2]!) + 1, m[1]!);
+    add(m, m[3]!, _months.indexOf(m[2]!) + 1, m[1]!, sure: m[1] != '1');
   }
   return found..sort((a, b) => a.start.compareTo(b.start));
 }

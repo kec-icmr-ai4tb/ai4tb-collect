@@ -77,7 +77,13 @@ class ReportTerms {
     required this.linking,
     required this.patientIdLabels,
     required this.fields,
-  }) : vocabulary = {...skip, ...linking, for (final p in phrases) ...p.words};
+  }) : vocabulary = {...skip, ...linking, for (final p in phrases) ...p.words},
+       mendable = {
+         for (final p in phrases)
+           if (p.words.length == 1 && p.words.single.length >= 6 && _mendableTerms.contains(p.term)) p.words.single,
+       };
+
+  static const _mendableTerms = {Term.positive, Term.verb, Term.negative, Term.contaminated, Term.sputum};
 
   factory ReportTerms.parse(String source) {
     final json = jsonDecode(source) as Map<String, Object?>;
@@ -139,4 +145,7 @@ class ReportTerms {
 
   /// Every single word known, to take apart words the reader ran together.
   final Set<String> vocabulary;
+
+  /// The words handwriting is mended to ("detetecl" is "detected"): results and samples only.
+  final Set<String> mendable;
 }
