@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-29 (X-ray file types and preview, and the scan fix for messy handwriting: both built, not on the phone yet). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-29 (X-ray file types and preview, and the scan fix for messy handwriting: both installed on the phone 2026-12-29 16:22, waiting for the phone check). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -45,14 +45,14 @@ Visit form `1.6.0-draft`. Thiyagu went through the numbered question list. 356 t
 - **Photo:** deleted after every scan, before the next one and at every app start.
 - On phones that cannot scan (before Android 8, or 32-bit) the buttons are not shown.
 - Also fixed: with very large text, "Waiting for report" ran off the edge of the lab card.
-- **Messy handwriting (2026-12-29, committed, not on the phone yet):** Thiyagu reported that scanning did not work. The reader came close ("Detetecl", "Not detecteal", "Sputrem"), but words more than one letter off were dropped and the fields stayed empty. Result and sample words are now mended to the nearest known word (`_mend` in `report_parser.dart`: two letters off, three in long words, never when the start differs or another known word is as near).
+- **Messy handwriting (2026-12-29, installed 16:22):** Thiyagu reported that scanning did not work. The reader came close ("Detetecl", "Not detecteal", "Sputrem"), but words more than one letter off were dropped and the fields stayed empty. Result and sample words are now mended to the nearest known word (`_mend` in `report_parser.dart`: two letters off, three in long words, never when the start differs or another known word is as near).
   - Safety: none of 57,976 garbled forms of "not detected" (two misread letters) gives Positive. The rules before gave 539, such as "no: detected".
   - A lone "1" as day or month leaves the date empty ("11/12" had been read as "1/12"). "Report date22/12/26" is now read.
   - Checked on an emulator with Thiyagu's mock-ups (`AI4TB_mock_lab_reports_8_pages.pdf` in Downloads, outside git), clean and as photo-like copies, 16 pictures: result 14 right, 2 empty; sample 12 right, 4 empty; date 15 right, 1 empty; grade and rifampicin all right; none wrong. These are drawn on the PC, not real handwriting.
   - Known gap: culture "Positive" on one line and the organism on the next stays empty. Thiyagu was asked whether to fix it.
 - **Not proven:** reading real reports, above all handwriting. Nothing marks a result as scanned yet (that is 8c). PI decisions 3–5 in STAGE8_PLAN §7 are still open; the suggestions there are followed (photo not kept, no new fields).
 
-### X-ray file types and preview (Thiyagu, 2026-12-29), built, not on the phone yet
+### X-ray file types and preview (Thiyagu, 2026-12-29), installed 2026-12-29 16:22 (data checked: unchanged), waiting for the phone check
 - **Taken:** DICOM (any extension or none, also old files without the "DICM" mark), JPEG and PNG. The kind is read from the file's contents, never its name, and the saved copy is named after it (`.dcm`, `.jpg`, `.png`). The copy is still byte for byte with SHA-256.
 - **Refused before copying, with the reason:** anything else (PDF, ZIP, Word), the CD's index file (`DICOMDIR`), a DICOM file without a picture, an empty file.
 - **Preview:** picture on the X-ray card; "View X-ray" opens it large with zoom, also from Review and Records. Only reads the file. Uses the brightness settings in the file; at most 2,400 points on the longest side, so it is for checking the file, not for reading the X-ray.
