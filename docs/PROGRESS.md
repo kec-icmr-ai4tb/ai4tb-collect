@@ -28,7 +28,7 @@ Hidden screen: Developer tools → Report scan test. Nothing is saved to any par
 - **Tests:** 342 in total (87 new). Found and fixed on the emulator: a picked report photo was not deleted, because Android has two names for the app's temporary folder; the camera question came back right after "Don't allow".
 
 ### Check of the whole app, 2026-12-29
-Asked for by Thiyagu: is all the code right, and is anything left over? The published 1.1.0 does not have these fixes.
+Asked for by Thiyagu: is all the code right, and is anything left over? The published 1.1.0 does not have these fixes. Profile build installed on the phone 2026-12-29 09:36 over the 2026-12-28 one (data kept, starts without errors); waiting for the phone check: record during a call then after it, attach an X-ray, enter one lab result by hand, the count on Home after unlocking.
 - **Fixed, with a test that failed before:**
   - If the microphone could not start (e.g. in use by another app), the cough step stayed stuck on "recording" until the screen was left.
   - If Android closed the app during an upload, participants already on Drive still counted as "not uploaded", so deleting one would have given its ID out again. They are now noted in `cloud_files` before the first file is sent (empty checksum = started, not confirmed).
