@@ -15,6 +15,7 @@ import 'package:ai4tb_collect/core/db/xray_repository.dart';
 import 'package:ai4tb_collect/core/export/csv.dart';
 import 'package:ai4tb_collect/core/export/dataset_exporter.dart';
 import 'package:ai4tb_collect/core/export/export_check.dart';
+import 'package:ai4tb_collect/core/export/large_zip.dart';
 import 'package:ai4tb_collect/core/forms/form_definition.dart';
 import 'package:ai4tb_collect/core/forms/form_providers.dart';
 import 'package:ai4tb_collect/core/storage/media_dirs.dart';
@@ -413,6 +414,19 @@ void main() {
     expect(testExport.file.existsSync(), isFalse);
     expect(studyExport.file.existsSync(), isTrue);
     expect((await db.select(db.exports).get()).map((e) => e.isTest), [false]);
+  });
+
+  test('the end of a ZIP over 4 GB is put right for Windows; a normal ZIP is not touched', () {
+    final zip = File(p.join(root.path, 'big.zip'));
+    final end = [0x50, 0x4b, 5, 6, 0, 0, 0xff, 0xff, for (var i = 0; i < 12; i++) 0xff, 0, 0];
+    zip.writeAsBytesSync([1, 2, 3, ...end]);
+    repairLargeZip(zip);
+    expect(zip.readAsBytesSync(), [1, 2, 3, ...end]..fillRange(9, 11, 0));
+
+    final normal = ZipEncoder().encode(Archive()..addFile(ArchiveFile.string('a.txt', 'a')));
+    zip.writeAsBytesSync(normal);
+    repairLargeZip(zip);
+    expect(zip.readAsBytesSync(), normal);
   });
 
   test('csv cells with commas, quotes and line breaks survive a round trip', () {

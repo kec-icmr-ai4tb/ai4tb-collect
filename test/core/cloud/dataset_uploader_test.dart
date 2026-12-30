@@ -9,6 +9,7 @@ import 'package:ai4tb_collect/core/db/app_database.dart';
 import 'package:ai4tb_collect/core/db/audio_repository.dart';
 import 'package:ai4tb_collect/core/db/audit_repository.dart';
 import 'package:ai4tb_collect/core/db/participant_deleter.dart';
+import 'package:ai4tb_collect/core/db/settings_store.dart';
 import 'package:ai4tb_collect/core/db/visit_repository.dart';
 import 'package:ai4tb_collect/core/db/xray_repository.dart';
 import 'package:ai4tb_collect/core/export/dataset_exporter.dart';
@@ -48,6 +49,7 @@ void main() {
     await dirs.xray.create(recursive: true);
     visits = VisitRepository(db);
     cloud = FakeCloud();
+    await SettingsStore(db).set(SettingKeys.cloudFolder, 'HUB_device-1');
   });
 
   tearDown(() async {
@@ -324,8 +326,8 @@ void main() {
       isTest: true,
     );
     expect(() => upload(context: worker), throwsA(isA<NotAllowed>()));
-    expect(DatasetUploader.rootFor(testAppContext, test: true), _root);
-    expect(DatasetUploader.rootFor(testAppContext, test: false), 'AI4TB/study/HUB_device-1');
+    expect(await uploader().rootFor(testAppContext, test: true), _root);
+    expect(await uploader().rootFor(testAppContext, test: false), 'AI4TB/study/HUB_device-1');
     expect(
       () => uploader().upload(
         test: false,
@@ -343,6 +345,33 @@ void main() {
       ),
       throwsA(isA<NothingToExport>()),
     );
+  });
+
+  test('the folder stays the same at every hospital, and an app installed again never replaces the old files', () async {
+    AppContext at(String site, String device) => AppContext(
+      siteCode: site,
+      deviceId: device,
+      deviceModel: 'm',
+      androidVersion: 'a',
+      appVersion: '1',
+      operatorId: 'DEV',
+      role: WorkerRoles.admin,
+      isTest: true,
+    );
+    await SettingsStore(db).remove(SettingKeys.cloudFolder);
+    await recording(await finished('A'), 'c1');
+    final first = await upload(context: at('HUB', 'PH01'));
+    expect(first.root, matches(r'^AI4TB/TEST/TEST_PH01_[0-9a-f]{6}$'));
+    expect((await upload(context: at('OTY', 'PH02'))).root, first.root);
+    final before = cloud.under(first.root);
+
+    await db.close();
+    db = memoryDatabase();
+    visits = VisitRepository(db);
+    await finished('B');
+    final second = await upload(context: at('HUB', 'PH01'));
+    expect(second.root, isNot(first.root));
+    expect(cloud.under(first.root), before);
   });
 
   test('X-rays can be left out of the upload', () async {

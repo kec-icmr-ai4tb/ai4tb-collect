@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show InsertMode;
+import 'package:uuid/uuid.dart';
 
 import '../context/app_context.dart';
 import '../db/app_database.dart';
 import '../db/audit_repository.dart';
+import '../db/settings_store.dart';
 import '../export/dataset_exporter.dart';
 import 'cloud_store.dart';
 
@@ -123,15 +125,26 @@ class DatasetUploader {
   final DateTime Function() _clock;
   final Future<void> Function(Duration) _wait;
 
-  /// Study and test data go into separate folders, one per phone, e.g. `AI4TB/study/HUB_PH01`
-  /// and `AI4TB/TEST/TEST_HUB_PH01` (the TEST_ name keeps a downloaded copy marked).
-  static String rootFor(AppContext context, {required bool test}) {
-    final name = '${context.siteCode}_${context.deviceId}';
+  /// Study and test data go into separate folders, e.g. `AI4TB/study/PH01_3f9a1c` and
+  /// `AI4TB/TEST/TEST_PH01_3f9a1c` (the TEST_ name keeps a downloaded copy marked).
+  ///
+  /// The name is made once and kept, whatever hospital or device ID is set later. Its random end
+  /// gives an app that is installed again its own folder: study IDs may then start from 0001 again,
+  /// and must never replace the files of the participants uploaded before.
+  Future<String> rootFor(AppContext context, {required bool test}) async {
+    final name = await _db.transaction(() async {
+      final settings = SettingsStore(_db);
+      final kept = await settings.get(SettingKeys.cloudFolder);
+      if (kept != null) return kept;
+      final made = '${context.deviceId}_${const Uuid().v4().substring(0, 6)}';
+      await settings.set(SettingKeys.cloudFolder, made);
+      return made;
+    });
     return test ? 'AI4TB/TEST/TEST_$name' : 'AI4TB/study/$name';
   }
 
   Future<UploadPending> pending({required bool test, required bool includeXray, required AppContext context}) async {
-    final root = rootFor(context, test: test);
+    final root = await rootFor(context, test: test);
     final set = await _exporter.files(test: test, includeXray: includeXray, name: root);
     final items = await _items(set);
     final known = {for (final r in await _known(root)) r.path: r};
@@ -158,7 +171,7 @@ class DatasetUploader {
   }) async {
     final stamp = AuditStamp.of(context, null)..requireAdmin('upload the dataset');
     final now = _clock();
-    final root = rootFor(context, test: test);
+    final root = await rootFor(context, test: test);
     final set = await _exporter.files(test: test, includeXray: includeXray, name: root);
     if (set.participants == 0) throw const NothingToExport();
     final items = await _items(set);
@@ -417,6 +430,7 @@ class DatasetUploader {
         'app_version': context.appVersion,
         ...set.forms,
         'participant_count': set.participants,
+        'participants_by_site': set.bySite,
         'excluded_count': set.excluded,
         'lab_pending_count': set.labPending,
         'not_included': {'unfinished_visits': set.unfinished},

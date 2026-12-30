@@ -65,6 +65,25 @@ void main() {
     expect(result.level, QualityLevel.check);
   });
 
+  test('sound cut off part of the way is red; zeros while the microphone starts are not', () {
+    List<int> withZeros(double from, double seconds) {
+      final samples = coughSamples(seconds: 10, burstsAt: [1, 2.5, 4, 5.5, 7]);
+      return samples..fillRange((from * 44100).round(), ((from + seconds) * 44100).round(), 0);
+    }
+
+    expect(_check(withZeros(0, 0.12), ambient: _ambientLevel()).level, QualityLevel.good);
+    expect(_check(withZeros(8.5, 0.1), ambient: _ambientLevel()).level, QualityLevel.good);
+    for (final (from, seconds) in [(8.0, 0.3), (9.0, 1.0), (0.0, 0.6)]) {
+      final cut = _check(withZeros(from, seconds), ambient: _ambientLevel());
+      expect(cut.flags, [QualityFlags.interrupted], reason: '$from s, $seconds s long');
+      expect(cut.level, QualityLevel.retry);
+    }
+
+    final bytes = buildWav(samples: coughSamples(seconds: 3)..fillRange(66150, 132300, 0));
+    final header = parseWavHeader(bytes);
+    expect(checkAmbient(bytes: bytes, header: header, levels: measureLevels(bytes, header)).flags, [QualityFlags.interrupted]);
+  });
+
   test('a wrong format is red', () {
     final result = _check(coughSamples(seconds: 10, burstsAt: [1, 2.5, 4, 5.5, 7]), sampleRate: 16000);
     expect(result.flags, [QualityFlags.formatInvalid]);

@@ -854,6 +854,42 @@ abstract class AppLocalizations {
   /// **'Background is noisy.'**
   String get flagNoisy;
 
+  /// No description provided for @flagInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the sound is missing.'**
+  String get flagInterrupted;
+
+  /// No description provided for @errorExternalMic.
+  ///
+  /// In en, this message translates to:
+  /// **'A headset or another microphone is connected. Take it off, and record with the phone\'s own microphone.'**
+  String get errorExternalMic;
+
+  /// No description provided for @errorAppHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording was stopped because the app was left. Please record again and stay in the app.'**
+  String get errorAppHidden;
+
+  /// No description provided for @stopAppHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'App was left'**
+  String get stopAppHidden;
+
+  /// No description provided for @resInterruptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording was interrupted'**
+  String get resInterruptedTitle;
+
+  /// No description provided for @resInterruptedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the sound is missing. Another app or a phone call may have used the microphone, or the app was left. Record again.'**
+  String get resInterruptedMsg;
+
   /// No description provided for @flagFormat.
   ///
   /// In en, this message translates to:

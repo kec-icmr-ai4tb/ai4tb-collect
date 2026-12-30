@@ -40,9 +40,16 @@ AudioAttemptsCompanion buildAttemptRow({
     headerError = e.message;
   }
 
+  final brokenOff = const {StopReasons.appHidden, StopReasons.error}.contains(finished.reason);
   final quality = type == AttemptType.ambient
-      ? checkAmbient(bytes: bytes, header: header, levels: levels)
-      : checkCough(bytes: bytes, header: header, levels: levels, ambientNoiseDbfs: ambient?.noiseDbfs);
+      ? checkAmbient(bytes: bytes, header: header, levels: levels, brokenOff: brokenOff)
+      : checkCough(
+          bytes: bytes,
+          header: header,
+          levels: levels,
+          ambientNoiseDbfs: ambient?.noiseDbfs,
+          brokenOff: brokenOff,
+        );
   double? finite(double? v) => v != null && v.isFinite ? v : null;
 
   return AudioAttemptsCompanion.insert(

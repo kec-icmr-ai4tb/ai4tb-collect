@@ -1178,7 +1178,8 @@ void main() {
     await _waitQuiet(t, find.text('Everything is uploaded.'));
     expect(find.textContaining('Last upload: '), findsOneWidget);
 
-    final onCloud = _cloud.under('AI4TB/TEST/TEST_HUB_device-1');
+    final folder = await SettingsStore(db).get(SettingKeys.cloudFolder);
+    final onCloud = _cloud.under('AI4TB/TEST/TEST_$folder');
     expect(onCloud.keys, contains('manifest.csv'));
     expect(onCloud.keys.where((k) => k.endsWith('_solicited_a1.wav')), hasLength(1));
     expect(onCloud.values.any((b) => utf8.decode(b, allowMalformed: true).contains('OPD-123')), isFalse);

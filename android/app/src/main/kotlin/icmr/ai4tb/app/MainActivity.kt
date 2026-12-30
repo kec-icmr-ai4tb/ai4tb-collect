@@ -32,9 +32,15 @@ class MainActivity : FlutterActivity() {
         window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
     }
 
+    /** The screen must not turn off by itself during a recording: Android would then silence the microphone. */
+    private fun keepScreenOn(on: Boolean) {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (on) window.addFlags(flag) else window.clearFlags(flag)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        recorder = CoughRecorder(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        recorder = CoughRecorder(applicationContext, flutterEngine.dartExecutor.binaryMessenger, ::keepScreenOn)
         fileSaver = FileSaver(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
     }
 

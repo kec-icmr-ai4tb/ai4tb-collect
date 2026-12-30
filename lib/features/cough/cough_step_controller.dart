@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:path/path.dart' as p;
@@ -101,6 +102,9 @@ class _Active {
   final AudioAttemptRow? ambient;
   final start = Completer<RecordingStart?>();
 
+  /// The app went to the background during the recording.
+  bool hidden = false;
+
   /// True once the recording is saved without an error.
   final saved = Completer<bool>();
 }
@@ -118,6 +122,8 @@ class CoughStepController extends Notifier<CoughStepState> {
   CoughStepState build() {
     final sub = _recorder.events.listen(_onEvent);
     ref.onDispose(sub.cancel);
+    final lifecycle = AppLifecycleListener(onHide: _appHidden, onShow: () => _hidden = false);
+    ref.onDispose(lifecycle.dispose);
     // Never lock while recording or checking a recording.
     final holds = ref.read(autoLockHoldsProvider.notifier);
     final hold = 'recording_$visitId';
@@ -197,6 +203,7 @@ class CoughStepController extends Notifier<CoughStepState> {
         final start = await _recorder.start(path: slot.file.path, maxSeconds: maxSeconds);
         active.start.complete(start);
         if (state.phase == CoughPhase.starting) state = state.copyWith(phase: CoughPhase.recording);
+        if (_hidden) _appHidden();
       } on RecorderException catch (e) {
         _notStarted(keepAlive, e.code);
       }
@@ -236,7 +243,19 @@ class CoughStepController extends Notifier<CoughStepState> {
   }
 
   bool _cancelled = false;
+  bool _hidden = false;
   Future<bool>? _lastSaved;
+
+  /// Android gives an app in the background silence instead of sound, without an error:
+  /// the recording is ended there and marked as interrupted.
+  void _appHidden() {
+    _hidden = true;
+    _cancelled = true;
+    final active = _active;
+    if (active == null || state.phase == CoughPhase.analyzing) return;
+    active.hidden = true;
+    unawaited(_recorder.stop());
+  }
 
   Future<void> stop() {
     if (state.activeType == AttemptType.ambient) _cancelled = true;
@@ -257,7 +276,14 @@ class CoughStepController extends Notifier<CoughStepState> {
 
   Future<void> _finish(_Active active, FinishedEvent event) async {
     state = state.copyWith(phase: CoughPhase.analyzing, level: 0);
-    String? error = event.reason == 'error' ? 'record_failed' : null;
+    if (active.hidden && event.reason == StopReasons.stopped) {
+      event = FinishedEvent(path: event.path, frames: event.frames, reason: StopReasons.appHidden, error: event.error);
+    }
+    String? error = switch (event.reason) {
+      StopReasons.appHidden => 'app_hidden',
+      StopReasons.error => event.error == 'external_mic' ? 'external_mic' : 'record_failed',
+      _ => null,
+    };
     try {
       final start = await active.start.future;
       if (await active.file.exists()) {

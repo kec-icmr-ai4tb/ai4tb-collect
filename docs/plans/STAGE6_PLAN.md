@@ -72,7 +72,7 @@ Also asked by Thiyagu: **never delete or wipe anything from the phone because of
   - A Kongu Google Workspace shared drive uses the same code.
   - A server or an Indian-region bucket can replace it later without changing the rest of the app.
 - **Same structure as the export.** One folder per phone:
-  - study data in `AI4TB/study/<site>_<phone>/`, test data in `AI4TB/TEST/TEST_<site>_<phone>/`
+  - study data in `AI4TB/study/<phone>_<random>/`, test data in `AI4TB/TEST/TEST_<phone>_<random>/`; the name is made at the first upload and then kept, whatever hospital is set (until 2026-12-30 it was `<site>_<phone>`)
   - inside: the same `participants/<StudyID>/…` folders, CSVs, `data_dictionary.csv`, `README.txt`, `checksums.sha256` and `export_info.json` as the export ZIP
   - a downloaded copy of the folder passes `tool/verify_export.dart`
   - each upload also adds a dated copy of `export_info.json` in `uploads/`

@@ -50,7 +50,11 @@ abstract class KeyStore {
 }
 
 class SecureKeyStore implements KeyStore {
-  const SecureKeyStore([this._storage = const FlutterSecureStorage()]);
+  /// `resetOnError` is on by default in the plugin: any read error would erase the key, and with it
+  /// every answer in the encrypted database. An error must reach the caller instead.
+  static const options = AndroidOptions(resetOnError: false);
+
+  const SecureKeyStore([this._storage = const FlutterSecureStorage(aOptions: options)]);
 
   final FlutterSecureStorage _storage;
 

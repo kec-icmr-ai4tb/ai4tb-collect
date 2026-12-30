@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-29 (X-ray file types and preview, and the scan fix for messy handwriting: both installed on the phone 2026-12-29 16:22, waiting for the phone check). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-30 (check before data collection starts: problems fixed, not yet installed on the phone and not in a GitHub release). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -18,6 +18,29 @@ Last updated: 2026-12-29 (X-ray file types and preview, and the scan fix for mes
 | 8 | Scan a lab report: read the paper report and fill in the result (the PI asked for NLP) | **In progress** ([STAGE8_PLAN.md](plans/STAGE8_PLAN.md)): 8a, the hidden test screen, installed 2026-12-28. 8b, the scan on the real test cards, built 2026-12-29 (Thiyagu chose to go ahead before the test on real reports), installed the same day, waiting for the phone check. 8c (traceability) not started |
 
 ## In progress
+
+### Check before data collection starts (Thiyagu, 2026-12-30), not yet installed
+Asked for by Thiyagu: is there any problem in recording, saving or the dataset? **Real participants must not be entered on 1.1.1 or older.** 406 tests passing.
+- **Fixed:**
+  - **The database key could be erased.** The key-storage plugin deletes everything it holds after any read error (`resetOnError`, on by default), which would have made all answers unreadable for good. Now off. Checked on the emulator: a damaged key gives an error, nothing is erased, and it works again once the key is right. A key made before still reads.
+  - **Sound missing without a clear message.** Android hands out silence, without an error, when the app is left or a call takes the microphone. Leaving the app now ends the recording; a stretch of exact zeros (0.25 s or more, after the start) or a broken-off recording is marked `interrupted` (red). The screen stays on while recording.
+  - **Headset microphone.** Recording is refused, or ended, when a headset or other outside microphone is used.
+  - Recording thread at audio priority, buffer 2 s instead of 0.5 s, and recordings and X-ray copies are forced to storage before they count as saved.
+  - **Drive folder followed "Working at".** Changing hospital would have started a second, full copy. The folder is now named once at the first upload (`<device ID>_<6 random characters>`, setting `cloud_folder`) and kept. An app installed again gets its own folder, so its new HUB-0001 can never replace the old one's files.
+  - **Finish** saves any answer again whose save had failed, before the visit is locked.
+  - **Export over 4 GB** could not be opened by Windows ("split or spanned archive"). Fixed (`large_zip.dart`) and checked with a 4.5 GB file in Windows, Explorer and unzip.
+  - `participants_by_site` in `export_info.json`; the README of the dataset says that all hospitals are together and that the first 0.1 s of a recording can be zeros.
+- **New test `test/features/whole_dataset_test.dart`:** 24 made-up participants at the three hospitals go through the real saving code (answers changed, recordings repeated, X-rays, lab results, set-aside, excluded, deleted, unfinished and test visits). Every cell and file of the export and of the upload is compared with what was entered, with the show-if rules worked out separately from the app's code.
+- **Checked and found right:** the three real recordings of 2026-11-14 (44,100 Hz, 16-bit, mono, no gaps, sound over the whole range). They start with about 0.1 s of zeros.
+- **Not proven:** the new recording code on the project phone (only on the emulator), a real headset, a real call.
+
+**Before the first real participant:**
+1. PI and doctors confirm both forms (then freeze them as v1), Tamil review, consent rules.
+2. New release with these fixes, tried on the phone: cough recording, X-ray, lab result, export, Drive upload.
+3. Export or upload anything to keep, remove the test build (erases its data), install the release, set up, change PIN 0000, keep the recovery code.
+4. Turn test mode off: anything entered in test mode is left out of the dataset and cannot be moved into it.
+5. One full trial from visit to `tool/verify_export.dart` on the PC.
+6. Daily: finish the visits, then upload. The hospital ID ↔ study ID link is never exported, so keep a protected register on paper.
 
 ### Simpler question pages (Thiyagu, 2026-12-29), waiting for the phone check
 Visit form `1.6.0-draft`. Thiyagu went through the numbered question list. 356 tests passing. Profile build installed on the phone 2026-12-29 14:54 over the old one (database and recordings unchanged by checksum; copy of the encrypted database in `C:/dev/ai4tb_backups/2026-12-29/`; starts without errors). Not in a GitHub release yet (1.1.1 has the old questions).
@@ -121,6 +144,8 @@ Asked for by Thiyagu: is all the code right, and is anything left over? Publishe
 - Open questions for the PI and clinicians are still pending (APP_BRIEF §16).
 - The Dataset view rebuilds the whole table each time it opens (one set of queries per participant). That is fine for hundreds of participants; check the speed when there are thousands.
 - Dataset "Space used" counts every recording and X-ray row of the chosen data kind, including unfinished visits and set-aside attempts; the "per participant" figure divides by finished participants, so it is an estimate.
+- Every export is a full copy and stays on the phone (a copy saved to Downloads doubles it), and study exports cannot be deleted in the app. There is no warning when storage runs low; a full phone gives an error, not silent loss. Prefer the upload.
+- An app installed again starts at study ID 0001. If real participants were already collected, set a higher first number in the setup.
 - **Upload runs only while the app is open** and only when the admin taps Upload now. There is no automatic upload in the background yet. If Android stops the app mid-way, tapping Upload now again carries on.
 - Files that leave the dataset after an upload stay on Drive (never deleted). Examples: an X-ray set aside later, test data deleted on the phone, X-rays switched off after they were uploaded. `visit.json` on Drive shows their status. If a participant withdraws consent, removing their files from Drive is a manual step for the study team.
 - Google Drive keeps the earlier versions of a replaced CSV/JSON only for a limited time (about 30 days). The full change history stays on the phone and in `visit.json`.
@@ -228,6 +253,8 @@ Asked for by Thiyagu: is all the code right, and is anything left over? Publishe
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
+**Before data collection (2026-12-30):** install the fixed build on the phone after Thiyagu's OK, phone check, then the list "Before the first real participant" above.
+
 **Stage 8a, report scan test (2026-12-28):**
 1. Installed on the phone 2026-12-28 09:47 (profile build, fresh start with an empty database: Thiyagu had removed the GitHub release build first, so there was no data to back up). Starts without errors. Waiting for the phone check. The phone needs the release build again before real participants, which means uninstalling this one (export first).
 2. No real reports are available yet (Thiyagu, 2026-12-28): first test with printed mock-up reports, no trained model for now. Later, Thiyagu scans 20–30 real reports (all three hospitals, all four tests, printed and handwritten; name, hospital number and phone number covered). Pass mark: no wrong Positive or Negative, and at least 7 of 10 results right, printed and handwritten apart.

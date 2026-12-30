@@ -28,6 +28,13 @@ abstract final class QualityLimits {
   /// Sound bursts closer together than this are one cough.
   static const mergeGapSeconds = 0.15;
   static const minEventSeconds = 0.06;
+
+  /// Samples of exactly zero for this long mean Android cut the microphone off (a call, another
+  /// app, the app in the background): even a silent room gives small changing values.
+  static const silentGapSeconds = 0.25;
+
+  /// Zeros while the microphone starts up (about 0.1 s on the test phone) are normal.
+  static const startUpSeconds = 0.25;
 }
 
 /// The traffic light. Stored as its name.
@@ -40,7 +47,10 @@ abstract final class QualityFlags {
   static const fewCoughs = 'few_coughs';
   static const noisy = 'noisy';
 
-  static const red = {formatInvalid, clipping, tooQuiet, fewCoughs};
+  /// Part of the sound is missing: the microphone was cut off, or the recording was broken off.
+  static const interrupted = 'interrupted';
+
+  static const red = {formatInvalid, interrupted, clipping, tooQuiet, fewCoughs};
 }
 
 class QualityResult {
@@ -121,12 +131,25 @@ List<CoughEvent> detectCoughs(List<double> frames, double noiseDbfs) {
   ];
 }
 
+/// True when part of the recording after the start-up is digital silence (only zeros).
+bool hasSilentGap(Uint8List bytes, WavInfo info) {
+  final view = ByteData.sublistView(bytes, info.dataOffset, info.dataOffset + info.dataBytes);
+  final longest = (info.sampleRate * QualityLimits.silentGapSeconds).round();
+  var run = 0;
+  for (var i = (info.sampleRate * QualityLimits.startUpSeconds).round(); i < info.dataBytes ~/ 2; i++) {
+    run = view.getInt16(i * 2, Endian.little) == 0 ? run + 1 : 0;
+    if (run >= longest) return true;
+  }
+  return false;
+}
+
 /// Checks a cough recording. [ambientNoiseDbfs] is the quiet-room level, if one was recorded.
 QualityResult checkCough({
   required Uint8List bytes,
   required WavInfo? header,
   required WavLevels? levels,
   double? ambientNoiseDbfs,
+  bool brokenOff = false,
 }) {
   if (header == null || !header.matchesStudyFormat || levels == null) {
     return const QualityResult(flags: [QualityFlags.formatInvalid]);
@@ -144,6 +167,7 @@ QualityResult checkCough({
     noiseDbfs: noise,
     snrDb: snr,
     flags: [
+      if (brokenOff || hasSilentGap(bytes, header)) QualityFlags.interrupted,
       if (levels.clippingPercent > QualityLimits.clippingPercent) QualityFlags.clipping,
       if (tooQuiet) QualityFlags.tooQuiet,
       if (events.length < QualityLimits.minCoughs) QualityFlags.fewCoughs,
@@ -152,8 +176,13 @@ QualityResult checkCough({
   );
 }
 
-/// Checks a quiet-room sample: right format, not clipped, not too noisy.
-QualityResult checkAmbient({required Uint8List bytes, required WavInfo? header, required WavLevels? levels}) {
+/// Checks a quiet-room sample: right format, not cut off, not clipped, not too noisy.
+QualityResult checkAmbient({
+  required Uint8List bytes,
+  required WavInfo? header,
+  required WavLevels? levels,
+  bool brokenOff = false,
+}) {
   if (header == null || !header.matchesStudyFormat || levels == null) {
     return const QualityResult(flags: [QualityFlags.formatInvalid]);
   }
@@ -161,6 +190,7 @@ QualityResult checkAmbient({required Uint8List bytes, required WavInfo? header, 
   return QualityResult(
     noiseDbfs: noise,
     flags: [
+      if (brokenOff || hasSilentGap(bytes, header)) QualityFlags.interrupted,
       if (levels.clippingPercent > QualityLimits.clippingPercent) QualityFlags.clipping,
       if (noise > QualityLimits.maxNoiseDbfs) QualityFlags.noisy,
     ],

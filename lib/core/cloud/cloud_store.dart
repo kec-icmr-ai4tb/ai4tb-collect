@@ -59,7 +59,7 @@ class BytesContent extends UploadContent {
 /// Where the dataset is uploaded. Google Drive is the first; a study server or a storage
 /// bucket can take its place without changes elsewhere in the app.
 abstract interface class CloudStore {
-  /// Every file under the folder [root] (e.g. `AI4TB/study/HUB_PH01`), keyed by its path inside it.
+  /// Every file under the folder [root] (e.g. `AI4TB/study/PH01_3f9a1c`), keyed by its path inside it.
   /// Empty when the folder does not exist yet.
   Future<Map<String, RemoteFile>> list(String root);
 

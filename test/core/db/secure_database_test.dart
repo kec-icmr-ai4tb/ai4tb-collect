@@ -21,6 +21,11 @@ class _MemoryKeys implements KeyStore {
   Future<void> write(String name, String value) async => values[name] = value;
 }
 
+class _LockedKeys extends _MemoryKeys {
+  @override
+  Future<String?> read(String name) async => throw StateError('Keystore error');
+}
+
 void main() {
   late Directory dir;
 
@@ -49,6 +54,15 @@ void main() {
     expect(key.length, greaterThanOrEqualTo(43));
     expect(await databaseKey(keys, encryptedDatabaseExists: true), key);
     await expectLater(databaseKey(_MemoryKeys(), encryptedDatabaseExists: true), throwsA(isA<DatabaseKeyMissing>()));
+  });
+
+  test('a key that cannot be read is an error; it is never erased or replaced', () async {
+    expect(SecureKeyStore.options.toMap()['resetOnError'], 'false');
+    final keys = _LockedKeys();
+    for (final exists in [true, false]) {
+      await expectLater(databaseKey(keys, encryptedDatabaseExists: exists), throwsA(isA<StateError>()));
+    }
+    expect(keys.values, isEmpty);
   });
 
   test('the existing data moves into an encrypted file that cannot be read without the key', () async {

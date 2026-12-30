@@ -343,12 +343,20 @@ class VisitController extends AsyncNotifier<VisitState> {
     await _enqueue(() => _repo.setCurrentStep(visitId, index));
   }
 
-  /// Finishes and locks the visit. Returns false if something is still missing.
+  /// Finishes and locks the visit. Returns false if something is still missing. An answer whose
+  /// save failed earlier is saved again first, so what is locked is what the screen showed.
   Future<bool> finish() async {
     final s = _s;
     final finishStep = s.form.stepOfKind(StepKind.finish);
     if (s.completed || finishStep == null || s.incompleteSteps.isNotEmpty) return false;
-    final ok = await _enqueue(() => _repo.completeVisit(visitId, finishStep: finishStep));
+    final ok = await _enqueue(() async {
+      final stored = await _repo.answers(visitId);
+      for (final q in s.form.questions.values) {
+        if (q.store != AnswerStore.answers || stored[q.key] == s.values[q.key]) continue;
+        await _store(q, s.values[q.key], s.form.version);
+      }
+      await _repo.completeVisit(visitId, finishStep: finishStep);
+    });
     if (!ok || !ref.mounted) return false;
     final visit = await _repo.visit(visitId);
     if (visit != null && ref.mounted) state = AsyncData(_s.copyWith(visit: visit, returnToReview: false));

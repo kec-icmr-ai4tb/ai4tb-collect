@@ -23,6 +23,9 @@ abstract final class SettingKeys {
   /// The Google account the dataset is uploaded to (its email), set by the admin.
   static const cloudAccount = 'cloud_account';
 
+  /// The name of this phone's dataset folder on the cloud, chosen at the first upload and then kept.
+  static const cloudFolder = 'cloud_folder';
+
   /// 'false' to leave X-ray files out of the upload. Missing counts as on.
   static const uploadXray = 'upload_xray';
 

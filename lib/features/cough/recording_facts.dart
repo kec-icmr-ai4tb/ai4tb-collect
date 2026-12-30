@@ -176,6 +176,7 @@ class RecordingFactsTable extends StatelessWidget {
           'max_duration' => l10n.stopMaxDuration,
           'stopped' => l10n.stopManual,
           'error' => l10n.stopError,
+          'app_hidden' => l10n.stopAppHidden,
           _ => l10n.unknownValue,
         },
       ),

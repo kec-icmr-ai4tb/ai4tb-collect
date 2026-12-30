@@ -52,6 +52,9 @@ class XrayImporter {
 
     final originalHash = await sha256OfFile(source);
     await source.openRead().pipe(target.openWrite());
+    final written = await target.open(mode: FileMode.append);
+    await written.flush();
+    await written.close();
     final copyHash = await sha256OfFile(target);
     if (copyHash != originalHash) {
       await target.delete();

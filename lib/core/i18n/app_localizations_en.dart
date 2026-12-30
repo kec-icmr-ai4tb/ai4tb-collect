@@ -453,6 +453,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get flagNoisy => 'Background is noisy.';
 
   @override
+  String get flagInterrupted => 'Part of the sound is missing.';
+
+  @override
+  String get errorExternalMic =>
+      'A headset or another microphone is connected. Take it off, and record with the phone\'s own microphone.';
+
+  @override
+  String get errorAppHidden =>
+      'The recording was stopped because the app was left. Please record again and stay in the app.';
+
+  @override
+  String get stopAppHidden => 'App was left';
+
+  @override
+  String get resInterruptedTitle => 'Recording was interrupted';
+
+  @override
+  String get resInterruptedMsg =>
+      'Part of the sound is missing. Another app or a phone call may have used the microphone, or the app was left. Record again.';
+
+  @override
   String get flagFormat => 'The recording format is wrong. Tell the developer.';
 
   @override

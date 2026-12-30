@@ -87,6 +87,17 @@ class LevelEvent extends RecorderEvent {
   final double seconds;
 }
 
+abstract final class StopReasons {
+  static const maxDuration = 'max_duration';
+
+  /// The worker tapped Stop.
+  static const stopped = 'stopped';
+  static const error = 'error';
+
+  /// The app went to the background, where Android silences the microphone.
+  static const appHidden = 'app_hidden';
+}
+
 class FinishedEvent extends RecorderEvent {
   const FinishedEvent({
     required this.path,
@@ -98,7 +109,7 @@ class FinishedEvent extends RecorderEvent {
   final String path;
   final int frames;
 
-  /// `max_duration`, `stopped` or `error`.
+  /// One of [StopReasons].
   final String reason;
   final String? error;
 }

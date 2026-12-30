@@ -457,6 +457,27 @@ class AppLocalizationsTa extends AppLocalizations {
   String get flagNoisy => 'பின்னணியில் சத்தம் உள்ளது.';
 
   @override
+  String get flagInterrupted => 'ஒலியின் ஒரு பகுதி இல்லை.';
+
+  @override
+  String get errorExternalMic =>
+      'ஹெட்செட் அல்லது வேறு ஒலிவாங்கி இணைக்கப்பட்டுள்ளது. அதை அகற்றிவிட்டு, கைபேசியின் சொந்த ஒலிவாங்கியில் பதிவு செய்யவும்.';
+
+  @override
+  String get errorAppHidden =>
+      'செயலியை விட்டு வெளியேறியதால் பதிவு நிறுத்தப்பட்டது. செயலியிலேயே இருந்து மீண்டும் பதிவு செய்யவும்.';
+
+  @override
+  String get stopAppHidden => 'செயலியை விட்டு வெளியேறியது';
+
+  @override
+  String get resInterruptedTitle => 'பதிவு தடைபட்டது';
+
+  @override
+  String get resInterruptedMsg =>
+      'ஒலியின் ஒரு பகுதி இல்லை. வேறு செயலி அல்லது அழைப்பு ஒலிவாங்கியைப் பயன்படுத்தியிருக்கலாம், அல்லது செயலியை விட்டு வெளியேறியிருக்கலாம். மீண்டும் பதிவு செய்யவும்.';
+
+  @override
   String get flagFormat => 'பதிவின் வடிவம் தவறு. டெவலப்பரிடம் தெரிவிக்கவும்.';
 
   @override

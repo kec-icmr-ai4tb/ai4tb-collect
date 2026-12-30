@@ -22,6 +22,7 @@ import '../labs/lab_cards.dart';
 import '../storage/media_dirs.dart';
 import 'csv.dart';
 import 'export_files.dart';
+import 'large_zip.dart';
 
 export 'export_files.dart';
 
@@ -106,6 +107,7 @@ class DatasetFiles {
     required this.texts,
     required this.media,
     required this.participants,
+    required this.bySite,
     required this.excluded,
     required this.labPending,
     required this.audioWithheld,
@@ -122,6 +124,9 @@ class DatasetFiles {
   /// Recordings and X-ray files, sent as they are.
   final List<ExportMedia> media;
   final int participants;
+
+  /// Site code → participants. A dataset holds every hospital this phone was used at.
+  final Map<String, int> bySite;
   final int excluded;
   final int labPending;
   final int audioWithheld;
@@ -338,12 +343,21 @@ class DatasetExporter {
       texts: {...built.texts, ExportFiles.readme: _readme(name)},
       media: built.media,
       participants: items.length,
+      bySite: _bySite(items),
       excluded: items.where((i) => i.$1.excluded).length,
       labPending: built.labPending,
       audioWithheld: built.audioWithheld,
       unfinished: (await preview(test: test)).unfinished,
       forms: _formsInfo,
     );
+  }
+
+  static Map<String, int> _bySite(List<(ParticipantRow, VisitRow)> items) {
+    final counts = <String, int>{};
+    for (final (pr, _) in items) {
+      counts[pr.siteCode] = (counts[pr.siteCode] ?? 0) + 1;
+    }
+    return counts;
   }
 
   Map<String, Object?> get _formsInfo => {
@@ -409,6 +423,7 @@ class DatasetExporter {
           'app_version': context.appVersion,
           ..._formsInfo,
           'participant_count': items.length,
+          'participants_by_site': _bySite(items),
           'excluded_count': items.where((i) => i.$1.excluded).length,
           'lab_pending_count': built.labPending,
           'not_included': {'unfinished_visits': (await preview(test: test)).unfinished},
@@ -954,11 +969,14 @@ data_dictionary.csv  every column: label (English and Tamil), type, allowed valu
 participants/<study_id>/visit.json   all answers, recordings, X-ray files and the change history
 participants/<study_id>/labs.json    lab tests and the final classification
 participants/<study_id>/cough/       WAV recordings (PCM, 44,100 Hz, 16-bit, mono, unprocessed),
-                                     only for participants who agreed to storing audio
+                                     only for participants who agreed to storing audio;
+                                     the first moment (about 0.1 s) can be exact zeros while the
+                                     microphone starts, so skip it when measuring background noise
 participants/<study_id>/xray/        X-ray files exactly as received (may show the patient's name)
 checksums.sha256     SHA-256 of every file; check with: sha256sum -c checksums.sha256
 export_info.json     who made the export, when, on which phone, counts and any problems found
 
+All hospitals this phone was used at are together here (column site_code), whatever the folder name says.
 Names, phone numbers and hospital numbers are never included.
 "No", "dont_know", "not_answered", "not_applicable" and "not_asked" are different values; do not merge them.
 Several codes in one cell (e.g. tests_planned) are separated by ";".
@@ -1035,6 +1053,7 @@ Future<({int size, String sha})> _writeZip(
     encoder.addFileSync(File(source), '$folder/$path', ZipFileEncoder.store);
   }
   encoder.closeSync();
+  repairLargeZip(File(temp));
   final zip = File(temp).renameSync(zipPath);
   final sha = (await sha256.bind(zip.openRead()).first).toString();
   return (size: zip.lengthSync(), sha: sha);

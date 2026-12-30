@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
@@ -15,6 +16,7 @@ import android.media.audiofx.NoiseSuppressor
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -34,14 +36,31 @@ import kotlin.math.min
  * The WAV header is filled from what AudioRecord reports it is actually
  * delivering, so reading the header back later is a genuine check.
  */
-class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
-    MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
+class CoughRecorder(
+    private val context: Context,
+    messenger: BinaryMessenger,
+    private val keepScreenOn: (Boolean) -> Unit,
+) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
 
     private companion object {
         const val SAMPLE_RATE = 44100
         const val CHUNK_FRAMES = SAMPLE_RATE / 50
         const val LEVEL_INTERVAL_FRAMES = SAMPLE_RATE / 20
         const val WAV_HEADER_BYTES = 44
+        const val BUFFER_SECONDS = 2
+        const val EXTERNAL_MIC = "external_mic"
+
+        /** Microphones that are not the phone's own (AudioDeviceInfo types). */
+        val EXTERNAL_MICS = setOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_LINE_ANALOG,
+            AudioDeviceInfo.TYPE_LINE_DIGITAL,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_USB_DEVICE,
+            AudioDeviceInfo.TYPE_USB_ACCESSORY,
+            22, // TYPE_USB_HEADSET (Android 8)
+            26, // TYPE_BLE_HEADSET (Android 12)
+        )
     }
 
     private val methodChannel = MethodChannel(messenger, "ai4tb/recorder")
@@ -124,7 +143,7 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
             result.error("unsupported_format", "Phone cannot record 44100 Hz 16-bit mono", null)
             return
         }
-        val bufferBytes = max(minBuffer * 4, SAMPLE_RATE)
+        val bufferBytes = max(minBuffer * 4, SAMPLE_RATE * 2 * BUFFER_SECONDS)
 
         val supported = unprocessedSupported()
         var source = "VOICE_RECOGNITION"
@@ -161,6 +180,11 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
             result.error("mic_busy", "Microphone is in use by another app", null)
             return
         }
+        if (usesExternalMic(record)) {
+            release(record, heldEffects)
+            result.error(EXTERNAL_MIC, "A headset or other external microphone is connected", null)
+            return
+        }
         file.parentFile?.mkdirs()
         if (!file.createNewFile()) {
             release(record, heldEffects)
@@ -171,6 +195,7 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
         val maxFrames = (maxSeconds * record.sampleRate).toLong()
         stopRequested = false
         recording = true
+        keepScreenOn(true)
         Thread({ captureLoop(record, heldEffects, file, maxFrames) }, "CoughRecorder").start()
 
         result.success(
@@ -201,6 +226,9 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
         null
     }
 
+    /** Known only once recording runs; null (not known yet) counts as the phone's own. */
+    private fun usesExternalMic(record: AudioRecord): Boolean = record.routedDevice?.type in EXTERNAL_MICS
+
     private fun disableEffect(
         available: Boolean,
         held: MutableList<AudioEffect>,
@@ -227,6 +255,7 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
         file: File,
         maxFrames: Long,
     ) {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val sampleRate = record.sampleRate
         val channels = record.channelCount
         val bits = bitsFor(record.audioFormat)
@@ -241,7 +270,8 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
         var error: String? = null
 
         try {
-            BufferedOutputStream(FileOutputStream(file)).use { out ->
+            val stream = FileOutputStream(file)
+            BufferedOutputStream(stream).use { out ->
                 out.write(wavHeader(sampleRate, channels, bits, formatCode, 0))
                 while (frames < maxFrames) {
                     if (stopRequested) {
@@ -267,6 +297,11 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
                     frames += read / channels
                     levelFrames += read / channels
                     if (levelFrames >= LEVEL_INTERVAL_FRAMES) {
+                        if (usesExternalMic(record)) {
+                            reason = "error"
+                            error = EXTERNAL_MIC
+                            break
+                        }
                         val peak = min(levelPeak, 32767) / 32767.0
                         val elapsed = frames.toDouble() / sampleRate
                         send(mapOf("type" to "level", "peak" to peak, "seconds" to elapsed))
@@ -274,6 +309,8 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
                         levelPeak = 0
                     }
                 }
+                out.flush()
+                stream.fd.sync()
             }
             patchSizes(file, frames * channels * (bits / 8))
         } catch (e: Exception) {
@@ -282,6 +319,7 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
         } finally {
             release(record, heldEffects)
             recording = false
+            mainHandler.post { if (!recording) keepScreenOn(false) }
         }
 
         send(
@@ -341,6 +379,7 @@ class CoughRecorder(private val context: Context, messenger: BinaryMessenger) :
             raf.write(buf.putInt(0, (36 + dataBytes).toInt()).array())
             raf.seek(40)
             raf.write(buf.putInt(0, dataBytes.toInt()).array())
+            raf.fd.sync()
         }
     }
 }

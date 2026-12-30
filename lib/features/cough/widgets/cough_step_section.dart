@@ -43,6 +43,7 @@ String _flagText(AppLocalizations l10n, String flag) => switch (flag) {
   QualityFlags.fewCoughs => l10n.flagFewCoughs,
   QualityFlags.noisy => l10n.flagNoisy,
   QualityFlags.formatInvalid => l10n.flagFormat,
+  QualityFlags.interrupted => l10n.flagInterrupted,
   _ => flag,
 };
 
@@ -216,6 +217,8 @@ class _CoughStepSectionState extends ConsumerState<CoughStepSection> {
     'unsupported_format' => l10n.errorUnsupported,
     'file_exists' => l10n.errorFileExists,
     'record_failed' => l10n.errorRecordFailed,
+    'external_mic' => l10n.errorExternalMic,
+    'app_hidden' => l10n.errorAppHidden,
     'save_failed' => l10n.errorSaveFailed,
     _ => l10n.errorGeneric(code),
   };
@@ -247,6 +250,9 @@ class QualityBadge extends StatelessWidget {
 ({String title, String message, Illustration? picture}) _explain(AppLocalizations l10n, AudioAttemptRow a, CoughPictures pictures) {
   final flags = _flags(a);
   if (flags.contains(QualityFlags.formatInvalid)) return (title: l10n.resFormatTitle, message: l10n.resFormatMsg, picture: null);
+  if (flags.contains(QualityFlags.interrupted)) {
+    return (title: l10n.resInterruptedTitle, message: l10n.resInterruptedMsg, picture: null);
+  }
   if (flags.contains(QualityFlags.clipping)) return (title: l10n.resLoudTitle, message: l10n.resLoudMsg, picture: pictures.tooLoud);
   if (flags.contains(QualityFlags.tooQuiet)) return (title: l10n.resQuietTitle, message: l10n.resQuietMsg, picture: pictures.tooQuiet);
   if (flags.contains(QualityFlags.fewCoughs)) return (title: l10n.resFewTitle, message: l10n.resFewMsg, picture: pictures.strong);
