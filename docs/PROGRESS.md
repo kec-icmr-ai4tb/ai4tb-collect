@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-31 (medical terms added to two symptom questions, dataset in four category folders: both installed on the phone, waiting for the phone check, not in a GitHub release). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-31 (medical terms added to two symptom questions, dataset in four category folders: both installed on the phone, waiting for the phone check, and in release 1.2.0, built and pushed, not published yet). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -280,6 +280,8 @@ Asked for by Thiyagu: is all the code right, and is anything left over? Publishe
 When running the tests in two halves (`--total-shards 2`), start the second about 12 s after the first: started at the same moment, one half once froze.
 
 **README for everyone, with a download button (Thiyagu, 2026-12-26):** [README.md](../README.md) is rewritten in plain language: only the basics, in English (Thiyagu): banner, download button, 3 install steps, the Home, recording and finish pages, and the moving man and woman; the developer notes are folded at the end. The pictures in `docs/readme/` come from the real screens, drawn on the PC with invented participants: `flutter test tool/readme/make_readme_pictures.dart` makes them again (run it after changing how the app looks). Android only: an iPhone version needs a Mac, a paid Apple account and a new cough recorder.
+
+**Release 1.2.0 (Thiyagu, 2026-12-31):** version `1.2.0+4`: everything since 1.1.1 (simpler question pages, scan on the lab cards, X-ray preview, the fixes of 2026-12-30, category folders, form `1.7.0-draft`). File: `C:/dev/ai4tb_release/1.2.0/AI4TB-Collect.apk`, SHA-256 `64891107be8c47ff96ee4e154cc08f1ff26335413aa02f1292f8c757d8132df6`; the text for the release page is `release_notes.md` beside it. Checked on the PC: same signing key as 1.1.1, 411 tests passing. The release file itself has not been run on a phone; the same code runs there as a profile build. Code and tag `v1.2.0` pushed 2026-12-31. **Still to do: publish it on GitHub** (the PC has no GitHub command-line tool, so Thiyagu attaches the file on the website), then check that the README button downloads this file.
 
 **Release 1.1.1 (Thiyagu, 2026-12-29):** version `1.1.1+3`: the fixes of the whole-app check. File: `C:/dev/ai4tb_release/1.1.1/AI4TB-Collect.apk`, SHA-256 `48f62f726a9dc4a79a9dc0a93e5ebbff60c87964bb9eb4e70ac84a3f321e9a6e`. Checked on the PC: signed with the release key, 345 tests passing. Not run on a phone or emulator (the emulator's system image is no longer on the PC); the same code runs on the phone as a profile build. Published by Thiyagu 2026-12-29 (tag `v1.1.1`). The 1.1.0 file was attached by mistake at first and swapped the same day; the README button was then checked: it downloads 1.1.1, identical to the PC file. It installs over 1.1.0 and keeps the data.
 
