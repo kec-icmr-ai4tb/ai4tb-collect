@@ -2409,6 +2409,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String uploadMoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count participants moved to another category folder, because the study group was corrected.',
+      one: '1 participant moved to another category folder, because the study group was corrected.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get uploadVerified =>
       'Every file sent was checked against Google\'s copy.';
 

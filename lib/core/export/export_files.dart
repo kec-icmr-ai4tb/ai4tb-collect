@@ -6,7 +6,10 @@ abstract final class ExportFiles {
   static const checksums = 'checksums.sha256';
   static const info = 'export_info.json';
   static const readme = 'README.txt';
-  static const participants = 'participants';
+
+  /// Takes the place of the category folder when a participant has no study group.
+  static const noCategory = 'group_not_set';
+
   static const visitJson = 'visit.json';
   static const labsJson = 'labs.json';
 }

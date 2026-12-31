@@ -37,6 +37,7 @@ import '../helpers/wav_builder.dart';
 
 const _sites = ['HUB', 'OTY', 'CHN'];
 const _cohorts = ['A', 'B', 'C', 'D'];
+const _folders = {'A': 'confirmed_tb', 'B': 'presumptive_tb', 'C': 'other_respiratory', 'D': 'healthy_control'};
 const _count = 24;
 
 final _visitJson = jsonDecode(File(visitFormAsset).readAsStringSync()) as Map<String, Object?>;
@@ -395,10 +396,13 @@ void main() {
     for (final (i, person) in people.indexed) {
       final row = manifest[i];
       final who = person.studyId;
+      final folder = '${_folders[person.cohort]}/$who';
       final expected = _expected(_visitJson, person.entered);
       expect({for (final k in expected.keys) k: row[k]}, expected, reason: who);
 
       expect(row['site_code'], person.site);
+      expect(row['folder'], folder);
+      expect(files.keys, containsAll(['$folder/visit.json', '$folder/labs.json']));
       expect(row['is_test'], 'no');
       expect(row['excluded'], person.excluded ? 'yes' : 'no');
       expect(row['amendments_count'], '${person.amendments}');
@@ -419,19 +423,19 @@ void main() {
 
       final inFolder = {
         for (final name in files.keys)
-          if (name.startsWith('participants/$who/') && !name.endsWith('.json')) name,
+          if (name.startsWith('$folder/') && !name.endsWith('.json')) name,
       };
       final sounds = [for (final name in heard.keys) if (name.startsWith('${who}_')) name];
       expect(inFolder, {
-        for (final name in sounds) 'participants/$who/cough/$name',
-        for (final name in person.xrays.keys) 'participants/$who/xray/$name',
+        for (final name in sounds) '$folder/cough/$name',
+        for (final name in person.xrays.keys) '$folder/xray/$name',
       }, reason: who);
       expect(sounds.isEmpty, person.entered['consent_audio_storage'] == 'no');
       for (final name in sounds) {
-        expect(files['participants/$who/cough/$name'], buildWav(samples: heard[name]!), reason: name);
+        expect(files['$folder/cough/$name'], buildWav(samples: heard[name]!), reason: name);
       }
       for (final MapEntry(:key, :value) in person.xrays.entries) {
-        expect(files['participants/$who/xray/$key'], value, reason: key);
+        expect(files['$folder/xray/$key'], value, reason: key);
       }
       used.addAll(inFolder);
     }
@@ -449,6 +453,9 @@ void main() {
           },
     ];
     expect([for (final (i, r) in labRows.indexed) {for (final k in wantLabs[i].keys) k: r[k]}], wantLabs);
+
+    final inFolders = {for (final k in files.keys) if (k.contains('/')) k.split('/').take(2).join('/')};
+    expect(inFolders, {for (final x in people) '${_folders[x.cohort]}/${x.studyId}'}, reason: 'each in one category only');
 
     final everything = files.values.map((b) => utf8.decode(b, allowMalformed: true)).join();
     expect(everything.contains('OPD/'), isFalse, reason: 'hospital numbers never leave the phone');

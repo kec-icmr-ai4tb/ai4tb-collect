@@ -10654,7 +10654,7 @@ class CloudFileRow extends DataClass implements Insertable<CloudFileRow> {
   /// The dataset folder on the cloud, e.g. `AI4TB/HUB/PH01/study`.
   final String root;
 
-  /// Path inside that folder, e.g. `participants/HUB-0001/visit.json`.
+  /// Path inside that folder, e.g. `confirmed_tb/HUB-0001/visit.json`.
   final String path;
   final String sha256;
   final int sizeBytes;

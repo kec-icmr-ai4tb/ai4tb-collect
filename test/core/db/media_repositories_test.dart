@@ -261,7 +261,7 @@ void main() {
       await db.into(db.cloudFiles).insert(
         CloudFilesCompanion.insert(
           root: 'AI4TB/HUB/PH01/study',
-          path: 'participants/${uploaded.studyId}/visit.json',
+          path: 'confirmed_tb/${uploaded.studyId}/visit.json',
           sha256: 'x',
           sizeBytes: 1,
           remoteId: 'r',

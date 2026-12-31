@@ -186,7 +186,7 @@ A participant's record shows "Lab results pending" until a final classification 
 export_<site>_<date>/
   manifest.csv              one row per participant, all answers as columns (data-dictionary names)
   data_dictionary.csv       every column: name, label (EN/TA), type, allowed values, units, form version
-  participants/<StudyID>/
+  <category>/<StudyID>/     confirmed_tb, presumptive_tb, other_respiratory or healthy_control
      visit.json
      cough/<StudyID>_ambient_a1.wav, <StudyID>_solicited_a1.wav, ...
      xray/<StudyID>_xray_1.<ext>
@@ -194,6 +194,7 @@ export_<site>_<date>/
   checksums.sha256
   export_info.json          app version, device, site, exported by, time, record count
 ```
+- **Category folders (PI and Thiyagu, 2026-12-31):** the folder is the study group chosen at the visit (A–D), never the final diagnosis, so nobody moves when results arrive. Only correcting a wrongly chosen group moves a participant. Training labels for `presumptive_tb` come from `final_classification` in the manifest. The hospital is in the study ID and `site_code`.
 - Identifiers are **never** included.
 - Special codes: `not_answered` (left empty), `not_applicable` (hidden by the answers), `not_asked` (that form version did not ask the question). Several codes in one cell (tick-all questions) are separated by `;`. New columns `tests_added_later` and `tests_waiting`. `tool/verify_export.dart` also checks every coded answer against both form files.
 - Test-mode data is excluded unless the developer explicitly includes it, and is then put in a separate `TEST_` export.

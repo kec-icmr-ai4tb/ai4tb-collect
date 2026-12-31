@@ -105,6 +105,7 @@ class Choice {
     this.sameAs,
     this.notTb = false,
     this.confirmedTb = false,
+    this.folder,
   });
 
   final String value;
@@ -147,6 +148,9 @@ class Choice {
 
   /// Final classification "Confirmed TB": no positive test then shows a warning.
   final bool confirmedTb;
+
+  /// Study group: the category folder of the dataset that holds these participants, e.g. `confirmed_tb`.
+  final String? folder;
 
   bool get isRetired => retired != null;
 
@@ -854,6 +858,7 @@ class _Parser {
             sameAs: map['sameAs'] as String?,
             notTb: map['notTb'] == true,
             confirmedTb: map['confirmedTb'] == true,
+            folder: map['folder'] as String?,
           );
         }(),
     ];

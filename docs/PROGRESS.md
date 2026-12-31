@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-30 (check before data collection starts: problems fixed, not yet installed on the phone and not in a GitHub release). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-31 (dataset in four category folders: built, not yet installed on the phone and not in a GitHub release). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -18,6 +18,17 @@ Last updated: 2026-12-30 (check before data collection starts: problems fixed, n
 | 8 | Scan a lab report: read the paper report and fill in the result (the PI asked for NLP) | **In progress** ([STAGE8_PLAN.md](plans/STAGE8_PLAN.md)): 8a, the hidden test screen, installed 2026-12-28. 8b, the scan on the real test cards, built 2026-12-29 (Thiyagu chose to go ahead before the test on real reports), installed the same day, waiting for the phone check. 8c (traceability) not started |
 
 ## In progress
+
+### Dataset in four category folders (PI and Thiyagu, 2026-12-31), not yet installed
+Suggested by the PI: split the dataset by category, not by hospital. 411 tests passing.
+- **Layout, on Drive and in the export ZIP:** `confirmed_tb/`, `presumptive_tb/`, `other_respiratory/`, `healthy_control/`, each with `<StudyID>/` inside; one `manifest.csv` for everyone. It replaces `participants/<StudyID>/`. A category folder appears with its first participant. Test data has the same layout inside its own `TEST` folder.
+- **Rule (Thiyagu):** the folder is the study group chosen at the visit and does not follow the final diagnosis; otherwise `presumptive_tb` would empty as results come in.
+- **For training:** `presumptive_tb` holds people with and without TB. Their label is `final_classification` in the manifest, so the final diagnosis must be entered for every presumptive participant.
+- **Correcting a wrong group** moves the participant's folder on Drive at the next upload (`CloudStore.moveFolder`); no recording is sent again. The upload result says how many moved.
+- Folder names are in the visit form file (`folder` on the study group choices). No question changed, so the form version stays `1.6.0-draft`. No database change.
+- New manifest column `folder` (`<category>/<StudyID>`); `participants_by_category` in `export_info.json`. `tool/verify_export.dart` checks that everybody is in exactly one folder, the right one. ZIPs made before today fail that check.
+- **Not proven:** a move on the real Google Drive (only against a stand-in). New Tamil text `uploadMoved` is an unreviewed draft.
+- **Old data:** all of it is test data and may go (Thiyagu). The app never deletes from Drive: Thiyagu deletes the old `AI4TB` folder there by hand, after the new version is on the phone.
 
 ### Check before data collection starts (Thiyagu, 2026-12-30), not yet installed
 Asked for by Thiyagu: is there any problem in recording, saving or the dataset? **Real participants must not be entered on 1.1.1 or older.** 406 tests passing.
@@ -253,7 +264,7 @@ Asked for by Thiyagu: is all the code right, and is anything left over? Publishe
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-**Before data collection (2026-12-30):** install the fixed build on the phone after Thiyagu's OK, phone check, then the list "Before the first real participant" above.
+**Before data collection (2026-12-31):** install the build with the fixes of 2026-12-30 and the category folders after Thiyagu's OK, wipe the test data on the phone and on Drive, phone check (one test visit per group, upload, correct one group, upload again), then the list "Before the first real participant" above.
 
 **Stage 8a, report scan test (2026-12-28):**
 1. Installed on the phone 2026-12-28 09:47 (profile build, fresh start with an empty database: Thiyagu had removed the GitHub release build first, so there was no data to back up). Starts without errors. Waiting for the phone check. The phone needs the release build again before real participants, which means uninstalling this one (export first).

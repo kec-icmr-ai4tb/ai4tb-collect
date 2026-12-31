@@ -402,7 +402,7 @@ class CloudFiles extends Table {
   /// The dataset folder on the cloud, e.g. `AI4TB/HUB/PH01/study`.
   TextColumn get root => text()();
 
-  /// Path inside that folder, e.g. `participants/HUB-0001/visit.json`.
+  /// Path inside that folder, e.g. `confirmed_tb/HUB-0001/visit.json`.
   TextColumn get path => text()();
   TextColumn get sha256 => text()();
   IntColumn get sizeBytes => integer()();

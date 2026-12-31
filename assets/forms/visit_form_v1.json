@@ -54,10 +54,10 @@
           "required": true,
           "label": {"en": "Study group", "ta": "ஆய்வுக் குழு"},
           "choices": [
-            {"value": "A", "label": {"en": "A · Confirmed TB", "ta": "A · உறுதிசெய்யப்பட்ட காசநோய்"}},
-            {"value": "B", "label": {"en": "B · Presumptive TB (TB suspected)", "ta": "B · காசநோய் சந்தேகம்"}},
-            {"value": "C", "label": {"en": "C · Other lung disease (not TB)", "ta": "C · காசநோய் அல்லாத பிற நுரையீரல் நோய்"}},
-            {"value": "D", "label": {"en": "D · Healthy control", "ta": "D · ஆரோக்கியமானவர் (ஒப்பீட்டுக் குழு)"}}
+            {"value": "A", "folder": "confirmed_tb", "label": {"en": "A · Confirmed TB", "ta": "A · உறுதிசெய்யப்பட்ட காசநோய்"}},
+            {"value": "B", "folder": "presumptive_tb", "label": {"en": "B · Presumptive TB (TB suspected)", "ta": "B · காசநோய் சந்தேகம்"}},
+            {"value": "C", "folder": "other_respiratory", "label": {"en": "C · Other lung disease (not TB)", "ta": "C · காசநோய் அல்லாத பிற நுரையீரல் நோய்"}},
+            {"value": "D", "folder": "healthy_control", "label": {"en": "D · Healthy control", "ta": "D · ஆரோக்கியமானவர் (ஒப்பீட்டுக் குழு)"}}
           ]
         },
         {

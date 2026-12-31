@@ -73,7 +73,7 @@ Also asked by Thiyagu: **never delete or wipe anything from the phone because of
   - A server or an Indian-region bucket can replace it later without changing the rest of the app.
 - **Same structure as the export.** One folder per phone:
   - study data in `AI4TB/study/<phone>_<random>/`, test data in `AI4TB/TEST/TEST_<phone>_<random>/`; the name is made at the first upload and then kept, whatever hospital is set (until 2026-12-30 it was `<site>_<phone>`)
-  - inside: the same `participants/<StudyID>/…` folders, CSVs, `data_dictionary.csv`, `README.txt`, `checksums.sha256` and `export_info.json` as the export ZIP
+  - inside: the same `<category>/<StudyID>/…` folders (`confirmed_tb`, `presumptive_tb`, `other_respiratory`, `healthy_control`; until 2026-12-31 `participants/<StudyID>/…`), CSVs, `data_dictionary.csv`, `README.txt`, `checksums.sha256` and `export_info.json` as the export ZIP
   - a downloaded copy of the folder passes `tool/verify_export.dart`
   - each upload also adds a dated copy of `export_info.json` in `uploads/`
 - **Only what is new or changed is sent.** Each upload builds the dataset exactly as an export would (without the ZIP), asks Drive for its list of files and their checksums, and compares the two:
@@ -97,6 +97,7 @@ Also asked by Thiyagu: **never delete or wipe anything from the phone because of
   - Upload now with progress and Stop
   - the result
   - Wi-Fi and mobile data both work.
+- **A corrected study group moves the participant's folder** on Drive to the right category in one step, before anything is sent (2026-12-31). If the move fails, that participant's files are not sent, so nobody ends up in two categories; the next upload tries again.
 - **Nothing is ever deleted**, from the phone or from Drive. Files that leave the dataset (an X-ray set aside later, test data deleted on the phone) stay on Drive; `visit.json` shows their status. Freeing phone space after a confirmed upload stays a separate admin action, for later (APP_BRIEF §10).
 - Logged in the Activity log: account connected/disconnected, the X-ray setting, and each upload (folder, files sent, why it stopped early).
 - For now an upload runs only while the app is open, when the admin taps Upload now. An automatic upload in the background can be added later if wanted.

@@ -783,6 +783,8 @@
   "uploadDone": "Upload finished",
   "uploadDoneLine": "{sent} new files, {replaced} updated, {same} already there.",
   "@uploadDoneLine": {"placeholders": {"sent": {"type": "String"}, "replaced": {"type": "String"}, "same": {"type": "String"}}},
+  "uploadMoved": "{count, plural, =1{1 participant moved to another category folder, because the study group was corrected.} other{{count} participants moved to another category folder, because the study group was corrected.}}",
+  "@uploadMoved": {"placeholders": {"count": {"type": "int"}}},
   "uploadVerified": "Every file sent was checked against Google's copy.",
   "uploadStoppedOffline": "The connection was lost after {count} files. Tap Upload now to carry on: only what is missing is sent.",
   "@uploadStoppedOffline": {"placeholders": {"count": {"type": "String"}}},

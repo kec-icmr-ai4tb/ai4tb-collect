@@ -109,6 +109,27 @@ class DriveStore implements CloudStore {
     );
   }
 
+  @override
+  Future<void> moveFolder(String root, String from, String to) async {
+    if (!_listed.contains(root)) await list(root);
+    final (source, target) = ('$root/$from', '$root/$to');
+    final id = _folders[source];
+    final above = _folders[p.posix.dirname(source)];
+    if (id == null || above == null) throw CloudRejected(HttpStatus.notFound, 'no folder $from');
+    final parent = await _folder(p.posix.dirname(target));
+    await _call(
+      () => http.Request(
+        'PATCH',
+        Uri.parse('$_files/$id').replace(queryParameters: {'addParents': parent, 'removeParents': above, 'fields': 'id'}),
+      )
+        ..headers['Content-Type'] = 'application/json; charset=UTF-8'
+        ..body = '{}',
+    );
+    for (final path in _folders.keys.where((k) => k == source || k.startsWith('$source/')).toList()) {
+      _folders[target + path.substring(source.length)] = _folders.remove(path)!;
+    }
+  }
+
   Future<String> _folder(String path) async {
     if (_folders[path] case final id?) return id;
     final above = p.posix.dirname(path);

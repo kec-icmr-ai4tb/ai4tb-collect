@@ -162,15 +162,32 @@ ExportCheckReport checkExport(Archive archive, {FormDefinition? visitForm, FormD
     }
   }
   if (col('dataset_id') < 0) report.notes.add('no dataset_id column (made before dataset IDs existed)');
+  final cohort = visitForm?.questionWithRole(QuestionRoles.cohort);
   for (final row in rows.where((r) => r.length == header.length)) {
     final id = row[col('study_id')];
     if ((row[col('is_test')] == 'yes') != isTest) report.errors.add('$id: test and study data are mixed');
-    for (final f in [ExportFiles.visitJson, ExportFiles.labsJson]) {
-      if (!files.containsKey('$root/${ExportFiles.participants}/$id/$f')) report.errors.add('$id: missing $f');
+    final categories = {
+      for (final parts in files.keys.map((n) => n.split('/')))
+        if (parts.length > 3 && parts[2] == id) parts[1],
+    };
+    if (categories.length != 1) {
+      report.errors.add('$id: expected in one category folder, found in ${categories.length}: ${categories.join(', ')}');
+      continue;
     }
-    final hasAudio = files.keys.any((n) => n.startsWith('$root/${ExportFiles.participants}/$id/cough/'));
+    final folder = '${categories.single}/$id';
+    if (cohort != null && col(cohort.key) >= 0) {
+      final expected = cohort.choice(row[col(cohort.key)])?.folder ?? ExportFiles.noCategory;
+      if (categories.single != expected) report.errors.add('$id: is in ${categories.single}, should be in $expected');
+    }
+    if (col('folder') >= 0 && row[col('folder')] != folder) {
+      report.errors.add('$id: manifest says ${row[col('folder')]}, the files are in $folder');
+    }
+    for (final f in [ExportFiles.visitJson, ExportFiles.labsJson]) {
+      if (!files.containsKey('$root/$folder/$f')) report.errors.add('$id: missing $f');
+    }
+    final hasAudio = files.keys.any((n) => n.startsWith('$root/$folder/cough/'));
     if (hasAudio && row[col('audio_included')] != 'yes') report.errors.add('$id: audio present without consent');
-    final visit = jsonDecode(text('${ExportFiles.participants}/$id/${ExportFiles.visitJson}') ?? '{}') as Map<String, Object?>;
+    final visit = jsonDecode(text('$folder/${ExportFiles.visitJson}') ?? '{}') as Map<String, Object?>;
     for (final a in (visit['answers'] as List?) ?? const []) {
       if (identifierKeys.contains((a as Map)['key'])) report.errors.add('$id: visit.json has an identifier answer');
     }

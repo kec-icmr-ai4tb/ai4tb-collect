@@ -4033,6 +4033,12 @@ abstract class AppLocalizations {
   /// **'{sent} new files, {replaced} updated, {same} already there.'**
   String uploadDoneLine(String sent, String replaced, String same);
 
+  /// No description provided for @uploadMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 participant moved to another category folder, because the study group was corrected.} other{{count} participants moved to another category folder, because the study group was corrected.}}'**
+  String uploadMoved(int count);
+
   /// No description provided for @uploadVerified.
   ///
   /// In en, this message translates to:

@@ -9,6 +9,10 @@ import 'package:crypto/crypto.dart';
 class FakeCloud implements CloudStore {
   final files = <String, ({String id, Uint8List bytes})>{};
   final puts = <String>[];
+  final moves = <(String, String)>[];
+
+  /// Thrown by the next moves, when set.
+  Exception? failMove;
   int? failAfter;
   final garble = <String, int>{};
   bool reportSha256 = true;
@@ -48,6 +52,15 @@ class FakeCloud implements CloudStore {
     final id = replaceId ?? files[full]?.id ?? 'id${_ids++}';
     files[full] = (id: id, bytes: bytes);
     return _remote(path, id, bytes);
+  }
+
+  @override
+  Future<void> moveFolder(String root, String from, String to) async {
+    if (failMove case final e?) throw e;
+    moves.add((from, to));
+    for (final key in files.keys.where((k) => k.startsWith('$root/$from/')).toList()) {
+      files['$root/$to${key.substring('$root/$from'.length)}'] = files.remove(key)!;
+    }
   }
 }
 

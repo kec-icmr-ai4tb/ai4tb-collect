@@ -52,6 +52,7 @@ class UploadResult {
     required this.participantsChanged,
     required this.sent,
     required this.replaced,
+    required this.moved,
     required this.alreadyThere,
     required this.failed,
     required this.problems,
@@ -70,6 +71,9 @@ class UploadResult {
 
   /// Files that changed on the phone (CSV and JSON) and replaced their cloud copy.
   final int replaced;
+
+  /// Participants whose folder moved to another category, because their study group was corrected.
+  final int moved;
   final int alreadyThere;
   final List<UploadFailure> failed;
 
@@ -148,6 +152,9 @@ class DatasetUploader {
     final set = await _exporter.files(test: test, includeXray: includeXray, name: root);
     final items = await _items(set);
     final known = {for (final r in await _known(root)) r.path: r};
+    for (final MapEntry(key: from, value: to) in _moves(known.keys, items).entries) {
+      if (!_holds(known, to)) _rename(known, from, to);
+    }
     final waiting = items.where((i) => known[i.path]?.sha256 != i.sha256).toList();
     final last = known.values
         .where((r) => r.sha256 != _started)
@@ -176,15 +183,45 @@ class DatasetUploader {
     if (set.participants == 0) throw const NothingToExport();
     final items = await _items(set);
 
-    final remote = await _store.list(root);
+    final remote = {...await _store.list(root)};
+    final failed = <UploadFailure>[];
+    final changed = <String>{};
+    final notMoved = <String>{};
+    var moved = 0;
+    String? stopped;
+    for (final MapEntry(key: from, value: to) in _moves(remote.keys, items).entries) {
+      if (_holds(remote, to)) {
+        failed.add(UploadFailure(from, 'the same participant is also in $to'));
+        continue;
+      }
+      final studyId = to.split('/').last;
+      try {
+        await _store.moveFolder(root, from, to);
+      } on CloudUnavailable {
+        stopped = UploadStops.offline;
+        break;
+      } on CloudSignInNeeded {
+        stopped = UploadStops.signIn;
+        break;
+      } on CloudRejected catch (e) {
+        failed.add(UploadFailure(from, '${e.status} ${e.detail}'));
+        notMoved.add(studyId);
+        continue;
+      }
+      _rename(remote, from, to);
+      changed.add(studyId);
+      moved++;
+    }
+
     final onCloud = <String, ({String sha256, int size, String id})>{
-      for (final r in remote.values)
-        if (r.sha256 != null) r.path: (sha256: r.sha256!, size: r.sizeBytes, id: r.id),
+      for (final MapEntry(key: path, value: r) in remote.entries)
+        if (r.sha256 != null) path: (sha256: r.sha256!, size: r.sizeBytes, id: r.id),
     };
 
     final todo = <_Item>[];
     var alreadyThere = 0;
     for (final item in items) {
+      if (notMoved.contains(item.studyId)) continue;
       if (await _isThere(item, remote[item.path])) {
         alreadyThere++;
         onCloud[item.path] = (sha256: item.sha256, size: item.content.length, id: remote[item.path]!.id);
@@ -194,14 +231,11 @@ class DatasetUploader {
     }
 
     final bytesTotal = todo.fold(0, (sum, i) => sum + i.content.length);
-    final failed = <UploadFailure>[];
     final problems = <ExportProblem>[];
-    final changed = <String>{};
     var sent = 0;
     var replaced = 0;
     var bytesDone = 0;
     var done = 0;
-    String? stopped;
 
     void progress(String? current) => onProgress?.call(
       UploadProgress(
@@ -284,7 +318,7 @@ class DatasetUploader {
     );
 
     progress(null);
-    for (final item in todo) {
+    for (final item in stopped == null ? todo : const <_Item>[]) {
       if (!await send(item, counted: true)) break;
     }
 
@@ -299,6 +333,7 @@ class DatasetUploader {
         files: onCloud.length,
         sent: sent,
         replaced: replaced,
+        moved: moved,
         alreadyThere: alreadyThere,
         failed: failed,
         problems: problems,
@@ -351,11 +386,35 @@ class DatasetUploader {
       participantsChanged: changed.length,
       sent: sent,
       replaced: replaced,
+      moved: moved,
       alreadyThere: alreadyThere,
       failed: failed,
       problems: problems,
       stoppedBecause: stopped,
     );
+  }
+
+  /// Participant folders lying in another category than the one they belong to now: from → to.
+  static Map<String, String> _moves(Iterable<String> paths, List<_Item> items) {
+    String folderOf(String path) => path.split('/').take(2).join('/');
+    final wanted = {
+      for (final i in items)
+        ?i.studyId: folderOf(i.path),
+    };
+    final moves = <String, String>{};
+    for (final path in paths) {
+      final to = wanted[_studyIdIn(path)];
+      if (to != null && to != folderOf(path)) moves[folderOf(path)] = to;
+    }
+    return moves;
+  }
+
+  static bool _holds(Map<String, Object?> files, String folder) => files.keys.any((k) => k.startsWith('$folder/'));
+
+  static void _rename<T>(Map<String, T> files, String from, String to) {
+    for (final path in files.keys.where((k) => k.startsWith('$from/')).toList()) {
+      files[to + path.substring(from.length)] = files.remove(path) as T;
+    }
   }
 
   Future<List<CloudFileRow>> _known(String root) =>
@@ -412,6 +471,7 @@ class DatasetUploader {
     required int files,
     required int sent,
     required int replaced,
+    required int moved,
     required int alreadyThere,
     required List<UploadFailure> failed,
     required List<ExportProblem> problems,
@@ -431,6 +491,7 @@ class DatasetUploader {
         ...set.forms,
         'participant_count': set.participants,
         'participants_by_site': set.bySite,
+        'participants_by_category': set.byCategory,
         'excluded_count': set.excluded,
         'lab_pending_count': set.labPending,
         'not_included': {'unfinished_visits': set.unfinished},
@@ -441,12 +502,14 @@ class DatasetUploader {
         'files_on_cloud': files,
         'files_sent_new': sent,
         'files_replaced': replaced,
+        'participants_moved': moved,
         'files_already_there': alreadyThere,
         'problems': [for (final pr in problems) pr.toJson()],
         'failed': [for (final f in failed) f.toJson()],
         'checksum_file': ExportFiles.checksums,
         'note': 'Uploaded file by file. Nothing is deleted from the phone or from this folder by the app. '
             'Files that changed on the phone (CSV, JSON) replace their copy here; '
+            'When a wrong study group is corrected, the participant\'s folder moves to the right category; '
             'files no longer in the dataset (for example an X-ray set aside later) stay here. '
             'Each upload is also kept in $historyFolder/.',
       })}\n';
@@ -484,8 +547,11 @@ class _Item {
   final String sha256;
   final String? md5;
 
-  String? get studyId {
-    final parts = path.split('/');
-    return parts.length > 2 && parts.first == ExportFiles.participants ? parts[1] : null;
-  }
+  String? get studyId => _studyIdIn(path);
+}
+
+/// The study ID in `<category>/<study ID>/…`; null for the files of the whole dataset.
+String? _studyIdIn(String path) {
+  final parts = path.split('/');
+  return parts.length > 2 ? parts[1] : null;
 }

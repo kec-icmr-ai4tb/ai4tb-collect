@@ -108,6 +108,7 @@ class DatasetFiles {
     required this.media,
     required this.participants,
     required this.bySite,
+    required this.byCategory,
     required this.excluded,
     required this.labPending,
     required this.audioWithheld,
@@ -127,6 +128,9 @@ class DatasetFiles {
 
   /// Site code → participants. A dataset holds every hospital this phone was used at.
   final Map<String, int> bySite;
+
+  /// Category folder → participants.
+  final Map<String, int> byCategory;
   final int excluded;
   final int labPending;
   final int audioWithheld;
@@ -174,6 +178,13 @@ const _participantColumns = <_AppColumn>[
   ('dataset_id', 'Dataset ID: one series across all hubs (AI4TB-0001, …), in registration order', 'text', ''),
   ('study_id', 'Study ID (hub ID): one series per hub (HUB-0001, …)', 'text', ''),
   ('site_code', 'Site code', 'text', ''),
+  (
+    'folder',
+    'Where the participant\'s files are: <category>/<study_id>. The category is the study group chosen at the visit, '
+        'not the final diagnosis (see final_classification)',
+    'text',
+    '',
+  ),
   ('is_test', 'Practice (test) data, not real participants', 'yes/no', _yesNo),
   ('excluded', 'Excluded from the dataset by the study team (data kept and exported, marked)', 'yes/no', _yesNo),
   (
@@ -196,7 +207,7 @@ const _participantColumns = <_AppColumn>[
 
 const _mediaColumns = <_AppColumn>[
   ('audio_included', 'Cough audio is in this export (only with consent to store audio)', 'yes/no', _yesNo),
-  ('cough_file', 'Cough recording in use, inside participants/<study_id>/cough/', 'text', ''),
+  ('cough_file', 'Cough recording in use, inside <folder>/cough/', 'text', ''),
   ('cough_status', 'Status of the cough recording in use', 'code', 'accepted | accepted_flagged | none'),
   ('cough_flag_reason', 'Why a recording that failed the quality check was used', 'text', ''),
   ('cough_quality', 'On-phone quality check (traffic light)', 'code', 'good | check | retry'),
@@ -208,7 +219,7 @@ const _mediaColumns = <_AppColumn>[
   ('ambient_noise_dbfs', 'Background level from the quiet-room sample', 'decimal', ''),
   ('audio_source', 'Android audio source used', 'code', 'UNPROCESSED | VOICE_RECOGNITION'),
   ('recordings_total', 'All recordings for the visit, including ones set aside (all are in cough/)', 'integer', ''),
-  ('xray_files_included', 'X-ray files in this export, inside participants/<study_id>/xray/', 'integer', ''),
+  ('xray_files_included', 'X-ray files in this export, inside <folder>/xray/', 'integer', ''),
   ('xray_file_names', 'X-ray file names, separated by "; "', 'text', ''),
   (
     'xray_may_contain_identifiers',
@@ -344,6 +355,7 @@ class DatasetExporter {
       media: built.media,
       participants: items.length,
       bySite: _bySite(items),
+      byCategory: built.byCategory,
       excluded: items.where((i) => i.$1.excluded).length,
       labPending: built.labPending,
       audioWithheld: built.audioWithheld,
@@ -424,6 +436,7 @@ class DatasetExporter {
           ..._formsInfo,
           'participant_count': items.length,
           'participants_by_site': _bySite(items),
+          'participants_by_category': built.byCategory,
           'excluded_count': items.where((i) => i.$1.excluded).length,
           'lab_pending_count': built.labPending,
           'not_included': {'unfinished_visits': (await preview(test: test)).unfinished},
@@ -511,6 +524,7 @@ class DatasetExporter {
     final consentAudio = _visitForm.questionWithRole(QuestionRoles.consentAudio);
     final labCards = LabCards(labForm: _labForm, visitForm: _visitForm);
     final plannedKey = _visitForm.questionWithRole(QuestionRoles.testsPlanned)?.key;
+    final cohort = _visitForm.questionWithRole(QuestionRoles.cohort);
     final finalKey = _labForm.questionWithRole(QuestionRoles.finalClassification)?.key;
     final xrayStep = labCards.xrayStep;
 
@@ -532,12 +546,15 @@ class DatasetExporter {
     final media = <ExportMedia>[];
     var audioWithheld = 0;
     var labPending = 0;
+    final byCategory = <String, int>{};
 
     for (final (participant, visit) in items) {
       final id = participant.studyId;
-      final dir = '${ExportFiles.participants}/$id';
       final answerRows = await (_db.select(_db.answers)..where((t) => t.visitId.equals(visit.id))).get();
       final values = {for (final a in answerRows) a.key: a.value};
+      final category = cohort?.choice(values[cohort.key] ?? '')?.folder ?? ExportFiles.noCategory;
+      final dir = '$category/$id';
+      byCategory[category] = (byCategory[category] ?? 0) + 1;
       final computed = visitLogic.computed(values);
       final visible = visitLogic.visibility(values, historical: true, savedWith: visit.formVersion);
       String exported(Question q) => FormLogic.visitExportValue(
@@ -636,6 +653,7 @@ class DatasetExporter {
         participant.datasetId,
         id,
         participant.siteCode,
+        dir,
         _yn(participant.isTest),
         _yn(participant.excluded),
         participant.excludedReason,
@@ -841,6 +859,7 @@ class DatasetExporter {
       labPending: labPending,
       manifestHeader: manifestHeader,
       manifestRows: manifestRows,
+      byCategory: byCategory,
     );
   }
 
@@ -966,13 +985,25 @@ AI4TB-Mobile research dataset export (AI4TB Collect app).
 manifest.csv         one row per participant with a finished visit; every column is described in data_dictionary.csv
 lab_results.csv      one row per lab test (tests set aside are kept, marked test_status = rejected)
 data_dictionary.csv  every column: label (English and Tamil), type, allowed values, unit, form version
-participants/<study_id>/visit.json   all answers, recordings, X-ray files and the change history
-participants/<study_id>/labs.json    lab tests and the final classification
-participants/<study_id>/cough/       WAV recordings (PCM, 44,100 Hz, 16-bit, mono, unprocessed),
-                                     only for participants who agreed to storing audio;
-                                     the first moment (about 0.1 s) can be exact zeros while the
-                                     microphone starts, so skip it when measuring background noise
-participants/<study_id>/xray/        X-ray files exactly as received (may show the patient's name)
+
+One folder per category, with one folder per participant inside (column folder in manifest.csv):
+confirmed_tb/        study group A
+presumptive_tb/      study group B (TB suspected, not yet known)
+other_respiratory/   study group C
+healthy_control/     study group D
+
+<category>/<study_id>/visit.json   all answers, recordings, X-ray files and the change history
+<category>/<study_id>/labs.json    lab tests and the final classification
+<category>/<study_id>/cough/       WAV recordings (PCM, 44,100 Hz, 16-bit, mono, unprocessed),
+                                   only for participants who agreed to storing audio;
+                                   the first moment (about 0.1 s) can be exact zeros while the
+                                   microphone starts, so skip it when measuring background noise
+<category>/<study_id>/xray/        X-ray files exactly as received (may show the patient's name)
+
+The category is the study group chosen at the visit. It does not change when the results come in.
+presumptive_tb therefore holds people with and without TB: for training, take their label from
+the column final_classification in manifest.csv, never from the folder name.
+
 checksums.sha256     SHA-256 of every file; check with: sha256sum -c checksums.sha256
 export_info.json     who made the export, when, on which phone, counts and any problems found
 
@@ -1002,12 +1033,14 @@ class _Built {
     required this.labPending,
     required this.manifestHeader,
     required this.manifestRows,
+    required this.byCategory,
   });
 
   final Map<String, String> texts;
   final List<String> manifestHeader;
   final List<List<String?>> manifestRows;
   final List<ExportMedia> media;
+  final Map<String, int> byCategory;
   final int audioWithheld;
   final int labPending;
 }

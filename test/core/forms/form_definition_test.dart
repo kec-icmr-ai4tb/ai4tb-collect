@@ -57,6 +57,16 @@ void main() {
       expect(form.questionWithRole(QuestionRoles.consentObtained)?.mustEqual, 'yes');
     });
 
+    test('every study group has its category folder in the dataset', () {
+      final groups = form.questionWithRole(QuestionRoles.cohort)!.choices;
+      expect({for (final c in groups) c.value: c.folder}, {
+        'A': 'confirmed_tb',
+        'B': 'presumptive_tb',
+        'C': 'other_respiratory',
+        'D': 'healthy_control',
+      });
+    });
+
     test('symptoms use Yes / No / Don\'t know', () {
       final cough = form.questions['cough']!;
       expect(cough.choices.map((c) => c.value), ['yes', 'no', 'dont_know']);

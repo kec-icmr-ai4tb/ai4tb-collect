@@ -10,7 +10,7 @@ class RemoteFile {
 
   final String id;
 
-  /// Path inside the dataset folder, e.g. `participants/HUB-0001/visit.json`.
+  /// Path inside the dataset folder, e.g. `confirmed_tb/HUB-0001/visit.json`.
   final String path;
   final int sizeBytes;
 
@@ -67,6 +67,10 @@ abstract interface class CloudStore {
   /// file gets the new content (the cloud may keep the old one as an earlier version).
   /// Returns what the cloud now holds, with its own checksums.
   Future<RemoteFile> put(String root, String path, UploadContent content, {String? replaceId});
+
+  /// Moves the folder [root]/[from] with everything in it to [root]/[to], in one step.
+  /// Only the folder above may differ, e.g. `confirmed_tb/HUB-0001` to `other_respiratory/HUB-0001`.
+  Future<void> moveFolder(String root, String from, String to);
 }
 
 /// No connection, or the cloud did not answer (worth trying again later).

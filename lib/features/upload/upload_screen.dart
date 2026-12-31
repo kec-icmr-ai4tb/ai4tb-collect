@@ -423,6 +423,7 @@ class _ResultCard extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(l10n.uploadDoneLine('${r.sent}', '${r.replaced}', '${r.alreadyThere}'), style: theme.textTheme.bodyMedium),
+        if (r.moved > 0) Text(l10n.uploadMoved(r.moved), style: theme.textTheme.bodyMedium),
         if (r.sent + r.replaced > 0) Text(l10n.uploadVerified, style: theme.textTheme.bodySmall),
         if (r.failed.isNotEmpty) ...[
           const SizedBox(height: 8),

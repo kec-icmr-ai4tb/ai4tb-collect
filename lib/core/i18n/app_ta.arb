@@ -664,6 +664,8 @@
   "uploadDone": "பதிவேற்றம் முடிந்தது",
   "uploadDoneLine": "{sent} புதிய கோப்புகள், {replaced} புதுப்பிக்கப்பட்டவை, {same} ஏற்கெனவே உள்ளவை.",
   "@uploadDoneLine": {"placeholders": {"sent": {"type": "String"}, "replaced": {"type": "String"}, "same": {"type": "String"}}},
+  "uploadMoved": "{count, plural, =1{ஆய்வுக் குழு திருத்தப்பட்டதால் 1 பங்கேற்பாளர் வேறு வகைக் கோப்புறைக்கு மாற்றப்பட்டார்.} other{ஆய்வுக் குழு திருத்தப்பட்டதால் {count} பங்கேற்பாளர்கள் வேறு வகைக் கோப்புறைக்கு மாற்றப்பட்டனர்.}}",
+  "@uploadMoved": {"placeholders": {"count": {"type": "int"}}},
   "uploadVerified": "அனுப்பிய ஒவ்வொரு கோப்பும் Google-இன் நகலுடன் சரிபார்க்கப்பட்டது.",
   "uploadStoppedOffline": "{count} கோப்புகளுக்குப் பின் இணைப்பு துண்டிக்கப்பட்டது. தொடர \"இப்போது பதிவேற்றவும்\" அழுத்தவும்: விடுபட்டவை மட்டுமே அனுப்பப்படும்.",
   "@uploadStoppedOffline": {"placeholders": {"count": {"type": "String"}}},

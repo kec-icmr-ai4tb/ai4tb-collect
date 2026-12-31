@@ -2418,6 +2418,18 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
+  String uploadMoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'ஆய்வுக் குழு திருத்தப்பட்டதால் $count பங்கேற்பாளர்கள் வேறு வகைக் கோப்புறைக்கு மாற்றப்பட்டனர்.',
+      one: 'ஆய்வுக் குழு திருத்தப்பட்டதால் 1 பங்கேற்பாளர் வேறு வகைக் கோப்புறைக்கு மாற்றப்பட்டார்.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get uploadVerified =>
       'அனுப்பிய ஒவ்வொரு கோப்பும் Google-இன் நகலுடன் சரிபார்க்கப்பட்டது.';
 

@@ -224,12 +224,12 @@ void main() {
         'TEST_export_HUB_2026-11-17/lab_results.csv',
         'TEST_export_HUB_2026-11-17/checksums.sha256',
         'TEST_export_HUB_2026-11-17/export_info.json',
-        'TEST_export_HUB_2026-11-17/participants/$ida/visit.json',
-        'TEST_export_HUB_2026-11-17/participants/$ida/labs.json',
-        'TEST_export_HUB_2026-11-17/participants/$ida/cough/${ida}_ambient_a1.wav',
-        'TEST_export_HUB_2026-11-17/participants/$ida/cough/${ida}_solicited_a1.wav',
-        'TEST_export_HUB_2026-11-17/participants/$ida/xray/${ida}_xray_1.dcm',
-        'TEST_export_HUB_2026-11-17/participants/$idb/visit.json',
+        'TEST_export_HUB_2026-11-17/confirmed_tb/$ida/visit.json',
+        'TEST_export_HUB_2026-11-17/confirmed_tb/$ida/labs.json',
+        'TEST_export_HUB_2026-11-17/confirmed_tb/$ida/cough/${ida}_ambient_a1.wav',
+        'TEST_export_HUB_2026-11-17/confirmed_tb/$ida/cough/${ida}_solicited_a1.wav',
+        'TEST_export_HUB_2026-11-17/confirmed_tb/$ida/xray/${ida}_xray_1.dcm',
+        'TEST_export_HUB_2026-11-17/confirmed_tb/$idb/visit.json',
       ]),
     );
     expect(names.where((n) => n.contains('${ida}_xray_2')), isEmpty, reason: 'a set-aside X-ray is not exported');
@@ -292,13 +292,13 @@ void main() {
     expect(lab['lab_culture_result'], 'not_applicable');
     expect(lab['lab_notes'], 'not_asked', reason: 'lab notes were removed in lab form 1.2.0');
 
-    final labsJson = jsonDecode(text(archive, 'participants/$ida/labs.json')) as Map<String, Object?>;
+    final labsJson = jsonDecode(text(archive, 'confirmed_tb/$ida/labs.json')) as Map<String, Object?>;
     expect(labsJson['tests_waiting'], ['afb_smear', 'culture']);
 
-    final visitJson = jsonDecode(text(archive, 'participants/$ida/visit.json')) as Map<String, Object?>;
+    final visitJson = jsonDecode(text(archive, 'confirmed_tb/$ida/visit.json')) as Map<String, Object?>;
     expect((visitJson['recordings'] as List), hasLength(2));
     expect(visitJson['values'], containsPair('fever_days', 'not_applicable'));
-    final bJson = jsonDecode(text(archive, 'participants/$idb/visit.json')) as Map<String, Object?>;
+    final bJson = jsonDecode(text(archive, 'confirmed_tb/$idb/visit.json')) as Map<String, Object?>;
     expect(bJson['recordings'], isEmpty);
     expect(bJson['audio_left_out'], 'no_consent_to_store_audio');
     expect((bJson['change_history'] as List).single, containsPair('action', AuditActions.participantExcluded));
@@ -353,8 +353,8 @@ void main() {
 
     final result = await exporter().export(test: true, includeXray: true, context: testAppContext);
     expect(result.problems.map((pr) => (pr.kind, pr.file)), [
-      (ExportProblemKinds.checksumMismatch, 'participants/${a.studyId}/cough/${a.studyId}_solicited_a1.wav'),
-      (ExportProblemKinds.missingFile, 'participants/${a.studyId}/xray/${a.studyId}_xray_1.dcm'),
+      (ExportProblemKinds.checksumMismatch, 'confirmed_tb/${a.studyId}/cough/${a.studyId}_solicited_a1.wav'),
+      (ExportProblemKinds.missingFile, 'confirmed_tb/${a.studyId}/xray/${a.studyId}_xray_1.dcm'),
     ]);
     final info = jsonDecode(text(unzip(result), 'export_info.json')) as Map<String, Object?>;
     expect(info['problems'], hasLength(2));
@@ -402,6 +402,29 @@ void main() {
     expect(checkExport(good, visitForm: _visitForm, labForm: _labForm).errors, isEmpty);
     final errors = checkExport(changed, visitForm: _visitForm, labForm: _labForm).errors.join('\n');
     expect(errors, contains('manifest.csv tests_planned: "sputum_smear" is not an allowed code'));
+  });
+
+  test('the check finds a participant in the wrong category folder, or in two', () async {
+    final v = await finished();
+    final good = unzip(await exporter().export(test: true, includeXray: true, context: testAppContext));
+    String errors({required bool copy}) {
+      final changed = Archive();
+      for (final f in good.files) {
+        if (f.name.endsWith(ExportFiles.checksums)) {
+          final sums = utf8.decode(f.readBytes()!);
+          final moved = sums.replaceAll('  confirmed_tb/', '  healthy_control/');
+          changed.add(ArchiveFile.bytes(f.name, utf8.encode(copy ? '$sums$moved' : moved)));
+          continue;
+        }
+        final other = f.name.replaceFirst('/confirmed_tb/', '/healthy_control/');
+        if (copy || other == f.name) changed.add(ArchiveFile.bytes(f.name, f.readBytes()!));
+        if (other != f.name) changed.add(ArchiveFile.bytes(other, f.readBytes()!));
+      }
+      return checkExport(changed, visitForm: _visitForm).errors.join('\n');
+    }
+
+    expect(errors(copy: false), contains('${v.studyId}: is in healthy_control, should be in confirmed_tb'));
+    expect(errors(copy: true), contains('${v.studyId}: expected in one category folder, found in 2'));
   });
 
   test('deleting test data removes test export files; study-data exports are kept', () async {

@@ -58,6 +58,13 @@ class FakeDrive {
       add(id, meta['name']! as String, parent: (meta['parents']! as List).single as String, folder: true);
       return json({'id': id});
     }
+    if (request.method == 'PATCH' && path.startsWith('/drive/v3/files/')) {
+      final item = items.firstWhere((i) => i['id'] == path.split('/').last);
+      final query = request.url.queryParameters;
+      final parents = [...item['parents']! as List]..remove(query['removeParents']);
+      item['parents'] = parents..add(query['addParents']);
+      return json({'id': item['id']});
+    }
     if (path.startsWith('/upload/drive/v3/files')) {
       final existing = path.split('/').last;
       if (existing != 'files' && !items.any((i) => i['id'] == existing)) {
@@ -103,14 +110,14 @@ void main() {
       ..add('study', 'study', parent: 'top', folder: true)
       ..add('phone', 'HUB_PH01', parent: 'study', folder: true)
       ..add('m', 'manifest.csv', parent: 'phone', sha: 'abc')
-      ..add('parts', 'participants', parent: 'phone', folder: true)
+      ..add('parts', 'confirmed_tb', parent: 'phone', folder: true)
       ..add('one', 'HUB-0001', parent: 'parts', folder: true)
       ..add('v', 'visit.json', parent: 'one', sha: 'def')
       ..add('other', 'manifest.csv', parent: 'top');
 
     final files = await drive.store().list('AI4TB/study/HUB_PH01');
-    expect(files.keys, unorderedEquals(['manifest.csv', 'participants/HUB-0001/visit.json']));
-    expect(files['participants/HUB-0001/visit.json']!.sha256, 'def');
+    expect(files.keys, unorderedEquals(['manifest.csv', 'confirmed_tb/HUB-0001/visit.json']));
+    expect(files['confirmed_tb/HUB-0001/visit.json']!.sha256, 'def');
     expect(drive.requests.single, 'GET /drive/v3/files');
   });
 
@@ -121,25 +128,54 @@ void main() {
     final store = drive.store();
     await store.list('AI4TB/study/HUB_PH01');
 
-    final made = await store.put('AI4TB/study/HUB_PH01', 'participants/HUB-0001/visit.json', BytesContent.text('{}'));
+    final made = await store.put('AI4TB/study/HUB_PH01', 'confirmed_tb/HUB-0001/visit.json', BytesContent.text('{}'));
     expect(made.sha256, BytesContent.text('{}').hashes.sha256);
     expect(drive.requests.where((r) => r == 'POST /drive/v3/files'), hasLength(3));
     expect(drive.requests, contains('POST /upload/drive/v3/files resumable'));
 
     drive.requests.clear();
-    final again = await store.put('AI4TB/study/HUB_PH01', 'participants/HUB-0002/visit.json', BytesContent.text('[]'));
+    final again = await store.put('AI4TB/study/HUB_PH01', 'confirmed_tb/HUB-0002/visit.json', BytesContent.text('[]'));
     expect(drive.requests.where((r) => r == 'POST /drive/v3/files'), hasLength(1));
 
     drive.requests.clear();
     final replaced = await store.put(
       'AI4TB/study/HUB_PH01',
-      'participants/HUB-0002/visit.json',
+      'confirmed_tb/HUB-0002/visit.json',
       BytesContent.text('[1]'),
       replaceId: again.id,
     );
     expect(replaced.id, again.id);
     expect(drive.requests.first, 'PATCH /upload/drive/v3/files/${again.id} resumable');
     expect(utf8.decode(drive.contents[again.id]!), '[1]');
+  });
+
+  test('a participant folder moves in one step, with its files, and later files follow it', () async {
+    const root = 'AI4TB/study/PH01';
+    final drive = FakeDrive();
+    final store = drive.store();
+    final wav = await store.put(root, 'confirmed_tb/HUB-0001/cough/a.wav', BytesContent.text('sound'));
+    await store.put(root, 'confirmed_tb/HUB-0002/visit.json', BytesContent.text('{}'));
+    final sent = drive.contents.length;
+
+    await store.moveFolder(root, 'confirmed_tb/HUB-0001', 'other_respiratory/HUB-0001');
+    expect(drive.requests.where((r) => r.startsWith('PATCH /drive/v3/files/')), hasLength(1));
+    expect(drive.contents, hasLength(sent), reason: 'nothing is sent again');
+    await store.put(root, 'other_respiratory/HUB-0001/cough/b.wav', BytesContent.text('more'));
+
+    final files = await drive.store().list(root);
+    expect(files.keys, unorderedEquals([
+      'other_respiratory/HUB-0001/cough/a.wav',
+      'other_respiratory/HUB-0001/cough/b.wav',
+      'confirmed_tb/HUB-0002/visit.json',
+    ]));
+    expect(files['other_respiratory/HUB-0001/cough/a.wav']!.id, wav.id);
+    expect(drive.items.where((i) => i['name'] == 'HUB-0001'), hasLength(1));
+    expect(drive.items.where((i) => i['name'] == 'cough'), hasLength(1));
+
+    await expectLater(
+      store.moveFolder(root, 'confirmed_tb/HUB-0009', 'healthy_control/HUB-0009'),
+      throwsA(isA<CloudRejected>()),
+    );
   });
 
   test('an expired token is renewed once; no network, a full Drive and other refusals are told apart', () async {
@@ -159,9 +195,9 @@ void main() {
   });
 
   test('files get their proper type', () {
-    expect(mimeTypeOf('participants/A/cough/a.wav'), 'audio/wav');
-    expect(mimeTypeOf('participants/A/xray/a.DCM'), 'application/dicom');
+    expect(mimeTypeOf('confirmed_tb/A/cough/a.wav'), 'audio/wav');
+    expect(mimeTypeOf('confirmed_tb/A/xray/a.DCM'), 'application/dicom');
     expect(mimeTypeOf('checksums.sha256'), 'text/plain');
-    expect(mimeTypeOf('participants/A/xray/a.heic'), 'application/octet-stream');
+    expect(mimeTypeOf('confirmed_tb/A/xray/a.heic'), 'application/octet-stream');
   });
 }

@@ -47,7 +47,7 @@ class ParticipantDeleter {
   Future<bool> idCanBeFreed(ParticipantRow p) async {
     if (p.isTest) return true;
     if (p.exportedAt != null) return false;
-    final uploaded = await (_db.select(_db.cloudFiles)..where((t) => t.path.like('participants/${p.studyId}/%'))..limit(1)).get();
+    final uploaded = await (_db.select(_db.cloudFiles)..where((t) => t.path.like('%/${p.studyId}/%'))..limit(1)).get();
     return uploaded.isEmpty;
   }
 

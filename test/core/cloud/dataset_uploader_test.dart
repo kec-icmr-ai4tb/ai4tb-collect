@@ -3,8 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:ai4tb_collect/core/auth/roles.dart';
+import 'package:ai4tb_collect/core/cloud/cloud_store.dart';
 import 'package:ai4tb_collect/core/cloud/dataset_uploader.dart';
 import 'package:ai4tb_collect/core/context/app_context.dart';
+import 'package:ai4tb_collect/core/db/amend_repository.dart';
 import 'package:ai4tb_collect/core/db/app_database.dart';
 import 'package:ai4tb_collect/core/db/audio_repository.dart';
 import 'package:ai4tb_collect/core/db/audit_repository.dart';
@@ -157,19 +159,19 @@ void main() {
           ExportFiles.readme,
           ExportFiles.checksums,
           ExportFiles.info,
-          'participants/${a.studyId}/visit.json',
-          'participants/${a.studyId}/labs.json',
-          'participants/${a.studyId}/cough/${p.basename(cough.path)}',
-          'participants/${a.studyId}/xray/${p.basename(x.path)}',
+          'confirmed_tb/${a.studyId}/visit.json',
+          'confirmed_tb/${a.studyId}/labs.json',
+          'confirmed_tb/${a.studyId}/cough/${p.basename(cough.path)}',
+          'confirmed_tb/${a.studyId}/xray/${p.basename(x.path)}',
           'uploads/upload_2026-11-21_093000Z.json',
         ]),
       );
-      expect(onCloud['participants/${a.studyId}/xray/${p.basename(x.path)}'], x.readAsBytesSync());
+      expect(onCloud['confirmed_tb/${a.studyId}/xray/${p.basename(x.path)}'], x.readAsBytesSync());
       expect(onCloud.values.any((b) => utf8.decode(b, allowMalformed: true).contains(_secret)), isFalse);
       expect(checkExport(downloaded(), visitForm: _visitForm).errors, isEmpty);
       expect(
         cloud.puts.indexOf(ExportFiles.manifest),
-        greaterThan(cloud.puts.indexOf('participants/${a.studyId}/visit.json')),
+        greaterThan(cloud.puts.indexOf('confirmed_tb/${a.studyId}/visit.json')),
       );
       expect(cloud.puts.last, ExportFiles.checksums);
 
@@ -208,13 +210,78 @@ void main() {
       expect(result.replaced, 2);
       expect(result.participantsChanged, 1);
       expect(cloud.puts.where((path) => path.endsWith('.wav')), isEmpty);
-      expect(cloud.under(_root)['participants/${a.studyId}/xray/${p.basename(x.path)}'], x.readAsBytesSync());
+      expect(cloud.under(_root)['confirmed_tb/${a.studyId}/xray/${p.basename(x.path)}'], x.readAsBytesSync());
       expect(cloud.files['$_root/${ExportFiles.manifest}']!.id, manifestId);
       expect(utf8.decode(cloud.under(_root)[ExportFiles.manifest]!), contains(p.basename(x.path)));
       expect(checkExport(downloaded(), visitForm: _visitForm).errors, isEmpty);
       expect(cloud.under(_root).keys.where((k) => k.startsWith('uploads/')), hasLength(1));
     },
   );
+
+  Future<void> correctGroup(VisitRow v, String from, String to) => AmendRepository(db).amendAnswers(
+    visitId: v.id,
+    formVersion: _visitForm.version,
+    changes: [AnswerChange(key: 'cohort', oldValue: from, newValue: to, isCohort: true)],
+    stamp: const AuditStamp(operatorId: 'DEV', deviceId: 'd', appVersion: '1', reason: 'typing_mistake'),
+  );
+
+  Set<String> foldersOf(VisitRow v) => {
+    for (final parts in cloud.under(_root).keys.map((k) => k.split('/')))
+      if (parts.length > 2 && parts[1] == v.studyId) parts[0],
+  };
+
+  test('a corrected study group moves the participant to the right category, without sending the sound again', () async {
+    final a = await finished('A');
+    final cough = await recording(a, 'c1');
+    final b = await finished('B');
+    await upload();
+    expect(foldersOf(a), {'confirmed_tb'});
+    expect(foldersOf(b), {'presumptive_tb'});
+
+    await correctGroup(a, 'A', 'C');
+    final pending = await uploader().pending(test: true, includeXray: true, context: testAppContext);
+    expect((pending.files, pending.participantsChanged), (2, 1), reason: 'visit.json and manifest.csv');
+
+    cloud.puts.clear();
+    final result = await upload();
+    expect((result.complete, result.moved, result.sent, result.replaced), (true, 1, 0, 2));
+    expect(cloud.moves, [('confirmed_tb/${a.studyId}', 'other_respiratory/${a.studyId}')]);
+    expect(cloud.puts.where((path) => path.endsWith('.wav')), isEmpty);
+    expect(foldersOf(a), {'other_respiratory'});
+    expect(foldersOf(b), {'presumptive_tb'});
+    expect(
+      cloud.under(_root)['other_respiratory/${a.studyId}/cough/${p.basename(cough.path)}'],
+      cough.readAsBytesSync(),
+    );
+    expect(checkExport(downloaded(), visitForm: _visitForm).errors, isEmpty);
+
+    final again = await upload();
+    expect((again.moved, again.sent, again.replaced), (0, 0, 0));
+  });
+
+  test('a move that fails never leaves a participant in two categories, and is tried again', () async {
+    final a = await finished('A');
+    await recording(a, 'c1');
+    await upload();
+    await correctGroup(a, 'A', 'D');
+
+    cloud.failMove = const CloudUnavailable('offline');
+    cloud.puts.clear();
+    expect((await upload()).stoppedBecause, UploadStops.offline);
+    expect(cloud.puts, isEmpty);
+    expect(foldersOf(a), {'confirmed_tb'});
+
+    cloud.failMove = const CloudRejected(403, 'no');
+    final refused = await upload();
+    expect(refused.complete, isFalse);
+    expect(refused.failed.single.path, 'confirmed_tb/${a.studyId}');
+    expect(foldersOf(a), {'confirmed_tb'});
+
+    cloud.failMove = null;
+    expect((await upload()).complete, isTrue);
+    expect(foldersOf(a), {'healthy_control'});
+    expect(checkExport(downloaded(), visitForm: _visitForm).errors, isEmpty);
+  });
 
   test('when the connection drops, the next upload carries on with only what is missing', () async {
     final a = await finished('A');
@@ -280,7 +347,7 @@ void main() {
   test('every copy is checked: a damaged one is sent again, one that stays wrong is listed', () async {
     final a = await finished('A');
     final cough = await recording(a, 'c1');
-    final wav = 'participants/${a.studyId}/cough/${p.basename(cough.path)}';
+    final wav = 'confirmed_tb/${a.studyId}/cough/${p.basename(cough.path)}';
     cloud.garble[wav] = 1;
 
     final once = await upload();
@@ -289,7 +356,7 @@ void main() {
 
     final b = await finished('B');
     final other = await recording(b, 'c2');
-    final bad = 'participants/${b.studyId}/cough/${p.basename(other.path)}';
+    final bad = 'presumptive_tb/${b.studyId}/cough/${p.basename(other.path)}';
     cloud.garble[bad] = 99;
     final result = await upload();
     expect(result.complete, isFalse);
