@@ -1,8 +1,8 @@
 {
   "formId": "visit",
-  "version": "1.6.0-draft",
+  "version": "1.7.0-draft",
   "draft": true,
-  "notes": "Draft built from APP_BRIEF sections 5-7. Needs clinician review of questions and choices, and native-speaker review of the Tamil, before it is frozen as v1. Temperature unit is °F. 1.3.0 (Stage 7): hospital patient ID typed twice (one per site), Nikshay ID and phone no longer asked, typed 'other' boxes no longer asked, optional details under 'more', two new questions, new tests step. 1.4.0: occupation and residence no longer asked. 1.6.0: no folded questions any more; recruitment, four symptoms, smoking and alcohol are required (requiredFrom: older visits may have them empty), smoking_type no longer asked; smoked_7d comes after smoking, is asked only of smokers and ex-smokers and saved as 'no' for never smoked; 'checks' point out answers that contradict each other. Retired questions and choices stay in this file so old answers can be shown and exported.",
+  "notes": "Draft built from APP_BRIEF sections 5-7. Needs clinician review of questions and choices, and native-speaker review of the Tamil, before it is frozen as v1. Temperature unit is °F. 1.3.0 (Stage 7): hospital patient ID typed twice (one per site), Nikshay ID and phone no longer asked, typed 'other' boxes no longer asked, optional details under 'more', two new questions, new tests step. 1.4.0: occupation and residence no longer asked. 1.6.0: no folded questions any more; recruitment, four symptoms, smoking and alcohol are required (requiredFrom: older visits may have them empty), smoking_type no longer asked; smoked_7d comes after smoking, is asked only of smokers and ex-smokers and saved as 'no' for never smoked; 'checks' point out answers that contradict each other. 1.7.0: medical terms added in brackets to the phlegm and coughing-up-blood questions (wording only). Retired questions and choices stay in this file so old answers can be shown and exported.",
   "checks": [
     {
       "key": "blood_without_cough",
@@ -450,9 +450,9 @@
           "type": "yes_no_dk",
           "required": true,
           "showIf": {"field": "cough", "equals": "yes"},
-          "label": {"en": "Does the cough bring up phlegm?", "ta": "இருமலுடன் சளி வருகிறதா?"}
+          "label": {"en": "Does the cough bring up phlegm (expectoration)?", "ta": "இருமலுடன் சளி வருகிறதா (expectoration)?"}
         },
-        {"key": "haemoptysis", "icon": "blood", "type": "yes_no_dk", "required": true, "label": {"en": "Coughing up blood", "ta": "இருமலில் இரத்தம்"}},
+        {"key": "haemoptysis", "icon": "blood", "type": "yes_no_dk", "required": true, "label": {"en": "Coughing up blood (blood-stained sputum)", "ta": "இருமலில் இரத்தம் (இரத்தம் கலந்த சளி)"}},
         {"key": "fever", "icon": "fever", "type": "yes_no_dk", "required": true, "label": {"en": "Fever", "ta": "காய்ச்சல்"}},
         {
           "key": "fever_days",

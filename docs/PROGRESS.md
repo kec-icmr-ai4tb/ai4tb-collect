@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-31 (dataset in four category folders: installed on the phone, waiting for the phone check, not in a GitHub release). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-31 (medical terms added to two symptom questions: not on the phone yet; dataset in four category folders: installed on the phone, waiting for the phone check; neither in a GitHub release). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -18,6 +18,12 @@ Last updated: 2026-12-31 (dataset in four category folders: installed on the pho
 | 8 | Scan a lab report: read the paper report and fill in the result (the PI asked for NLP) | **In progress** ([STAGE8_PLAN.md](plans/STAGE8_PLAN.md)): 8a, the hidden test screen, installed 2026-12-28. 8b, the scan on the real test cards, built 2026-12-29 (Thiyagu chose to go ahead before the test on real reports), installed the same day, waiting for the phone check. 8c (traceability) not started |
 
 ## In progress
+
+### Medical terms in two symptom questions (Thiyagu, 2026-12-31), not installed on the phone yet
+Visit form `1.7.0-draft`, wording only: no change to answers, database or dataset columns. 411 tests passing.
+- "Does the cough bring up phlegm (expectoration)?" / "இருமலுடன் சளி வருகிறதா (expectoration)?"
+- "Coughing up blood (blood-stained sputum)" / "இருமலில் இரத்தம் (இரத்தம் கலந்த சளி)". The new Tamil is an unreviewed draft.
+- To confirm with a doctor: "blood-stained sputum" can be read as phlegm with some blood only, so somebody who coughs up pure blood could be marked No. "Coughing up blood (or blood-stained sputum)" would cover both.
 
 ### Dataset in four category folders (PI and Thiyagu, 2026-12-31), installed 2026-12-31 13:55, waiting for the phone check
 Suggested by the PI: split the dataset by category, not by hospital. 411 tests passing.
@@ -264,7 +270,7 @@ Asked for by Thiyagu: is all the code right, and is anything left over? Publishe
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-**Before data collection (2026-12-31):** the build with the fixes of 2026-12-30 and the category folders is on the phone. Next, Thiyagu: set up the app, delete the old folder on Drive, phone check (one test visit per group, upload, correct one group, upload again), then the list "Before the first real participant" above.
+**Before data collection (2026-12-31):** the build with the fixes of 2026-12-30 and the category folders is on the phone; the new wording of two symptom questions (form `1.7.0-draft`) is not, ask Thiyagu before installing. Next, Thiyagu: set up the app, delete the old folder on Drive, phone check (one test visit per group, upload, correct one group, upload again), then the list "Before the first real participant" above.
 
 **Stage 8a, report scan test (2026-12-28):**
 1. Installed on the phone 2026-12-28 09:47 (profile build, fresh start with an empty database: Thiyagu had removed the GitHub release build first, so there was no data to back up). Starts without errors. Waiting for the phone check. The phone needs the release build again before real participants, which means uninstalling this one (export first).
