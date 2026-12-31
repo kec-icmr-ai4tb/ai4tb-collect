@@ -2,7 +2,7 @@
 
 Updated at the end of every stage and before every git commit. Requirements: [APP_BRIEF.md](APP_BRIEF.md).
 
-Last updated: 2026-12-31 (dataset in four category folders: built, not yet installed on the phone and not in a GitHub release). Finished stages in full: [HISTORY.md](HISTORY.md).
+Last updated: 2026-12-31 (dataset in four category folders: installed on the phone, waiting for the phone check, not in a GitHub release). Finished stages in full: [HISTORY.md](HISTORY.md).
 
 ## Status
 
@@ -19,7 +19,7 @@ Last updated: 2026-12-31 (dataset in four category folders: built, not yet insta
 
 ## In progress
 
-### Dataset in four category folders (PI and Thiyagu, 2026-12-31), not yet installed
+### Dataset in four category folders (PI and Thiyagu, 2026-12-31), installed 2026-12-31 13:55, waiting for the phone check
 Suggested by the PI: split the dataset by category, not by hospital. 411 tests passing.
 - **Layout, on Drive and in the export ZIP:** `confirmed_tb/`, `presumptive_tb/`, `other_respiratory/`, `healthy_control/`, each with `<StudyID>/` inside; one `manifest.csv` for everyone. It replaces `participants/<StudyID>/`. A category folder appears with its first participant. Test data has the same layout inside its own `TEST` folder.
 - **Rule (Thiyagu):** the folder is the study group chosen at the visit and does not follow the final diagnosis; otherwise `presumptive_tb` would empty as results come in.
@@ -28,9 +28,9 @@ Suggested by the PI: split the dataset by category, not by hospital. 411 tests p
 - Folder names are in the visit form file (`folder` on the study group choices). No question changed, so the form version stays `1.6.0-draft`. No database change.
 - New manifest column `folder` (`<category>/<StudyID>`); `participants_by_category` in `export_info.json`. `tool/verify_export.dart` checks that everybody is in exactly one folder, the right one. ZIPs made before today fail that check.
 - **Not proven:** a move on the real Google Drive (only against a stand-in). New Tamil text `uploadMoved` is an unreviewed draft.
-- **Old data:** all of it is test data and may go (Thiyagu). The app never deletes from Drive: Thiyagu deletes the old `AI4TB` folder there by hand, after the new version is on the phone.
+- **Old data:** the phone was wiped 2026-12-31 with Thiyagu's OK: the old app was uninstalled (TEST-HUB-0001 and -0003: 4 recordings, 1 X-ray; no real participants' files, no backup made) and this profile build installed fresh. It has not been opened yet and still says version 1.1.1. On Drive nothing is deleted yet: Thiyagu deletes the old `AI4TB` folder there by hand.
 
-### Check before data collection starts (Thiyagu, 2026-12-30), not yet installed
+### Check before data collection starts (Thiyagu, 2026-12-30), installed 2026-12-31 13:55
 Asked for by Thiyagu: is there any problem in recording, saving or the dataset? **Real participants must not be entered on 1.1.1 or older.** 406 tests passing.
 - **Fixed:**
   - **The database key could be erased.** The key-storage plugin deletes everything it holds after any read error (`resetOnError`, on by default), which would have made all answers unreadable for good. Now off. Checked on the emulator: a damaged key gives an error, nothing is erased, and it works again once the key is right. A key made before still reads.
@@ -264,7 +264,7 @@ Asked for by Thiyagu: is all the code right, and is anything left over? Publishe
 - Java for command-line Gradle: `C:\Program Files\Android\Android Studio\jbr`.
 
 ## Next step
-**Before data collection (2026-12-31):** install the build with the fixes of 2026-12-30 and the category folders after Thiyagu's OK, wipe the test data on the phone and on Drive, phone check (one test visit per group, upload, correct one group, upload again), then the list "Before the first real participant" above.
+**Before data collection (2026-12-31):** the build with the fixes of 2026-12-30 and the category folders is on the phone. Next, Thiyagu: set up the app, delete the old folder on Drive, phone check (one test visit per group, upload, correct one group, upload again), then the list "Before the first real participant" above.
 
 **Stage 8a, report scan test (2026-12-28):**
 1. Installed on the phone 2026-12-28 09:47 (profile build, fresh start with an empty database: Thiyagu had removed the GitHub release build first, so there was no data to back up). Starts without errors. Waiting for the phone check. The phone needs the release build again before real participants, which means uninstalling this one (export first).
